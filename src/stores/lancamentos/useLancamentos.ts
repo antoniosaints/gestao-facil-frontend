@@ -1,3 +1,4 @@
+import { financialDateInput } from '@/utils/financialDate'
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import {
@@ -57,7 +58,7 @@ function createDefaultForm(
     clienteId: overrides?.clienteId ?? null,
     categoriaId: overrides?.categoriaId ?? null,
     contasFinanceiroId: overrides?.contasFinanceiroId ?? null,
-    dataLancamento: overrides?.dataLancamento ?? new Date(),
+    dataLancamento: overrides?.dataLancamento ?? financialDateInput(),
     dataEntrada: null,
     desconto: '',
     descricao: '',
@@ -102,7 +103,7 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
   const idMutation = ref<number | null>(null)
   const valorParcelaEfetivar = ref<number | null>(null)
   const contaFinanceiraParcelaEfetivar = ref<number | null>(null)
-  const currentMonth = ref(new Date())
+  const currentMonth = ref(financialDateInput())
   const selectedIds = ref<number[]>([])
   const exibirValorParcelasAtuais = ref(false)
   const clearSearchToken = ref(0)
@@ -147,9 +148,9 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
     ignorado: boolean
     escopo: EscopoAlteracaoParcela
   }>({
-    vencimento: new Date(),
+    vencimento: financialDateInput(),
     valor: null,
-    vencimentoOriginal: new Date(),
+    vencimentoOriginal: financialDateInput(),
     numero: 1,
     pago: false,
     ignorado: false,
@@ -179,9 +180,9 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
 
   const resetFormParcela = () => {
     formParcela.value = {
-      vencimento: new Date(),
+      vencimento: financialDateInput(),
       valor: null,
-      vencimentoOriginal: new Date(),
+      vencimentoOriginal: financialDateInput(),
       numero: 1,
       pago: false,
       ignorado: false,
@@ -221,7 +222,7 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
         | 'TRANSFERENCIA'
         | 'CHEQUE'
         | 'PIX',
-      dataLancamento: new Date(data.dataLancamento),
+      dataLancamento: financialDateInput(data.dataLancamento),
     })
     form.value = {
       ...form.value,
@@ -229,8 +230,8 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
       categoriaId: data.categoriaId,
       contasFinanceiroId: data.contasFinanceiroId!,
       clienteId: data.clienteId ? data.clienteId : null,
-      dataEntrada: data.dataEntrada ? data.dataEntrada : null,
-      dataLancamento: new Date(data.dataLancamento),
+      dataEntrada: data.dataEntrada ? financialDateInput(data.dataEntrada) : null,
+      dataLancamento: financialDateInput(data.dataLancamento),
       desconto: data.desconto,
       descricao: data.descricao,
       parcelas: 1,

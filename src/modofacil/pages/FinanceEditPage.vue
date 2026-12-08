@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateKey } from '@/utils/financialDate'
 import { financialPaymentOptions } from '../application/payments'
 import { useLookupOptions } from '../adapters/lookups'
 import FormSelect from '../components/FormSelect.vue'
@@ -47,7 +48,7 @@ async function load() {
     const row = record.value!
     Object.assign(form, {
       descricao: row.descricao,
-      data: String(row.dataLancamento).slice(0, 10),
+      data: financialDateKey(row.dataLancamento),
       categoriaId: row.categoriaId,
       contasFinanceiroId: row.contasFinanceiroId,
       clienteId: row.clienteId ?? null,
@@ -72,9 +73,9 @@ async function save() {
       api.post(`/modofacil/financeiro/lancamentos/${id}/atualizar-basico`, {
         descricao: form.descricao.trim(),
         dataLancamento:
-          form.data === String(record.value!.dataLancamento).slice(0, 10)
+          form.data === financialDateKey(record.value!.dataLancamento)
             ? record.value!.dataLancamento
-            : new Date(form.data + 'T12:00:00').toISOString(),
+            : form.data,
         categoriaId: form.categoriaId,
         contasFinanceiroId: form.contasFinanceiroId,
         clienteId: form.clienteId,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import { financialPaymentOptions } from '../application/payments'
@@ -21,10 +22,12 @@ import PageFrame from '../components/PageFrame.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, type Row, LancamentosRepository } from '../adapters/domain'
-import { money, dateLabel, today, decimal, errorMessage } from '../application/format'
+import { money, decimal, errorMessage } from '../application/format'
 import { useFlow } from '../application/useFlow'
 import { useDomainMutation } from '../application/useDomainMutation'
 import Feedback from '../components/Feedback.vue'
+const today = financialDateKey
+const dateLabel = formatFinancialDate
 const route = useRoute(),
   record = ref<Row | null>(null),
   selected = ref<Row | null>(null),
@@ -126,14 +129,14 @@ function payload() {
     throw new Error('Informe um valor maior que zero e até o valor da parcela.')
   if (remaining.value > 0 && !due.value) throw new Error('Informe o vencimento do saldo pendente.')
   return {
-    dataPagamento: new Date(date.value + 'T12:00:00').toISOString(),
+    dataPagamento: date.value,
     metodoPagamento: method.value as any,
     contaPagamento: account.value,
     valorRecebido: amount,
     ...(remaining.value > 0
       ? {
           criarSaldoPendente: true,
-          novoVencimento: new Date(due.value + 'T12:00:00').toISOString(),
+          novoVencimento: due.value,
         }
       : { criarSaldoPendente: false }),
   }

@@ -18,7 +18,7 @@ import {
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
 import { formatCurrencyBR } from '@/utils/formatters'
-import { formatDate, isAfter } from 'date-fns'
+import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
 import { RouterLink } from 'vue-router'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
@@ -175,7 +175,7 @@ cell: ({ row }) =>
       const efetivadas = parcelas.filter((p) => p.pago).length
       const pendentes = parcelas.length - efetivadas
       const hasOverdue = parcelas.some(
-        (p) => !p.pago && isAfter(new Date(), new Date(p.vencimento)),
+        (p) => !p.pago && financialDateKey(p.vencimento) < financialDateKey(),
       )
 
       // Mapeamento direto de cores e ícones
@@ -256,7 +256,7 @@ cell: ({ row }) =>
     cell: ({ row }) => {
       const { vencimento } = getDatasTabelaLancamento(row.original.parcelas)
       return render(BadgeCell, {
-        label: vencimento ? formatDate(vencimento, 'dd/MM/yyyy') : '—',
+        label: vencimento ? formatFinancialDate(vencimento) : '—',
         color: 'gray',
         icon: Calendar,
         capitalize: false,
@@ -270,7 +270,7 @@ cell: ({ row }) =>
     cell: ({ row }) => {
       const { quitacao } = getDatasTabelaLancamento(row.original.parcelas)
       return render(BadgeCell, {
-        label: quitacao ? formatDate(quitacao, 'dd/MM/yyyy') : '—',
+        label: quitacao ? formatFinancialDate(quitacao) : '—',
         color: 'green',
         icon: Calendar,
         capitalize: false,

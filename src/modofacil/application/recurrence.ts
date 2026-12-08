@@ -1,4 +1,5 @@
-import { decimal, today } from './format'
+import { financialDateKey } from '@/utils/financialDate'
+import { decimal } from './format'
 export const frequencies = [
   'DIARIO',
   'SEMANAL',
@@ -13,8 +14,8 @@ export function recurrenceDraft(record: any = {}) {
   return {
     frequencia: record.frequencia || 'MENSAL',
     intervaloDias: record.intervaloDias || 30,
-    dataInicio: (record.dataInicio || today()).slice(0, 10),
-    dataFim: (record.dataFim || '').slice(0, 10),
+    dataInicio: financialDateKey(record.dataInicio || financialDateKey()),
+    dataFim: record.dataFim ? financialDateKey(record.dataFim) : '',
     minimoGerado: record.minimoGerado || 1,
     maximoEmAberto: record.maximoEmAberto || 3,
     geracaoAutomatica: record.geracaoAutomatica ?? false,
@@ -30,8 +31,8 @@ export function recurrencePayload(d: ReturnType<typeof recurrenceDraft>) {
   return {
     ...d,
     intervaloDias: d.frequencia === 'PERSONALIZADO' ? Number(d.intervaloDias) : null,
-    dataInicio: new Date(d.dataInicio + 'T12:00:00').toISOString(),
-    dataFim: d.dataFim ? new Date(d.dataFim + 'T12:00:00').toISOString() : null,
+    dataInicio: d.dataInicio,
+    dataFim: d.dataFim ? d.dataFim : null,
     minimoGerado: Number(d.minimoGerado),
     maximoEmAberto: Number(d.maximoEmAberto),
     diasAntecedencia: Number(d.diasAntecedencia),

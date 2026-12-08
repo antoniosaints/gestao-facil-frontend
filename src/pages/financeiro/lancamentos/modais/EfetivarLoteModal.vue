@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateInput, financialDatePayload } from '@/utils/financialDate'
 import { ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
@@ -29,7 +30,7 @@ const form = ref<{
   metodoPagamento: MetodoPagamentoFinanceiro
   contaPagamento: number | null
 }>({
-  dataPagamento: new Date(),
+  dataPagamento: financialDateInput(),
   metodoPagamento: 'PIX',
   contaPagamento: null,
 })
@@ -39,7 +40,7 @@ watch(
   (aberto) => {
     if (!aberto) return
     form.value = {
-      dataPagamento: new Date(),
+      dataPagamento: financialDateInput(),
       metodoPagamento: 'PIX',
       contaPagamento: props.contaFinanceiraPadrao ?? null,
     }
@@ -55,7 +56,7 @@ async function submit() {
   try {
     salvando.value = true
     const response = await LancamentosRepository.pagarMultiplasParcelas(props.parcelasIds, {
-      dataPagamento: form.value.dataPagamento.toISOString(),
+      dataPagamento: financialDatePayload(form.value.dataPagamento),
       metodoPagamento: form.value.metodoPagamento,
       contaPagamento: form.value.contaPagamento,
     })

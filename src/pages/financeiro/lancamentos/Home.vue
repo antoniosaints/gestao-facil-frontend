@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateInput } from '@/utils/financialDate'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import Tabela from './tabela/Tabela.vue'
 import Mobile from './tabela/Mobile.vue'
@@ -284,7 +285,7 @@ function formatDateForFilter(date: Date) {
 }
 
 function getMonthRange(periodo: 'MES_ATUAL' | 'MES_PASSADO') {
-  const today = new Date()
+  const today = financialDateInput()
   const monthOffset = periodo === 'MES_PASSADO' ? -1 : 0
   const firstDay = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1)
   const lastDay = new Date(today.getFullYear(), today.getMonth() + monthOffset + 1, 0)

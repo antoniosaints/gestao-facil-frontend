@@ -1,18 +1,7 @@
+import { financialDateInput } from '@/utils/financialDate'
 import type { ParcelaFinanceiro } from '@/types/schemas'
 
-function getStartOfLocalDay(value: Date | string) {
-  if (typeof value === 'string') {
-    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-    if (match) {
-      const [, year, month, day] = match
-      return new Date(Number(year), Number(month) - 1, Number(day))
-    }
-  }
-
-  const date = new Date(value)
-  date.setHours(0, 0, 0, 0)
-  return date
-}
+const getStartOfLocalDay = financialDateInput
 
 /**
  * Na visão por parcelas, o valor da linha considera as parcelas vencidas e a

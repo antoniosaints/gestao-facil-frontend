@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateKey as today } from '@/utils/financialDate'
 import { financialPaymentOptions } from '../application/payments'
 import { useLookupOptions } from '../adapters/lookups'
 import FormSwitch from '../components/FormSwitch.vue'
@@ -15,7 +16,7 @@ import PageFrame from '../components/PageFrame.vue'
 import { ref } from 'vue'
 import { useFormContext } from '../application/modalWorkspace'
 import { api, type Row } from '../adapters/domain'
-import { decimal, today, errorMessage, money } from '../application/format'
+import { decimal, errorMessage, money } from '../application/format'
 import { useFlow } from '../application/useFlow'
 import Feedback from '../components/Feedback.vue'
 import RecurrenceFields from '../components/RecurrenceFields.vue'
@@ -77,7 +78,7 @@ function payload() {
     formaPagamento: method.value,
     categoriaId: category.value,
     contasFinanceiroId: account.value,
-    dataLancamento: new Date(date.value + 'T12:00:00').toISOString(),
+    dataLancamento: date.value,
     clienteId: person.value?.id || null,
     tipoLancamentoModo: mode.value,
     ...(mode.value === 'PARCELADO'
@@ -87,7 +88,7 @@ function payload() {
           intervaloDiasPersonalizado: period.value === 'PERSONALIZADO' ? interval.value : null,
           modoValorParcelamento: valueMode.value,
           valorEntrada: decimal(entry.value),
-          dataEntrada: new Date(entryDate.value + 'T12:00:00').toISOString(),
+          dataEntrada: entryDate.value,
           desconto: decimal(discount.value),
         }
       : {}),

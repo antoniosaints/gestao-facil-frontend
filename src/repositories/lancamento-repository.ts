@@ -1,3 +1,4 @@
+import { financialDatePayload } from '@/utils/financialDate'
 import type {
   CategoriaArvoreNode,
   CategoriaFinanceiro,
@@ -95,6 +96,19 @@ function downloadBlob(data: BlobPart, filename: string) {
   a.remove()
   window.URL.revokeObjectURL(url)
 }
+/** Somente datas de negócio: o calendário envia YYYY-MM-DD, sem conversão UTC. */
+function serializeFinancialDates(payload: object) {
+  const result: Record<string, unknown> = { ...payload }
+  for (const key of ['dataLancamento', 'dataEntrada', 'vencimento', 'dataPagamento', 'novoVencimento', 'dataInicio', 'dataFim', 'data']) {
+    const value = result[key]
+    if (value instanceof Date) result[key] = financialDatePayload(value)
+  }
+  if (result.recorrencia && typeof result.recorrencia === 'object') {
+    result.recorrencia = serializeFinancialDates(result.recorrencia)
+  }
+  return result
+}
+
 export class LancamentosRepository {
   static async listarCategorias() {
     const data = await http.get(`/lancamentos/categorias`)
@@ -135,17 +149,17 @@ export class LancamentosRepository {
     return response.data as { message: string; data: { atualizados: number } }
   }
   static async save(data: Omit<FormularioLancamento, 'id'>) {
-    await http.post(`/lancamentos`, data)
+    await http.post(`/lancamentos`, serializeFinancialDates(data))
   }
   static async saveComContrapartida(data: Omit<FormularioLancamento, 'id'> & { chaveOperacao: string }) {
-    const response = await http.post('/lancamentos/receita-despesa', data)
+    const response = await http.post('/lancamentos/receita-despesa', serializeFinancialDates(data))
     return response.data
   }
   static async salvarRecorrencia(
     lancamentoId: number,
     data: RecorrenciaConfig & { valorParcela?: number | string | null },
   ) {
-    const response = await http.post(`/lancamentos/${lancamentoId}/recorrencia`, data)
+    const response = await http.post(`/lancamentos/${lancamentoId}/recorrencia`, serializeFinancialDates(data))
     return response.data
   }
   static async atualizarStatusRecorrencia(
@@ -175,7 +189,7 @@ export class LancamentosRepository {
       descricao?: string | null
     },
   ) {
-    const response = await http.post(`/lancamentos/${lancamentoId}/parcelas`, data)
+    const response = await http.post(`/lancamentos/${lancamentoId}/parcelas`, serializeFinancialDates(data))
     return response.data
   }
   static async deletarParcela(id: number) {
@@ -205,7 +219,7 @@ export class LancamentosRepository {
       criarSaldoPendente?: boolean
     },
   ) {
-    await http.post(`/lancamentos/parcelas/${idParcela}/pagar`, data)
+    await http.post(`/lancamentos/parcelas/${idParcela}/pagar`, serializeFinancialDates(data))
   }
   static async pagarMultiplasParcelas(
     parcelas: number[],
@@ -331,7 +345,7 @@ export class LancamentosRepository {
       search?: string
     }
   }) {
-    const response = await http.post(`/lancamentos/contas/transferir`, data)
+    const response = await http.post(`/lancamentos/contas/transferir`, serializeFinancialDates(data))
     return response.data
   }
   static async ajustarSaldoContaFinanceira(data: {
@@ -341,7 +355,7 @@ export class LancamentosRepository {
     data?: string
     descricao?: string
   }) {
-    const response = await http.post(`/lancamentos/contas/ajustar-saldo`, data)
+    const response = await http.post(`/lancamentos/contas/ajustar-saldo`, serializeFinancialDates(data))
     return response.data
   }
   static async deletarConta(id: number) {
@@ -581,7 +595,7 @@ export class LancamentosRepository {
       | 'contasFinanceiroId'
     >,
   ) {
-    const response = await http.post(`/lancamentos/${id}/atualizar-basico`, data)
+    const response = await http.post(`/lancamentos/${id}/atualizar-basico`, serializeFinancialDates(data))
     return response.data
   }
   static async gerarCobranca(

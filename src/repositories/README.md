@@ -1,5 +1,10 @@
 # Repositories
 
+## Contrato de datas do financeiro
+
+`lancamento-repository.ts` converte os objetos `Date` de calendários para `YYYY-MM-DD` nos campos de lançamento, entrada, vencimento, pagamento e recorrência, preservando o objeto original. Os valores ISO recebidos da API continuam representando instantes; a store e os formulários usam `financialDateInput` antes de editar, e as listagens usam `formatFinancialDate` para exibir UTC-3. As seleções do calendário são serializadas com `financialDatePayload`, sem `toISOString`, para não depender do fuso do dispositivo.
+
+
 ## Cadastro orientado
 
 `onboarding-repository.ts` concentra configuração pública e prévia de onboarding. `types/onboarding.ts` define perguntas, catálogo, seleções, token de catálogo e tema enviado na criação. `ContaRepository.create` aceita `onboarding` opcional em `CreateConta`; campos de preço/status/permissões nunca são enviados pelo wizard. Erro `409 ONBOARDING_CATALOG_CHANGED` deve exigir nova revisão, sem repetir automaticamente a criação.

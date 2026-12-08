@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateInput } from '@/utils/financialDate'
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { vMaska } from '@/lib/maska'
@@ -69,8 +70,8 @@ function preencherFormulario() {
     valorParcela: Number(atual?.valorParcela ?? props.valorSugerido ?? 0).toFixed(2).replace('.', ','),
     frequencia: (atual?.frequencia as FrequenciaRecorrencia) || 'MENSAL',
     intervaloDias: atual?.intervaloDias ?? null,
-    dataInicio: atual?.dataInicio ? new Date(atual.dataInicio) : null,
-    dataFim: atual?.dataFim ? new Date(atual.dataFim) : null,
+    dataInicio: atual?.dataInicio ? financialDateInput(atual.dataInicio) : null,
+    dataFim: atual?.dataFim ? financialDateInput(atual.dataFim) : null,
     minimoGerado: atual?.minimoGerado ?? 1,
     maximoEmAberto: atual?.maximoEmAberto ?? 6,
     geracaoAutomatica: Boolean(atual?.geracaoAutomatica),

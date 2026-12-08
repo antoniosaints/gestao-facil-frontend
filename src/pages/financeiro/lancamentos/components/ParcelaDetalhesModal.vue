@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatFinancialDate } from '@/utils/financialDate'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -33,7 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR, formatDateToPtBR, formatPaymentMethodLabel } from '@/utils/formatters'
+import { formatCurrencyBR, formatPaymentMethodLabel } from '@/utils/formatters'
 import type { ParcelaAcompanhamento } from './parcelaAcompanhamento'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -183,7 +185,7 @@ const referencia = computed(() =>
             <CalendarDays class="size-4 shrink-0" aria-hidden="true" /> Vencimento
           </dt>
           <dd class="text-sm font-medium tabular-nums">
-            {{ formatDateToPtBR(parcela.vencimento) }}
+            {{ formatFinancialDate(parcela.vencimento) }}
           </dd>
         </div>
         <div class="min-w-0">
@@ -208,7 +210,7 @@ const referencia = computed(() =>
           </dt>
           <dd class="space-y-0.5 text-sm">
             <p class="font-medium tabular-nums">
-              {{ parcela.dataPagamento ? formatDateToPtBR(parcela.dataPagamento) : 'Pendente' }}
+              {{ parcela.dataPagamento ? formatFinancialDate(parcela.dataPagamento) : 'Pendente' }}
             </p>
             <p
               v-if="parcela.formaPagamento"

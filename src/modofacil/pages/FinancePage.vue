@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateKey, formatFinancialDate as dateLabel } from '@/utils/financialDate'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import FormSelect from '../components/FormSelect.vue'
@@ -32,7 +33,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePage } from '../application/usePage'
 import { LancamentosRepository } from '../adapters/domain'
-import { money, dateLabel, errorMessage } from '../application/format'
+import { money, errorMessage } from '../application/format'
 import Feedback from '../components/Feedback.vue'
 import PageControls from '../components/PageControls.vue'
 import { useUiStore } from '@/stores/ui/uiStore'
@@ -93,11 +94,7 @@ const metrics = computed(() => [
 ])
 const activeMetric = computed(() => metrics.value.find((metric) => metric.key === selection.value))
 function inputDate(value: string) {
-  if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-  const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? ''
-    : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  return value ? financialDateKey(value) : ''
 }
 const startInput = computed({
   get: () => inputDate(start.value),

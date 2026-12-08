@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDatePayload } from '@/utils/financialDate'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,7 @@ async function registrarAlteracao() {
     if (!store.idMutation) return toast.error('Nenhuma parcela selecionada')
 
     await LancamentosRepository.atualizarParcela(store.idMutation, {
-      vencimento: store.formParcela.vencimento.toISOString(),
+      vencimento: financialDatePayload(store.formParcela.vencimento),
       valor: formatToNumberValue(store.formParcela.valor as string),
       escopo: store.formParcela.escopo,
     })

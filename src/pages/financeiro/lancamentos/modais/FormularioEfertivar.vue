@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateInput, financialDatePayload } from '@/utils/financialDate'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
@@ -33,7 +34,7 @@ interface pagarParcela {
 }
 
 const data = ref<pagarParcela>({
-  dataPagamento: new Date(),
+  dataPagamento: financialDateInput(),
   metodoPagamento: 'PIX',
   contaPagamento: null,
   valorRecebido: '',
@@ -51,7 +52,7 @@ watch(
   (open) => {
     if (!open) return
     data.value = {
-      dataPagamento: new Date(),
+      dataPagamento: financialDateInput(),
       metodoPagamento: 'PIX',
       contaPagamento: store.contaFinanceiraParcelaEfetivar,
       valorRecebido: valorOriginal.value.toFixed(2).replace('.', ','),
@@ -67,13 +68,13 @@ async function submit() {
   try {
     if (!store.idMutation) return toast.error('Nenhuma parcela selecionada')
     await LancamentosRepository.pagarParcela(store.idMutation, {
-      dataPagamento: data.value.dataPagamento.toISOString(),
+      dataPagamento: financialDatePayload(data.value.dataPagamento),
       metodoPagamento: data.value.metodoPagamento,
       contaPagamento: data.value.contaPagamento,
       valorRecebido: valorRecebido.value,
       criarSaldoPendente: data.value.criarSaldoPendente,
       novoVencimento: data.value.criarSaldoPendente
-        ? data.value.novoVencimento?.toISOString()
+        ? data.value.novoVencimento ? financialDatePayload(data.value.novoVencimento) : undefined
         : undefined,
     })
     toast.success('Parcela efetivada com sucesso!')

@@ -1,5 +1,14 @@
 �### Gestão Fácil ERP
 
+## Datas dos lançamentos financeiros
+
+As telas de lançamentos, parcelas, fluxo/calendário e painel financeiro usam **Brasília (UTC-3)**. `src/utils/financialDate.ts` separa o instante retornado pela API do dia exibido/editado: `financialDateInput` prepara o calendário, `financialDatePayload` envia o dia escolhido em `YYYY-MM-DD` e `formatFinancialDate` exibe os dados da API em UTC-3. O dia padrão também vem de Brasília, mesmo quando o navegador usa outro fuso. Assim, um lançamento feito em 07/12 às 23h30 permanece em 07/12.
+
+`LancamentosRepository` serializa as datas de negócio e a configuração de recorrência sem converter a seleção do calendário para UTC. O Modo Fácil financeiro segue o mesmo contrato. Preserve a distinção: um `Date` local do calendário representa uma seleção de dia; timestamps da API representam instantes e precisam ser convertidos para Brasília antes da edição. Não use `toISOString().slice(0, 10)` para definir o dia financeiro.
+
+Validação: `node node_modules/vitest/vitest.mjs run src/utils/financialDate.spec.ts src/repositories/lancamento-repository.spec.ts --maxWorkers=1`.
+
+
 ### Pagamento do cliente no Ourive
 
 O cadastro de encomendas e serviços e a edição da OS usam os mesmos campos de antecipação com máscara monetária brasileira e seleção dos métodos padrão (PIX, dinheiro, cartão etc.). Após criar a ordem, a ação **Pagamento do cliente** no detalhe permite informar ou corrigir o total já pago e sua forma de pagamento. Informe o total acumulado; cada salvamento substitui esse valor. A ação exige a capacidade `RECEBER` e fica disponível até o faturamento. A antecipação é abatida do saldo na conclusão; após salvar, o detalhe e o resumo financeiro são recarregados. Quando o valor é positivo, a forma de pagamento é obrigatória. Os campos compartilhados ficam em `src/pages/ourive/ClientPaymentFields.vue`.

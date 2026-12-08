@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { financialDateInput, financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -51,7 +53,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR, formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
+import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
 import {
   LancamentosRepository,
   type ParcelaIgnoradaLote,
@@ -121,7 +123,7 @@ const lancamento = ref<LancamentoDetalhe | null>(null)
 const novaParcela = ref({
   descricao: '',
   valor: '',
-  vencimento: new Date(),
+  vencimento: financialDateInput(),
 })
 
 function getRouteId() {
@@ -216,11 +218,11 @@ const totalPendente = computed(() =>
 )
 
 const parcelasVencidas = computed(() => {
-  const hoje = new Date()
+  const hoje = financialDateInput()
   hoje.setHours(0, 0, 0, 0)
 
   return parcelasOrdenadas.value.filter((parcela) => {
-    const vencimento = new Date(parcela.vencimento)
+    const vencimento = financialDateInput(parcela.vencimento)
     vencimento.setHours(0, 0, 0, 0)
     return !parcela.pago && vencimento < hoje
   })
@@ -396,8 +398,8 @@ function editarParcela(parcela: ParcelaDetalhe) {
   store.idMutation = parcela.id!
   store.formParcela = {
     valor: parcela.valor,
-    vencimento: new Date(parcela.vencimento),
-    vencimentoOriginal: new Date(parcela.vencimento),
+    vencimento: financialDateInput(parcela.vencimento),
+    vencimentoOriginal: financialDateInput(parcela.vencimento),
     numero: parcela.numero,
     pago: parcela.pago,
     ignorado: Boolean(parcela.ignorado),
@@ -411,8 +413,8 @@ function abrirAdicionarParcela() {
     descricao: '',
     valor: '',
     vencimento: proximaParcela.value?.vencimento
-      ? new Date(proximaParcela.value.vencimento)
-      : new Date(),
+      ? financialDateInput(proximaParcela.value.vencimento)
+      : financialDateInput(),
   }
   openAdicionarParcela.value = true
 }
@@ -438,7 +440,7 @@ async function adicionarParcela() {
     salvandoParcela.value = true
     const response = await LancamentosRepository.adicionarParcela(lancamento.value.id, {
       valor,
-      vencimento: novaParcela.value.vencimento.toISOString(),
+      vencimento: financialDatePayload(novaParcela.value.vencimento),
       descricao: novaParcela.value.descricao.trim() || null,
     })
     toast.success(response?.message || 'Parcela adicionada com sucesso')
@@ -915,7 +917,7 @@ watch(() => store.filters.update, loadLancamento)
         </CardHeader>
         <CardContent>
           <p v-if="proximaParcela" class="text-sm text-muted-foreground">
-            Vence em {{ formatDateToPtBR(proximaParcela.vencimento) }}
+            Vence em {{ formatFinancialDate(proximaParcela.vencimento) }}
           </p>
           <p v-else class="text-sm text-muted-foreground">Todas as parcelas já foram concluídas.</p>
         </CardContent>
@@ -961,20 +963,20 @@ watch(() => store.filters.update, loadLancamento)
                 <p class="flex items-center gap-2">
                   <CalendarDays class="h-4 w-4" /> Lançamento:
                   <span class="font-medium text-foreground">{{
-                    lancamento?.dataLancamento ? formatDateToPtBR(lancamento.dataLancamento) : 'N/A'
+                    lancamento?.dataLancamento ? formatFinancialDate(lancamento.dataLancamento) : 'N/A'
                   }}</span>
                 </p>
                 <p class="flex items-center gap-2">
                   <Clock3 class="h-4 w-4" /> Cadastro:
                   <span class="font-medium text-foreground">{{
-                    lancamento?.createdAt ? formatDateToPtBR(lancamento.createdAt, true) : 'N/A'
+                    lancamento?.createdAt ? formatFinancialDate(lancamento.createdAt, true) : 'N/A'
                   }}</span>
                 </p>
                 <p class="flex items-center gap-2">
                   <CalendarDays class="h-4 w-4" /> Entrada:
                   <span class="font-medium text-foreground">{{
                     lancamento?.dataEntrada
-                      ? formatDateToPtBR(lancamento.dataEntrada)
+                      ? formatFinancialDate(lancamento.dataEntrada)
                       : 'Sem entrada'
                   }}</span>
                 </p>
@@ -1009,7 +1011,7 @@ watch(() => store.filters.update, loadLancamento)
               <p class="text-sm text-muted-foreground">Próxima parcela</p>
               <p class="text-base font-semibold text-foreground">
                 {{
-                  proximaParcela ? formatDateToPtBR(proximaParcela.vencimento) : 'Sem pendências'
+                  proximaParcela ? formatFinancialDate(proximaParcela.vencimento) : 'Sem pendências'
                 }}
               </p>
             </div>
@@ -1136,7 +1138,7 @@ watch(() => store.filters.update, loadLancamento)
             <p class="text-base font-semibold text-foreground">
               {{
                 recorrencia.proximoVencimento
-                  ? formatDateToPtBR(recorrencia.proximoVencimento as string)
+                  ? formatFinancialDate(recorrencia.proximoVencimento as string)
                   : 'Encerrada'
               }}
             </p>
@@ -1169,9 +1171,9 @@ watch(() => store.filters.update, loadLancamento)
           <div class="rounded-xl border bg-muted/30 p-4">
             <p class="text-sm text-muted-foreground">Período</p>
             <p class="text-base font-semibold text-foreground">
-              {{ formatDateToPtBR(recorrencia.dataInicio as string) }} →
+              {{ formatFinancialDate(recorrencia.dataInicio as string) }} →
               {{
-                recorrencia.dataFim ? formatDateToPtBR(recorrencia.dataFim as string) : 'sem fim'
+                recorrencia.dataFim ? formatFinancialDate(recorrencia.dataFim as string) : 'sem fim'
               }}
             </p>
             <p class="mt-1 text-xs text-muted-foreground">
@@ -1313,9 +1315,9 @@ watch(() => store.filters.update, loadLancamento)
                     </p>
                     -
                     <p class="truncate text-[11px] text-muted-foreground flex items-center">
-                      Venc. {{ formatDateToPtBR(parcela.vencimento) }}
+                      Venc. {{ formatFinancialDate(parcela.vencimento) }}
                       <span v-if="parcela.dataPagamento">
-                        • Pgto {{ formatDateToPtBR(parcela.dataPagamento, true) }}
+                        • Pgto {{ formatFinancialDate(parcela.dataPagamento, true) }}
                       </span>
                       <span v-if="parcela.formaPagamento"> • {{ parcela.formaPagamento }}</span>
                     </p>

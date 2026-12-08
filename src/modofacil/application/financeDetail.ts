@@ -1,14 +1,9 @@
+import { financialDateInput } from '@/utils/financialDate'
 import type { Row } from '../adapters/domain'
 import { financialPaymentOptions } from './payments'
 
 const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100)
-const localDay = (value: string | Date) => {
-  const date =
-    value instanceof Date
-      ? value
-      : new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value)
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-}
+const localDay = (value: string | Date) => financialDateInput(value).getTime()
 export const paymentLabel = (method: string | null | undefined) =>
   financialPaymentOptions.find((option) => option.value === method)?.label ||
   method ||

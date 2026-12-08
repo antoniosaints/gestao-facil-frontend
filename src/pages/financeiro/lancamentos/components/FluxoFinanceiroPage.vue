@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { financialDateInput, financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   addMonths,
   format,
   isSameDay,
-  isToday,
-  isYesterday,
+  subDays,
   startOfMonth,
   subMonths,
 } from 'date-fns'
@@ -163,7 +163,7 @@ const resumo = ref<ResumoMensal>({
   pendentePagar: 0,
   saldoAtualDia: 0,
   saldoPossivelDia: 0,
-  dataReferenciaSaldo: new Date(),
+  dataReferenciaSaldo: financialDateInput(),
 })
 const contas = ref<ContasFinanceiro[]>([])
 const categorias = ref<CategoriaFinanceiro[]>([])
@@ -252,7 +252,7 @@ async function carregarLancamentos(showFeedback = false, options: CarregarLancam
       }
 
       const response = await LancamentosRepository.getLancamentosMensais(
-        store.currentMonth.toISOString().slice(0, 7),
+        financialDatePayload(store.currentMonth).slice(0, 7),
         getRequestFilters(),
       )
 
@@ -315,22 +315,22 @@ function applyPreset(
   preset: 'today' | 'due-today' | 'overdue' | 'receitas' | 'despesas' | 'reset',
 ) {
   if (preset === 'today') {
-    store.currentMonth = new Date()
-    calendarioData.value = new Date()
+    store.currentMonth = financialDateInput()
+    calendarioData.value = financialDateInput()
     quickPreset.value = 'today'
     return
   }
 
   if (preset === 'due-today') {
-    store.currentMonth = new Date()
-    calendarioData.value = new Date()
+    store.currentMonth = financialDateInput()
+    calendarioData.value = financialDateInput()
     quickPreset.value = 'dueToday'
     return
   }
 
   if (preset === 'overdue') {
-    store.currentMonth = new Date()
-    calendarioData.value = new Date()
+    store.currentMonth = financialDateInput()
+    calendarioData.value = financialDateInput()
     filtros.value.status = 'ATRASADO'
     quickPreset.value = 'all'
     return
@@ -392,8 +392,8 @@ function editarParcela(item: LancamentoDia) {
   store.idMutation = item.parcelaId
   store.formParcela = {
     valor: item.valor,
-    vencimento: new Date(item.vencimento),
-    vencimentoOriginal: new Date(item.vencimento),
+    vencimento: financialDateInput(item.vencimento),
+    vencimentoOriginal: financialDateInput(item.vencimento),
     numero: item.numero,
     pago: item.pago,
     ignorado: item.ignorado,
@@ -491,15 +491,15 @@ function handleGerarCobrancaFromModal(item: LancamentoDia) {
 }
 
 function getDayLabel(dateStr: string | Date) {
-  const date = new Date(dateStr)
-  if (isToday(date)) return 'Hoje'
-  if (isYesterday(date)) return 'Ontem'
+  const date = financialDateInput(dateStr)
+  if (isSameDay(date, financialDateInput())) return 'Hoje'
+  if (isSameDay(date, subDays(financialDateInput(), 1))) return 'Ontem'
   return format(date, 'EEEE', { locale: ptBR })
 }
 
 function getReferenceLabel() {
-  const referenceDate = new Date(resumo.value.dataReferenciaSaldo)
-  return isSameDay(referenceDate, new Date())
+  const referenceDate = financialDateInput(resumo.value.dataReferenciaSaldo)
+  return isSameDay(referenceDate, financialDateInput())
     ? 'Saldo atual do dia'
     : `Saldo em ${format(referenceDate, 'dd/MM', { locale: ptBR })}`
 }
@@ -565,11 +565,11 @@ const filtrosAtivos = computed(() => {
 const displayedDias = computed(() => {
   if (quickPreset.value === 'all') return dias.value
 
-  const hoje = new Date()
+  const hoje = financialDateInput()
 
   return dias.value
     .map((dia) => {
-      if (!isSameDay(new Date(dia.dia), hoje)) return null
+      if (!isSameDay(financialDateInput(dia.dia), hoje)) return null
 
       if (quickPreset.value === 'today') {
         return dia
@@ -840,7 +840,7 @@ onMounted(async () => {
                   {{ getDayLabel(dia.dia) }}
                 </p>
                 <p class="text-xs text-muted-foreground">
-                  {{ format(new Date(dia.dia), "dd 'de' MMMM", { locale: ptBR }) }}
+                  {{ format(financialDateInput(dia.dia), "dd 'de' MMMM", { locale: ptBR }) }}
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -911,11 +911,11 @@ onMounted(async () => {
                               : `${item.numero} de ${item.totalParcelas}`
                           }}
                           • Venc.
-                          {{ format(new Date(item.vencimento), 'dd/MM/yyyy', { locale: ptBR }) }}
+                          {{ formatFinancialDate(item.vencimento) }}
                           <span v-if="item.dataPagamento">
                             • Pgto
                             {{
-                              format(new Date(item.dataPagamento), 'dd/MM/yyyy', { locale: ptBR })
+                              formatFinancialDate(item.dataPagamento)
                             }}</span
                           >
                           <span v-if="item.formaPagamento"> • {{ item.formaPagamento }}</span>

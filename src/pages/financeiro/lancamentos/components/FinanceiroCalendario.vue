@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateInput, financialDateKey } from '@/utils/financialDate'
 import { computed, ref } from 'vue'
 import {
   addDays,
@@ -51,7 +52,7 @@ const emit = defineEmits<{
 
 const visualizacao = ref<'mes' | 'semana' | 'dia'>('mes')
 const selectedDate = defineModel<Date>('selectedDate', {
-  default: new Date(),
+  default: financialDateInput(),
 })
 
 const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -69,7 +70,7 @@ const eventosDiaSelecionado = computed(() => eventosDoDia(selectedDate.value))
 function eventosDoDia(data: Date) {
   const dataStr = format(data, 'yyyy-MM-dd')
   return props.eventos
-    .filter((evento) => format(new Date(evento.data), 'yyyy-MM-dd') === dataStr)
+    .filter((evento) => financialDateKey(evento.data) === dataStr)
     .sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime())
 }
 
@@ -159,7 +160,7 @@ function getStatusTone(evento: CalendarEvent) {
             class="min-h-[110px] rounded-xl border p-2 text-left transition hover:border-primary/40 hover:bg-muted/40"
             :class="{
               'bg-muted/30': !isSameMonth(dia, selectedDate),
-              'border-primary bg-primary/5': isSameDay(dia, new Date()),
+              'border-primary bg-primary/5': isSameDay(dia, financialDateInput()),
             }"
             @click="selectDay(dia)"
           >

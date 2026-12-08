@@ -57,7 +57,7 @@
               </div>
             </span>
             <div class="text-xs text-gray-500 dark:text-gray-400">
-              {{ new Date(row.dataLancamento).toLocaleDateString('pt-BR') }}
+              {{ formatFinancialDate(row.dataLancamento) }}
             </div>
           </div>
           <div class="mt-2 flex justify-between gap-2">
@@ -228,6 +228,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatFinancialDate } from '@/utils/financialDate'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { ref, onMounted, watch } from 'vue'
 import http from '@/utils/axios'

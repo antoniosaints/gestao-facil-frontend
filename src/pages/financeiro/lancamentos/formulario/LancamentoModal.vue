@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
@@ -19,7 +21,7 @@ import { moneyMaskOptions } from '@/lib/imaska'
 import type { ClientesFornecedores, FormularioLancamento } from '@/types/schemas'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { POSITION, useToast } from 'vue-toastification'
-import { formatCurrencyBR, formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
+import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
 import { useClientesStore } from '@/stores/clientes/useClientes'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { IaRepository, isIaQuotaError } from '@/repositories/ia-repository'
@@ -1063,7 +1065,7 @@ watch(
               <span class="text-sm">
                 {{
                   recorrencia.dataFim
-                    ? `Até ${formatDateToPtBR(recorrencia.dataFim as string)}`
+                    ? `Até ${formatFinancialDate(financialDatePayload(recorrencia.dataFim!))}`
                     : 'Sem data de fim'
                 }}
                 <template v-if="recorrencia.geracaoAutomatica">
@@ -1087,7 +1089,7 @@ watch(
             </span>
             <span class="text-sm">
               {{ params.metodo === 'PARCELADO' ? 'Primeira parcela' : 'Vencimento' }}:
-              {{ formatDateToPtBR(store.form.dataLancamento as string) }}
+              {{ formatFinancialDate(financialDatePayload(store.form.dataLancamento!)) }}
             </span>
           </div>
         </div>

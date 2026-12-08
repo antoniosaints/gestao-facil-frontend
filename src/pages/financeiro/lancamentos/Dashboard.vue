@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { financialDateInput, financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
 import { computed, onMounted, ref } from 'vue'
 import { endOfMonth, startOfMonth, startOfDay, endOfDay, subDays, subMonths } from 'date-fns'
 import {
@@ -130,7 +131,7 @@ const lancamentosStore = useLancamentosStore()
 
 const loading = ref(true)
 const openModalFiltros = ref(false)
-const filtroPeriodo = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
+const filtroPeriodo = ref<[Date, Date]>([startOfMonth(financialDateInput()), endOfMonth(financialDateInput())])
 const presetAtivo = ref<string>('month')
 const contas = ref<ContasFinanceiro[]>([])
 const categorias = ref<CategoriaFinanceiro[]>([])
@@ -186,14 +187,14 @@ const assinaturasPagarResumo = ref<DashboardFinanceiroResponse['data']['assinatu
 /// O Calendarpicker em modo range emite também o estado intermediário com uma
 /// única data, então o intervalo é sempre lido com fallback para o mês atual.
 function getIntervaloSelecionado(): [Date, Date] {
-  const inicio = filtroPeriodo.value?.[0] ?? startOfMonth(new Date())
-  const fim = filtroPeriodo.value?.[1] ?? endOfMonth(new Date())
+  const inicio = filtroPeriodo.value?.[0] ?? startOfMonth(financialDateInput())
+  const fim = filtroPeriodo.value?.[1] ?? endOfMonth(financialDateInput())
   return [inicio, fim]
 }
 
 function getPeriodoSelecionado() {
   const [inicio, fim] = getIntervaloSelecionado()
-  return { inicio: inicio.toISOString(), fim: fim.toISOString() }
+  return { inicio: financialDatePayload(inicio), fim: financialDatePayload(fim) }
 }
 
 function getRequestFilters() {
@@ -264,7 +265,7 @@ async function carregarDashboard(showFeedback = false) {
 }
 
 function resolvePeriodoPreset(preset: string): [Date, Date] | null {
-  const now = new Date()
+  const now = financialDateInput()
 
   if (preset === 'today') return [startOfDay(now), endOfDay(now)]
   if (preset === '7d') return [startOfDay(subDays(now, 6)), endOfDay(now)]
@@ -301,7 +302,7 @@ function clearFilters(reload = true) {
     contaFinanceiraId: 'all',
     categoriaId: 'all',
   }
-  filtroPeriodo.value = [startOfMonth(new Date()), endOfMonth(new Date())]
+  filtroPeriodo.value = [startOfMonth(financialDateInput()), endOfMonth(financialDateInput())]
   presetAtivo.value = 'month'
 
   if (reload) {
@@ -463,7 +464,7 @@ function formatarReferenciaPagamento(referencia: string) {
   }
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(referencia)) {
-    return new Date(`${referencia}T12:00:00`).toLocaleDateString('pt-BR')
+    return formatFinancialDate(referencia)
   }
 
   return referencia
@@ -723,7 +724,7 @@ onMounted(async () => {
                 </Badge>
               </div>
               <p class="text-xs text-muted-foreground">
-                {{ new Date(assinatura.proximoVencimento).toLocaleDateString('pt-BR') }} • {{ assinatura.Uid }}
+                {{ formatFinancialDate(assinatura.proximoVencimento) }} • {{ assinatura.Uid }}
               </p>
             </div>
 
@@ -937,7 +938,7 @@ onMounted(async () => {
             <span v-else-if="proximoVencimentoAssinatura" class="mt-3 block">
               Nenhum pagamento pendente. Próximo vencimento:
               <span class="font-medium text-foreground">
-                {{ new Date(proximoVencimentoAssinatura).toLocaleDateString('pt-BR') }}
+                {{ formatFinancialDate(proximoVencimentoAssinatura) }}
               </span>
             </span>
           </AlertDialogDescription>
