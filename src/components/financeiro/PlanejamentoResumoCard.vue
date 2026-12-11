@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { PiggyBank, CreditCard, CalendarClock, ArrowUpRight } from 'lucide-vue-next'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -23,12 +23,6 @@ const total = computed(() =>
     ? caixinhas.value.reduce((n, c) => n + c.saldo, 0)
     : cartoes.value.reduce((n, c) => n + c.utilizado, 0),
 )
-const faturas = computed(() =>
-  cartoes.value
-    .flatMap((c) => c.faturas.map((f) => ({ ...f, nome: c.nome })))
-    .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
-    .slice(0, 3),
-)
 async function carregar() {
   await run(
     async (signal) => (props.tipo === 'caixinhas' ? repo.caixinhas(signal) : repo.cartoes(signal)),
@@ -43,35 +37,34 @@ useSocketEvent('financeiro:updated', carregar)
 </script>
 <template>
   <Card class="operation-surface h-full min-w-0 border-border/70 shadow-sm"
-    ><CardHeader class="space-y-2 p-4"
+    ><CardHeader class="space-y-0 px-4 pb-2 pt-3"
       ><div class="flex flex-wrap items-start justify-between gap-2">
-        <CardTitle class="flex items-center gap-2 text-lg"
+        <CardTitle class="flex items-center gap-2 text-sm"
           ><component
             :is="tipo === 'caixinhas' ? PiggyBank : CreditCard"
-            class="size-5 shrink-0 text-primary"
+            class="size-4 shrink-0 text-primary"
           />{{ tipo === 'caixinhas' ? 'Caixinhas' : 'Cartões de crédito' }}</CardTitle
         ><Button as-child variant="ghost" size="sm"
           ><RouterLink :to="`/financeiro/${tipo}`"
             >Ver todas <ArrowUpRight class="size-4" /></RouterLink
         ></Button>
-      </div>
-      <CardDescription>{{
-        tipo === 'caixinhas'
-          ? 'Dinheiro guardado e metas em andamento.'
-          : 'Faturas em aberto e próximos vencimentos.'
-      }}</CardDescription></CardHeader
-    ><CardContent class="space-y-3 px-4 pb-4"
-      ><Skeleton v-if="initialLoading" class="h-24 w-full" />
+      </div> </CardHeader
+    ><CardContent class="space-y-2 px-4 pb-3"
+      ><Skeleton v-if="initialLoading" class="h-16 w-full" />
       <div v-else-if="error" role="alert" class="space-y-2 text-sm text-destructive">
         <p>Não foi possível carregar este acompanhamento.</p>
         <Button variant="outline" size="sm" @click="carregar">Tentar novamente</Button>
       </div>
       <template v-else
-        ><div>
+        ><div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p class="text-xs text-muted-foreground">
-            {{ tipo === 'caixinhas' ? 'Total guardado' : 'Total em faturas abertas' }}
+            {{
+              tipo === 'caixinhas'
+                ? 'Reservado · fora do saldo do painel'
+                : 'Total em faturas abertas'
+            }}
           </p>
-          <p class="whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl">
+          <p class="whitespace-nowrap text-lg font-semibold tabular-nums">
             {{ formatCurrencyBR(total) }}
           </p>
         </div>
@@ -80,10 +73,10 @@ useSocketEvent('financeiro:updated', carregar)
             Crie sua primeira caixinha para começar a guardar.
           </p>
           <RouterLink
-            v-for="c in caixinhas.slice(0, 3)"
+            v-for="c in caixinhas.slice(0, 2)"
             :key="c.id"
             to="/financeiro/caixinhas"
-            class="block space-y-2 rounded-lg border p-3 hover:bg-muted/40"
+            class="block space-y-1 rounded-md bg-muted/20 px-2 py-1.5 hover:bg-muted/40"
             ><div class="flex min-w-0 items-center gap-2">
               <img
                 v-if="c.imagem"
@@ -115,22 +108,20 @@ useSocketEvent('financeiro:updated', carregar)
           ><p v-if="!cartoes.length" class="text-sm text-muted-foreground">
             Cadastre um cartão para acompanhar as faturas.
           </p>
-          <p v-else-if="!faturas.length" class="text-sm text-muted-foreground">
-            Nenhuma fatura em aberto.
-          </p>
           <RouterLink
-            v-for="f in faturas"
-            :key="f.id"
+            v-for="c in cartoes.slice(0, 2)"
+            :key="c.id"
             to="/financeiro/cartoes"
-            class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 hover:bg-muted/40"
+            class="flex items-center justify-between gap-2 rounded-md bg-muted/20 px-2 py-1.5 hover:bg-muted/40"
             ><span class="min-w-0 text-sm"
-              ><span class="block font-medium">{{ f.nome }}</span
-              ><span class="text-xs text-muted-foreground"
-                >Vence {{ formatFinancialDate(f.vencimento)
-                }}{{ f.lembrar ? ' · Lembrete de pagamento' : '' }}</span
-              ></span
+              ><span class="block truncate font-medium">{{ c.nome }}</span
+              ><span class="text-xs text-muted-foreground">{{
+                c.faturas[0]
+                  ? `Próxima: ${formatFinancialDate(c.faturas[0].vencimento)}`
+                  : 'Sem faturas em aberto'
+              }}</span></span
             ><span class="whitespace-nowrap text-sm font-semibold tabular-nums">{{
-              formatCurrencyBR(f.valor)
+              formatCurrencyBR(c.utilizado)
             }}</span></RouterLink
           ></template
         ></template

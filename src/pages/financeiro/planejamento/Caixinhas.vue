@@ -321,26 +321,26 @@ const metaPercentual = (c: Caixinha) =>
           : 'Crie uma caixinha e comece a guardar para o seu próximo objetivo.'
       }}
     </div>
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div v-else class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Card v-for="c in filtered" :key="c.id" class="operation-card min-w-0"
-        ><CardHeader class="space-y-3 p-4"
+        ><CardHeader class="space-y-2 p-4 pb-3"
           ><div class="flex min-w-0 items-start gap-3">
             <img
               v-if="c.imagem"
               :src="resolveFileUrl(c.imagem)"
               alt=""
-              class="size-12 shrink-0 rounded-full object-cover"
+              class="size-9 shrink-0 rounded-full object-cover"
               loading="lazy"
             />
             <div
               v-else
-              class="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
+              class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
               :style="{ color: c.cor, backgroundColor: `${c.cor}14` }"
             >
-              <PiggyBank class="size-6" />
+              <PiggyBank class="size-4" />
             </div>
             <div class="min-w-0 flex-1">
-              <CardTitle class="break-words text-lg">{{ c.nome }}</CardTitle>
+              <CardTitle class="break-words text-base">{{ c.nome }}</CardTitle>
               <p class="mt-1 break-words text-xs text-muted-foreground">
                 {{ c.ativa ? c.descricao || 'Seu dinheiro reservado.' : 'Arquivada' }}
               </p>
@@ -349,11 +349,11 @@ const metaPercentual = (c: Caixinha) =>
               ><Pencil class="size-4"
             /></Button>
           </div>
-          <p class="whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl">
+          <p class="whitespace-nowrap text-xl font-semibold tabular-nums">
             {{ formatCurrencyBR(c.saldo) }}
           </p></CardHeader
-        ><CardContent class="space-y-4 px-4 pb-4"
-          ><div v-if="c.metaValor" class="space-y-2">
+        ><CardContent class="space-y-2 px-4 pb-4"
+          ><div v-if="c.metaValor" class="space-y-1">
             <div class="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
               <span class="flex items-center gap-1"
                 ><Target class="size-3" />Meta {{ formatCurrencyBR(c.metaValor) }}</span
@@ -365,7 +365,7 @@ const metaPercentual = (c: Caixinha) =>
               :aria-valuenow="Math.floor(metaPercentual(c))"
               aria-valuemin="0"
               aria-valuemax="100"
-              class="h-2 overflow-hidden rounded-full bg-muted"
+              class="h-1.5 overflow-hidden rounded-full bg-muted"
             >
               <div
                 class="h-full rounded-full bg-primary"
@@ -381,15 +381,21 @@ const metaPercentual = (c: Caixinha) =>
               }}
             </p>
           </div>
-          <div v-if="c.lembrete" class="space-y-2 rounded-lg border bg-muted/30 p-3">
-            <p class="flex items-center gap-1.5 text-sm font-medium">
-              <CalendarClock class="size-4 shrink-0" />{{
-                c.lembrete.pendente ? 'Depósito agendado pendente' : 'Próximo depósito agendado'
-              }}
-            </p>
-            <p class="text-xs text-muted-foreground">
-              {{ formatCurrencyBR(c.lembrete.valor) }} · {{ formatFinancialDate(c.lembrete.data) }}
-            </p>
+          <div
+            v-if="c.lembrete"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/20 p-2"
+          >
+            <div class="min-w-0 space-y-1">
+              <p class="flex items-center gap-1.5 text-xs font-medium">
+                <CalendarClock class="size-4 shrink-0" />{{
+                  c.lembrete.pendente ? 'Depósito agendado pendente' : 'Próximo depósito agendado'
+                }}
+              </p>
+              <p class="text-xs text-muted-foreground">
+                {{ formatCurrencyBR(c.lembrete.valor) }} ·
+                {{ formatFinancialDate(c.lembrete.data) }}
+              </p>
+            </div>
             <Button
               v-if="c.lembrete.pendente"
               size="sm"
@@ -400,11 +406,12 @@ const metaPercentual = (c: Caixinha) =>
             >
           </div>
           <div class="flex flex-wrap gap-2">
-            <Button v-if="c.ativa" class="flex-1" @click="movimentar(c, 'DEPOSITO')"
+            <Button v-if="c.ativa" size="sm" class="flex-1" @click="movimentar(c, 'DEPOSITO')"
               ><ArrowDownToLine class="size-4" />Depositar</Button
             ><Button
               v-if="c.ativa"
               variant="outline"
+              size="sm"
               class="flex-1"
               :disabled="c.saldo <= 0"
               @click="movimentar(c, 'SAQUE')"
@@ -412,6 +419,7 @@ const metaPercentual = (c: Caixinha) =>
             ><Button
               variant="outline"
               size="icon"
+              class="size-8"
               :aria-label="`Histórico de ${c.nome}`"
               @click="historico(c)"
               ><History class="size-4"
@@ -467,7 +475,12 @@ const metaPercentual = (c: Caixinha) =>
           </div>
           <div>
             <Label for="caixinha-descricao">Descrição</Label
-            ><Textarea id="caixinha-descricao" v-model="form.descricao" maxlength="500" />
+            ><Textarea
+              id="caixinha-descricao"
+              v-model="form.descricao"
+              maxlength="500"
+              placeholder="Ex.: Reserva para imprevistos da empresa"
+            />
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
@@ -492,6 +505,7 @@ const metaPercentual = (c: Caixinha) =>
               v-model="form.contaSaidaId"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta de saída"
+              aria-label="Conta de saída padrão"
               allow-clear
             />
             <p class="mt-1 text-xs text-muted-foreground">
@@ -513,6 +527,7 @@ const metaPercentual = (c: Caixinha) =>
                 v-maska="moneyMaskOptions"
                 inputmode="decimal"
                 required
+                placeholder="0,00"
                 icon-label="R$"
               />
             </div>
@@ -524,6 +539,7 @@ const metaPercentual = (c: Caixinha) =>
                 type="number"
                 min="1"
                 max="31"
+                placeholder="Ex.: 10"
                 required
               />
             </div>
@@ -587,6 +603,8 @@ const metaPercentual = (c: Caixinha) =>
               v-model="move.contaFinanceiraId"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta financeira"
+              aria-label="Conta financeira da movimentação"
+              required
             />
           </div>
           <div v-else>
@@ -602,6 +620,7 @@ const metaPercentual = (c: Caixinha) =>
               v-model="move.categoriaId"
               url="/lancamentos/categorias/select2"
               placeholder="Categoria da movimentação"
+              aria-label="Categoria da movimentação"
               allow-clear
             />
           </div>
@@ -614,6 +633,7 @@ const metaPercentual = (c: Caixinha) =>
                 v-maska="moneyMaskOptions"
                 inputmode="decimal"
                 required
+                placeholder="0,00"
                 icon-label="R$"
               />
             </div>
@@ -624,7 +644,12 @@ const metaPercentual = (c: Caixinha) =>
           </div>
           <div>
             <Label for="movimento-observacao">Observação</Label
-            ><Textarea id="movimento-observacao" v-model="move.observacao" maxlength="500" />
+            ><Textarea
+              id="movimento-observacao"
+              v-model="move.observacao"
+              maxlength="500"
+              placeholder="Ex.: Reserva referente às vendas do mês"
+            />
           </div>
           <p v-if="move.agendado" class="rounded-lg border bg-muted/30 p-3 text-sm">
             Este depósito confirma o agendamento de {{ selected?.lembrete?.competencia }}.

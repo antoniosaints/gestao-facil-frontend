@@ -1502,57 +1502,52 @@ watch(() => store.filters.update, loadLancamento)
         <Plus class="h-5 w-5" />
         <span class="text-xs">Parcela</span>
       </button>
-      <button
-        type="button"
-        class="flex flex-col items-center text-gray-700 transition hover:text-primary disabled:text-gray-300 dark:text-gray-300 dark:disabled:text-gray-600"
-        :disabled="!lancamento?.id"
-        @click="toggleNotificacaoVencimento"
-      >
-        <BellOff v-if="lancamento?.notificarVencimento" class="h-5 w-5" />
-        <Bell v-else class="h-5 w-5" />
-        <span class="text-xs">{{ lancamento?.notificarVencimento ? 'Desativar' : 'Ativar' }}</span>
-      </button>
-      <button
-        v-if="podeNotificarCliente"
-        type="button"
-        class="flex flex-col items-center text-gray-700 transition hover:text-primary disabled:text-gray-300 dark:text-gray-300 dark:disabled:text-gray-600"
-        :disabled="!lancamento?.id"
-        @click="toggleNotificacaoClienteVencimento"
-      >
-        <BellOff v-if="lancamento?.notificarClienteVencimento" class="h-5 w-5" />
-        <Bell v-else class="h-5 w-5" />
-        <span class="text-xs">{{
-          lancamento?.notificarClienteVencimento ? 'Cliente off' : 'Cliente'
-        }}</span>
-      </button>
-      <button
-        v-if="uiStore.canCreateCharge"
-        type="button"
-        class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300 disabled:text-gray-300 dark:disabled:text-gray-600"
-        :disabled="!parcelasOrdenadas.some((parcela) => !parcela.pago)"
-        @click="gerarCobrancaFatura"
-      >
-        <CircleDollarSign class="h-5 w-5" />
-        <span class="text-xs">Cobrar</span>
-      </button>
-      <button
-        type="button"
-        class="flex flex-col items-center text-gray-700 transition hover:text-primary disabled:text-gray-300 dark:text-gray-300 dark:disabled:text-gray-600"
-        :disabled="!lancamento?.id"
-        @click="exportPdfOpen = true"
-      >
-        <FileDown class="h-5 w-5" />
-        <span class="text-xs">PDF</span>
-      </button>
-      <button
-        type="button"
-        class="flex flex-col items-center text-red-600 transition hover:text-red-500 disabled:text-gray-300 dark:disabled:text-gray-600"
-        :disabled="!lancamento?.id"
-        @click="deletar(lancamento?.id!)"
-      >
-        <Trash2 class="h-5 w-5" />
-        <span class="text-xs">Excluir</span>
-      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <button
+            type="button"
+            class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300"
+            aria-label="Mais ações do lançamento"
+          >
+            <MoreVertical class="h-5 w-5" />
+            <span class="text-xs">Mais</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="end" class="w-64 max-w-[calc(100vw-1rem)]">
+          <DropdownMenuItem :disabled="!lancamento?.id" @click="toggleNotificacaoVencimento">
+            <BellOff v-if="lancamento?.notificarVencimento" class="mr-2 h-4 w-4" />
+            <Bell v-else class="mr-2 h-4 w-4" />
+            {{ lancamento?.notificarVencimento ? 'Não lembrar vencimento' : 'Lembrar vencimento' }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="podeNotificarCliente"
+            :disabled="!lancamento?.id"
+            @click="toggleNotificacaoClienteVencimento"
+          >
+            <BellOff v-if="lancamento?.notificarClienteVencimento" class="mr-2 h-4 w-4" />
+            <Bell v-else class="mr-2 h-4 w-4" />
+            {{ lancamento?.notificarClienteVencimento ? 'Desativar aviso ao cliente' : 'Notificar cliente' }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="uiStore.canCreateCharge"
+            :disabled="!parcelasOrdenadas.some((parcela) => !parcela.pago)"
+            @click="gerarCobrancaFatura"
+          >
+            <CircleDollarSign class="mr-2 h-4 w-4" /> Gerar cobrança
+          </DropdownMenuItem>
+          <DropdownMenuItem :disabled="!lancamento?.id" @click="exportPdfOpen = true">
+            <FileDown class="mr-2 h-4 w-4" /> Exportar cobrança em PDF
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            class="text-red-600 focus:text-red-600"
+            :disabled="!lancamento?.id"
+            @click="deletar(lancamento?.id!)"
+          >
+            <Trash2 class="mr-2 h-4 w-4" /> Excluir lançamento
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </MobileBottomBar>
 
     <GerarCobranca />

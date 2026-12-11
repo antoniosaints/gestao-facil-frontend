@@ -21,6 +21,7 @@
 - `hooks/`: componentes de apoio como confirmações e integrações visuais.
 
 ## Padrão de uso
+- `mobile/MobileBottomBar.vue` distribui igualmente os botões/links filhos diretos e mantém a área de toque mínima de 44 px. Não envolver as ações em um contêiner extra. Componentes de menu devem usar o trigger `as-child` para manter o botão como filho direto da barra. Limitar a barra a até cinco ações e agrupar ações secundárias em **Mais** para caber em celulares de 320 px.
 - Primeiro tentar compor a tela com `components/ui`.
 - Depois reaproveitar componentes de `layout`, `formulario`, `tabela` e `graficos`.
 - Só criar componente novo quando o bloco realmente for reutilizável em mais de uma tela ou reduzir complexidade da página.

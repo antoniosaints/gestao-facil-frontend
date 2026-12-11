@@ -578,8 +578,6 @@ onMounted(async () => {
     <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="carregarDashboard()" />
     <div class="space-y-4" :aria-busy="loading">
     <template v-if="hasLoaded || loading">
-    <section class="grid min-w-0 gap-4 lg:grid-cols-2" aria-label="Caixinhas e cartões"><PlanejamentoResumoCard tipo="caixinhas" /><PlanejamentoResumoCard tipo="cartoes" /></section>
-
     <section v-if="initialLoading" class="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <Skeleton style="animation: none" v-for="item in 8" :key="item" class="h-[140px] w-full rounded-2xl" />
     </section>
@@ -605,6 +603,8 @@ onMounted(async () => {
         </CardContent>
       </Card>
     </section>
+
+    <section class="grid min-w-0 gap-4 lg:grid-cols-2" aria-label="Caixinhas e cartões"><PlanejamentoResumoCard tipo="caixinhas" /><PlanejamentoResumoCard tipo="cartoes" /></section>
 
     <div class="grid w-full min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]">
       <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">
@@ -812,7 +812,6 @@ onMounted(async () => {
     </div>
 
     <MobileBottomBar v-if="uiStore.isMobile">
-      <div class="flex justify-around">
         <button type="button" @click="goTo('/financeiro/lancamentos')"
           class="flex flex-col items-center text-muted-foreground hover:text-primary transition">
           <Wallet class="h-5 w-5" />
@@ -828,7 +827,6 @@ onMounted(async () => {
           <Undo2 class="h-5 w-5" />
           <span class="text-xs">Voltar</span>
         </button>
-      </div>
     </MobileBottomBar>
 
     <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do painel financeiro" size="lg" desktop-variant="sheet">

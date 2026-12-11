@@ -1,6 +1,6 @@
 export const ajudaFinanceira = {
   saldoAtualPrevisto:
-    'O saldo atual parte do saldo inicial e soma as entradas e saídas efetivadas até hoje. O previsto usa os vencimentos até o fim do período, incluindo parcelas em aberto. Contas ignoradas ficam fora dos totais gerais.',
+    'O saldo atual parte do saldo inicial e soma as entradas e saídas efetivadas até hoje. O previsto usa os vencimentos até o fim do período, incluindo parcelas em aberto. Contas ignoradas e os controles internos de caixinhas e cartões ficam fora dos totais gerais. O dinheiro reservado aparece somente no resumo de caixinhas.',
   receitas:
     'O valor em destaque soma as parcelas de receita pagas no período, pela data de pagamento. O previsto soma as parcelas de receita que vencem no período, inclusive as já recebidas.',
   despesas:
@@ -22,7 +22,7 @@ export const ajudaFinanceira = {
   assinaturas:
     'O total soma as assinaturas ativas com próximo vencimento no período selecionado. As listas de vencidas e próximas mostram um recorte dos compromissos encontrados, inclusive fora do período.',
   contas:
-    'Mostra o saldo atual, o previsto e as pendências de cada conta. Uma conta marcada para ficar fora dos cálculos gerais continua exibindo aqui seu saldo e suas movimentações.',
+    'Mostra o saldo atual, o previsto e as pendências de cada conta financeira operacional. Caixinhas e cartões têm resumos próprios. Uma conta marcada para ficar fora dos cálculos gerais continua exibindo aqui seu saldo e suas movimentações.',
   contaIndividual:
     'O saldo atual usa os pagamentos da conta até hoje. O previsto usa os vencimentos até o fim do período. As pendências somam as parcelas abertas que vencem no período selecionado.',
 } as const

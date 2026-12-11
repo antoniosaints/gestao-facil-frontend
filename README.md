@@ -1,5 +1,13 @@
 �### Gestão Fácil ERP
 
+## Caixinhas e cartões no financeiro
+
+No painel, os resumos compactos de caixinhas e cartões ficam abaixo dos indicadores e antes dos gráficos. Cada resumo exibe até dois itens e oferece acesso à listagem completa. Cartões aparecem uma vez por cartão, com o total aberto e o próximo vencimento. O dinheiro guardado nas caixinhas fica separado do saldo do painel; o resumo por conta financeira é exclusivo das contas operacionais.
+
+Em `/financeiro/cartoes`, cada card mostra limite, valor disponível, total aberto e próximo vencimento. **Ver faturas** abre o histórico mensal com detalhes e pagamento; as faturas deixam de ocupar blocos dentro do card. **Vincular despesa** permite buscar por descrição ou código e percorrer todas as páginas de despesas elegíveis, sem limitar ao mês do painel. Faturas e movimentações gerenciadas não são despesas elegíveis. Os formulários de caixinhas/cartões incluem exemplos nos campos de texto, valores e dias; os seletores têm nomes acessíveis próprios e placeholders que orientam a seleção.
+
+Regressão dos formulários, pagamentos e paginação de despesas: `npx vitest run src/pages/financeiro/planejamento/Planejamento.spec.ts`.
+
 ## Datas dos lançamentos financeiros
 
 As telas de lançamentos, parcelas, fluxo/calendário e painel financeiro usam **Brasília (UTC-3)**. `src/utils/financialDate.ts` separa o instante retornado pela API do dia exibido/editado: `financialDateInput` prepara o calendário, `financialDatePayload` envia o dia escolhido em `YYYY-MM-DD` e `formatFinancialDate` exibe os dados da API em UTC-3. O dia padrão também vem de Brasília, mesmo quando o navegador usa outro fuso. Assim, um lançamento feito em 07/12 às 23h30 permanece em 07/12.

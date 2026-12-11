@@ -4,7 +4,6 @@ import {
   CreditCard,
   Plus,
   Pencil,
-  CalendarClock,
   ReceiptText,
   Link2,
   RotateCw,
@@ -257,7 +256,10 @@ async function disponiveis(page = 1) {
   linkLoading.value = true
   linkError.value = ''
   try {
-    available.value = await repo.disponiveis(linkSearch.value, page)
+    const result = await repo.disponiveis(linkSearch.value.trim(), page)
+    if (page > result.totalPages) {
+      available.value = await repo.disponiveis(linkSearch.value.trim(), result.totalPages)
+    } else available.value = result
   } catch {
     linkError.value = 'Não foi possível carregar os lançamentos.'
   } finally {
@@ -340,7 +342,7 @@ const estado = (f: FaturaCartao) =>
       >
     </div>
     <div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <Skeleton v-for="i in 3" :key="i" class="h-64 rounded-xl" />
+      <Skeleton v-for="i in 3" :key="i" class="h-60 rounded-xl" />
     </div>
     <div v-else-if="error" role="alert" class="space-y-2 rounded-lg border p-4 text-sm">
       <p>Não foi possível carregar os cartões.</p>
@@ -356,18 +358,18 @@ const estado = (f: FaturaCartao) =>
           : 'Cadastre seu primeiro cartão para organizar as faturas.'
       }}
     </div>
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div v-else class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Card v-for="c in filtered" :key="c.id" class="operation-card min-w-0"
-        ><CardHeader class="space-y-3 p-4"
+        ><CardHeader class="space-y-2 p-4 pb-3"
           ><div class="flex min-w-0 items-start gap-3">
             <div
-              class="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+              class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
               :style="{ color: c.cor, backgroundColor: `${c.cor}14` }"
             >
-              <CreditCard class="size-6" />
+              <CreditCard class="size-4" />
             </div>
             <div class="min-w-0 flex-1">
-              <CardTitle class="break-words text-lg">{{ c.nome }}</CardTitle>
+              <CardTitle class="break-words text-base">{{ c.nome }}</CardTitle>
               <p class="mt-1 text-xs text-muted-foreground">
                 {{ c.bandeira || 'Cartão de crédito' }}{{ c.final ? ` · Final ${c.final}` : ''
                 }}{{ !c.ativo ? ' · Arquivado' : '' }}
@@ -383,7 +385,7 @@ const estado = (f: FaturaCartao) =>
               ><span class="font-semibold tabular-nums">{{ formatCurrencyBR(c.utilizado) }}</span>
             </div>
             <template v-if="c.limite"
-              ><div class="h-2 overflow-hidden rounded-full bg-muted">
+              ><div class="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
                   class="h-full rounded-full bg-primary"
                   :style="{
@@ -402,41 +404,35 @@ const estado = (f: FaturaCartao) =>
               ><span>Vence dia {{ c.diaVencimento }}</span>
             </div>
           </div></CardHeader
-        ><CardContent class="space-y-3 px-4 pb-4"
-          ><div
-            v-for="f in c.faturas.slice(0, 2)"
-            :key="f.id"
-            class="space-y-2 rounded-lg border bg-muted/20 p-3"
-          >
-            <div class="flex flex-wrap justify-between gap-2 text-sm">
-              <span>{{ estado(f) }} · {{ formatFinancialDate(f.vencimento) }}</span
-              ><span class="font-semibold tabular-nums">{{ formatCurrencyBR(f.valor) }}</span>
-            </div>
-            <p v-if="f.lembrar" class="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <CalendarClock class="size-3 shrink-0" />{{
-                f.vencimento < today() ? 'Lembrete: fatura vencida' : 'Lembrete: vencimento próximo'
-              }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" @click="detalhes(f.id)">Ver fatura</Button
-              ><Button size="sm" @click="abrirPagamento(f, c)">Pagar fatura</Button>
-            </div>
-          </div>
-          <p v-if="!c.faturas.length" class="text-sm text-muted-foreground">
-            Nenhuma fatura em aberto.
+        ><CardContent class="space-y-2 px-4 pb-4"
+          ><p class="text-xs text-muted-foreground">
+            {{
+              c.faturas[0]
+                ? `Próximo vencimento: ${formatFinancialDate(c.faturas[0].vencimento)}`
+                : 'Nenhuma fatura em aberto.'
+            }}
+            <span
+              v-if="c.faturas[0]?.lembrar"
+              class="font-medium text-amber-600 dark:text-amber-400"
+            >
+              ·
+              {{ c.faturas[0].vencimento < today() ? 'Fatura vencida' : 'Pagamento próximo' }}</span
+            >
           </p>
           <div class="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              class="h-auto min-h-9 flex-1 whitespace-normal"
+              size="sm"
+              class="h-auto min-h-8 flex-1 whitespace-normal"
               @click="faturas(c)"
-              ><ReceiptText class="size-4" />Todas as faturas</Button
+              ><ReceiptText class="size-4" />Ver faturas</Button
             ><Button
               v-if="c.ativo"
               variant="outline"
-              class="h-auto min-h-9 flex-1 whitespace-normal"
+              size="sm"
+              class="h-auto min-h-8 flex-1 whitespace-normal"
               @click="abrirVinculo(c)"
-              ><Link2 class="size-4" />Vincular lançamento</Button
+              ><Link2 class="size-4" />Vincular despesa</Button
             >
           </div></CardContent
         ></Card
@@ -494,6 +490,7 @@ const estado = (f: FaturaCartao) =>
                 type="number"
                 min="1"
                 max="31"
+                placeholder="Ex.: 5"
                 required
               />
             </div>
@@ -505,6 +502,7 @@ const estado = (f: FaturaCartao) =>
                 type="number"
                 min="1"
                 max="31"
+                placeholder="Ex.: 12"
                 required
               />
             </div>
@@ -534,6 +532,7 @@ const estado = (f: FaturaCartao) =>
               v-model="form.contaPagamentoId"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta de pagamento"
+              aria-label="Conta de pagamento padrão"
               allow-clear
             />
           </div>
@@ -549,6 +548,7 @@ const estado = (f: FaturaCartao) =>
               type="number"
               min="0"
               max="30"
+              placeholder="Ex.: 3"
             />
             <p class="mt-1 text-xs text-muted-foreground">
               O aviso aparece no card e na tela de cartões. Nenhum pagamento é feito
@@ -705,6 +705,8 @@ const estado = (f: FaturaCartao) =>
               v-model="payment.contaFinanceiraId"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta de pagamento"
+              aria-label="Conta de saída do pagamento"
+              required
             />
           </div>
           <div>
@@ -753,14 +755,14 @@ const estado = (f: FaturaCartao) =>
         }
       "
       :title="`Vincular a ${selected?.nome ?? 'cartão'}`"
-      description="Escolha uma despesa com parcelas pendentes. Os vencimentos serão ajustados às faturas."
+      description="Escolha uma despesa pendente para vincular ao cartão. Os vencimentos serão ajustados às faturas."
       size="2xl"
       ><div class="space-y-3 px-4">
         <form class="flex flex-wrap gap-2" @submit.prevent="disponiveis()">
           <Input
             v-model="linkSearch"
             aria-label="Buscar lançamento para vincular"
-            placeholder="Buscar lançamento..."
+            placeholder="Buscar por descrição ou código da despesa..."
             class="min-w-0 flex-1"
             :disabled="linkBusy"
           /><Button type="submit" variant="outline" :disabled="linkLoading || linkBusy"
@@ -769,7 +771,7 @@ const estado = (f: FaturaCartao) =>
         </form>
         <p class="text-xs text-muted-foreground">
           Mostramos despesas avulsas ou parceladas ainda não efetivadas e sem vínculo com outro
-          cartão.
+          cartão, de qualquer período. {{ available.total }} despesa(s) encontrada(s).
         </p>
         <p v-if="linkError" role="alert" class="text-sm text-destructive">{{ linkError }}</p>
         <Skeleton v-if="linkLoading" class="h-24" /><template v-else
@@ -784,7 +786,8 @@ const estado = (f: FaturaCartao) =>
               }}</span>
             </div>
             <p class="text-xs text-muted-foreground">
-              {{ formatFinancialDate(l.dataLancamento) }} · {{ l._count.parcelas }} parcela(s)
+              {{ l.Uid }} · {{ formatFinancialDate(l.dataLancamento) }} ·
+              {{ l._count.parcelas }} parcela(s)
             </p>
             <Button variant="outline" size="sm" :disabled="linkBusy" @click="vincular(l.id)"
               ><Link2 class="size-3" />Vincular</Button
@@ -793,13 +796,13 @@ const estado = (f: FaturaCartao) =>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <Button
               variant="outline"
-              :disabled="available.page <= 1 || linkBusy"
+              :disabled="available.page <= 1 || linkLoading || linkBusy"
               @click="disponiveis(available.page - 1)"
               >Anterior</Button
             ><span class="text-xs">{{ available.page }} de {{ available.totalPages }}</span
             ><Button
               variant="outline"
-              :disabled="available.page >= available.totalPages || linkBusy"
+              :disabled="available.page >= available.totalPages || linkLoading || linkBusy"
               @click="disponiveis(available.page + 1)"
               >Próximo</Button
             >
