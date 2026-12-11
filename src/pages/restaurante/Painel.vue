@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   endOfDay,
@@ -44,7 +46,7 @@ import {
 } from 'lucide-vue-next'
 
 const toast = useToast()
-const loading = ref(true)
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const openModalFiltros = ref(false)
 const painel = ref<RestaurantePainel | null>(null)
 const historicoEntregas = ref<RestauranteHistoricoEntregas | null>(null)
@@ -270,20 +272,17 @@ async function carregarHistoricoEntregas(page = 1) {
   }
 }
 async function carregar() {
-  try {
-    loading.value = true
-    const [inicio, fim] = filtroPeriodo.value
-    const [dadosPainel, dadosEntregas] = await Promise.all([
-      RestauranteRepository.painel({ inicio: inicio.toISOString(), fim: fim.toISOString() }),
-      RestauranteRepository.historicoEntregas(parametrosHistoricoEntregas()),
-    ])
-    painel.value = dadosPainel
-    historicoEntregas.value = dadosEntregas
-  } catch (error: any) {
-    toast.error(error.response?.data?.error?.message || 'Erro ao carregar o painel do restaurante')
-  } finally {
-    loading.value = false
-  }
+  const success = await run(
+    async (signal) => {
+      const [inicio, fim] = filtroPeriodo.value
+      return Promise.all([
+        RestauranteRepository.painel({ inicio: inicio.toISOString(), fim: fim.toISOString() }, signal),
+        RestauranteRepository.historicoEntregas(parametrosHistoricoEntregas()),
+      ])
+    },
+    ([dadosPainel, dadosEntregas]) => { painel.value = dadosPainel; historicoEntregas.value = dadosEntregas },
+  )
+
 }
 function applyPreset(preset: string) {
   presetAtivo.value = preset
@@ -307,7 +306,7 @@ onMounted(carregar)
 </script>
 
 <template>
-  <div class="space-y-4 pb-24 md:pb-4">
+  <div class="space-y-4 md:pb-4">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -337,13 +336,16 @@ onMounted(carregar)
         <Button variant="outline" size="sm" @click="openModalFiltros = true"
           ><Filter class="h-4 w-4" />Período</Button
         >
-        <Button variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="carregar"
+        <Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="carregar"
           ><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }"
         /></Button>
       </div>
     </div>
 
-    <section v-if="loading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="carregar()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Skeleton v-for="item in 4" :key="item" class="h-[132px] rounded-xl" />
     </section>
     <section v-else class="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -363,7 +365,7 @@ onMounted(carregar)
       >
     </section>
 
-    <section v-if="!loading && painel" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <section v-if="painel" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
         <div class="rounded-lg bg-sky-500/10 p-2 text-sky-600"><ShoppingBag class="h-5 w-5" /></div>
         <div>
@@ -434,7 +436,7 @@ onMounted(carregar)
         </div>
       </div>
 
-      <template v-if="loading || carregandoHistoricoEntregas"
+      <template v-if="initialLoading || carregandoHistoricoEntregas"
         ><Skeleton class="mt-4 h-32 w-full rounded-lg" /><Skeleton
           class="mt-3 h-48 w-full rounded-lg"
       /></template>
@@ -581,7 +583,7 @@ onMounted(carregar)
           <TrendingUp class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Curva de faturamento</h3>
         </div>
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="painel?.vendasPorDia.length" class="h-72">
           <LineChart :data="serieChart" :options="lineOptions" />
         </div>
@@ -594,7 +596,7 @@ onMounted(carregar)
           <CreditCard class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Formas de pagamento</h3>
         </div>
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" /><template v-else-if="temPagamento"
+        <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" /><template v-else-if="temPagamento"
           ><div class="h-56"><PieChart :data="pagamentoChart" :options="doughnutOptions" /></div>
           <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             <span
@@ -620,7 +622,7 @@ onMounted(carregar)
           <Store class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Pedidos por canal</h3>
         </div>
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else-if="temCanais" class="h-60">
           <BarChart :data="canaisChart" :options="barOptions" />
         </div>
@@ -633,7 +635,7 @@ onMounted(carregar)
           <Package class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Top produtos</h3>
         </div>
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" /><template v-else
+        <Skeleton v-if="initialLoading" class="h-60 w-full rounded-lg" /><template v-else
           ><div
             v-if="!painel?.produtosMaisVendidos.length"
             class="flex h-48 items-center justify-center text-sm text-muted-foreground"
@@ -673,6 +675,9 @@ onMounted(carregar)
       </div>
     </section>
 
+    </template>
+    </div>
+
     <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg"
       ><div class="grid gap-4 p-4">
         <div class="space-y-2">
@@ -693,7 +698,7 @@ onMounted(carregar)
           <label class="text-sm font-medium">Intervalo de datas</label
           ><Calendarpicker v-model="filtroPeriodo" class="w-full" :range="true" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openModalFiltros = false">Cancelar</Button
           ><Button @click="aplicarCustom"><Filter class="h-4 w-4" />Aplicar</Button>
         </div>

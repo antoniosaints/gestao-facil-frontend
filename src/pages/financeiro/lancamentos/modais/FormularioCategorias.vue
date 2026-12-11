@@ -29,11 +29,11 @@ async function submit() {
 </script>
 
 <template>
-    <div class="p-0 m-0 gap-0 inline-flex">
-        <a @click="open = true">
+    <div class="operations-workspace p-0 m-0 gap-0 inline-flex">
+        <button type="button" @click="open = true">
             <slot />
-        </a>
-        <ModalView v-model:open="open" title="Categorias financeiras" description="Preencha os dados da nova categoria"
+        </button>
+        <ModalView content-class="operations-dialog" v-model:open="open" title="Categorias financeiras" description="Preencha os dados da nova categoria"
             size="md">
             <form @submit.prevent="submit">
                 <div class="grid grid-cols-2 gap-6 px-4">
@@ -43,7 +43,7 @@ async function submit() {
                         </label>
                         <Input v-model="nome" type="text" placeholder="Ex: Vendas, Compras ...." />
                     </div>
-                    <div class="col-span-2 flex gap-2 justify-end">
+                    <div class="col-span-2 flex flex-wrap gap-2 justify-end">
                         <Button type="button" @click="open = false" variant="secondary">
                             Fechar
                         </Button>

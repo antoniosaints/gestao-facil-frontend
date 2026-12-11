@@ -10,7 +10,7 @@ const uiStore = useUiStore()
 </script>
 
 <template>
-    <div>
+    <div class="operations-workspace">
         <div class="flex flex-col md:flex-row gap-2 justify-between mb-4">
             <div>
                 <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">

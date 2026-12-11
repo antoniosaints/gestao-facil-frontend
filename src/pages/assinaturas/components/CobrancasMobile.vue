@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
+import { shallowRef } from 'vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { onMounted, ref, watch } from 'vue'
 import { CalendarClock, ExternalLink, RefreshCcw, Search } from 'lucide-vue-next'
@@ -17,36 +22,32 @@ import CobrancasActions from './CobrancasActions.vue'
 const toast = useToast()
 const store = useAssinaturasStore()
 
-const dataMobile = ref<AssinaturaCicloListItem[]>([])
+const dataMobile = shallowRef<AssinaturaCicloListItem[]>([])
 const currentPage = ref(1)
 const totalPages = ref(1)
-const loading = ref(false)
+const { loading, error: loadError, hasLoaded, run } = useViewRequest()
+const requestedPage = ref(1)
 const searchQuery = ref('')
 const showSearchModal = ref(false)
 
 async function loadMobile(page = 1) {
-  loading.value = true
-  try {
-    const response = await http.get('/assinaturas/cobrancas/mobile', {
-      params: {
+  requestedPage.value = page
+  const success = await run(
+    (signal) => http.get('/assinaturas/cobrancas/mobile', { signal, params: {
         search: searchQuery.value,
         status: store.cobrancasFilters.status,
         limit: 10,
         page,
-      },
-    })
-
-    dataMobile.value = response.data.data
-    currentPage.value = response.data.pagination.page
-    totalPages.value = response.data.pagination.totalPages
-    showSearchModal.value = false
-  } catch (error) {
-    console.error(error)
-    dataMobile.value = []
-    toast.error('Erro ao carregar as cobranças.')
-  } finally {
-    loading.value = false
-  }
+    } }),
+    (response) => {
+      const payload = response.data
+      if (!Array.isArray(payload?.data)) throw new Error('Resposta inválida da listagem')
+      dataMobile.value = payload.data
+      currentPage.value = Math.max(1, Number(payload.pagination?.page ?? payload.page ?? page) || 1)
+      totalPages.value = Math.max(1, Number(payload.pagination?.totalPages ?? payload.totalPages) || 1)
+    },
+  )
+  if (success) showSearchModal.value = false
 }
 
 function previousPage() {
@@ -68,14 +69,13 @@ onMounted(() => loadMobile())
 </script>
 
 <template>
-  <div class="mt-2 flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-auto md:max-h-full">
-    <div v-if="loading" class="flex h-[calc(100vh-13rem)] items-center justify-center">
-      <div class="h-16 w-16 animate-spin rounded-full border-b-2 border-primary dark:border-primary-dark"></div>
-    </div>
+  <div class="mt-2 flex operation-mobile flex-col gap-2 md:pb-0">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="loadMobile(requestedPage)" />
+    <ListLoadingState v-if="loading && !hasLoaded" />
 
-    <div v-else class="flex flex-col gap-2 pb-20">
+    <div v-else :aria-busy="loading" class="flex flex-col gap-2">
       <div
-        v-if="!dataMobile.length"
+        v-if="!loading && !loadError && !dataMobile.length"
         class="flex h-[calc(100vh-13rem)] items-center justify-center rounded-md bg-card dark:bg-card-dark"
       >
         <div class="text-center">
@@ -87,14 +87,14 @@ onMounted(() => loadMobile())
       <article
         v-for="row in dataMobile"
         :key="row.id"
-        class="rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
+        class="operation-card rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
       >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-sm font-semibold dark:text-white"><EntityLink kind="assinatura" :record-id="row.assinatura.id" :label="row.assinatura.nomeContrato" /></div>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+          <div class="min-w-0">
+            <div class="truncate text-sm font-semibold dark:text-white"><EntityLink kind="assinatura" :record-id="row.assinatura.id" :label="row.assinatura.nomeContrato" /></div>
             <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.assinatura.cliente }} • ref. {{ row.referencia }}</div>
           </div>
-          <div class="text-xs" :class="getStatusCicloMeta(row.status).className">
+          <div class="whitespace-nowrap text-xs" :class="getStatusCicloMeta(row.status).className">
             {{ getStatusCicloMeta(row.status).label }}
           </div>
         </div>
@@ -121,15 +121,15 @@ onMounted(() => loadMobile())
         </a>
 
         <div class="mt-3 flex items-center justify-between gap-2">
-          <RouterLink :to="`/assinaturas/assinaturas/${row.assinatura.id}`" class="block flex-1">
-            <Button variant="outline" class="w-full">Abrir contrato</Button>
-          </RouterLink>
+          <Button as-child variant="outline" class="min-w-0 flex-1">
+            <RouterLink :to="`/assinaturas/assinaturas/${row.assinatura.id}`">Abrir contrato</RouterLink>
+          </Button>
           <CobrancasActions :data="row" :on-changed="() => loadMobile(currentPage)" />
         </div>
       </article>
     </div>
 
-    <ModalView v-model:open="showSearchModal" title="Buscar cobranças" description="Refine por contrato, cliente ou UID.">
+    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar cobranças" description="Refine por contrato, cliente ou UID.">
       <div class="space-y-4 px-4">
         <div class="space-y-2">
           <label class="text-sm font-medium text-foreground">Busca</label>
@@ -147,9 +147,9 @@ onMounted(() => loadMobile())
         type="button"
         class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300"
         @click="previousPage"
-        :disabled="currentPage <= 1"
+        :disabled="loading || currentPage <= 1"
       >
-        <i class="fa-solid fa-arrow-left text-lg"></i>
+        <ArrowLeft class="h-5 w-5" aria-hidden="true" />
         <span class="text-xs">Anterior</span>
       </button>
       <button
@@ -179,9 +179,9 @@ onMounted(() => loadMobile())
         type="button"
         class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300"
         @click="nextPage"
-        :disabled="currentPage >= totalPages"
+        :disabled="loading || currentPage >= totalPages"
       >
-        <i class="fa-solid fa-arrow-right text-lg"></i>
+        <ArrowRight class="h-5 w-5" aria-hidden="true" />
         <span class="text-xs">Próximo</span>
       </button>
     </MobileBottomBar>

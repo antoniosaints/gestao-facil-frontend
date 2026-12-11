@@ -1,0 +1,64 @@
+/* Acabamento dos módulos operacionais, sempre com os tokens existentes. */
+:root {
+  --mobile-nav-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+  --mobile-dock-bottom: calc(var(--mobile-nav-height) + .75rem);
+}
+.mobile-navigation-launcher { bottom: var(--mobile-dock-bottom); }
+.mobile-summary { bottom: var(--mobile-nav-height); }
+@media (max-width: 767px) {
+  :root:has(.mobile-summary) { --mobile-dock-bottom: calc(var(--mobile-nav-height) + 6rem); }
+  :root:has(.financial-flow .flow-summary) { --mobile-dock-bottom: calc(var(--mobile-nav-height) + 2.5rem); }
+  /* A largura e o tamanho dos controles pertencem a cada componente. */
+  .mobile-page-content .operation-card { min-width: 0; }
+  /* Uma única reserva para o rodapé, com 8 px livres após o conteúdo. */
+  .mobile-page-content:has(nav.operation-mobile) {
+    --mobile-footer-height: var(--mobile-nav-height);
+    padding-bottom: calc(var(--mobile-footer-height) + .5rem);
+  }
+  .mobile-page-content:has(nav.operation-mobile):has(.mobile-summary) {
+    --mobile-footer-height: calc(var(--mobile-nav-height) + 2rem);
+  }
+}
+:where(.operations-workspace, .operations-dialog) :where(button, a, input, select, textarea, [role='tab']) {
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(.2, 0, .38, .9);
+}
+:where(.operations-workspace, .operations-dialog) :where(button, a, [tabindex='0']):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+:where(.operations-workspace) :where(.operation-surface, .operation-card) {
+  border-color: hsl(var(--border) / .8);
+
+}
+.operations-workspace .operation-card:focus-within { border-color: hsl(var(--ring)); }
+.operations-workspace nav.operation-mobile :where(button, a):disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  :where(.operations-workspace, .operations-dialog),
+  :where(.operations-workspace, .operations-dialog) *,
+  :where(.operations-workspace, .operations-dialog) *::before,
+  :where(.operations-workspace, .operations-dialog) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Mesma duração nos portais, sem transições de layout ou observadores globais. */
+.operations-dialog[data-state='open'] { animation-duration: 180ms; }
+.operations-dialog[data-state='closed'] { animation-duration: 100ms; }
+.operations-workspace .operation-card {
+  transition: border-color 120ms cubic-bezier(.2, 0, .38, .9);
+}
+.operations-workspace :where([data-slot='skeleton'], .operation-skeleton) { animation: none; }
+@media (max-width: 767px) {
+  .operations-dialog :where(button[aria-label='Fechar'], button:has(> .sr-only)) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* Sobrescreve também os tempos de entrada/saída definidos acima. */
+@media (prefers-reduced-motion: reduce) {
+  .operations-dialog[data-state] { animation: none !important; transition: none !important; }
+}

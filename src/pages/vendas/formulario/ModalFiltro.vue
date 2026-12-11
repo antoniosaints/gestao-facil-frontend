@@ -5,7 +5,8 @@ import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import Button from '@/components/ui/button/Button.vue'
 import { useVendasStore } from '@/stores/vendas/useVenda'
 import { BadgePercent, CalendarDays, CheckCircle2, Funnel, Package, UserRound, Users, Wallet, Wrench } from 'lucide-vue-next'
-import { inject, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+import { format, isValid, parseISO } from 'date-fns'
 
 const open = inject('openModalFiltroVendas', ref(false))
 const store = useVendasStore()
@@ -18,10 +19,13 @@ const servicoId = ref<string | number | null>(null)
 const vendedorId = ref<string | number | null>(null)
 const caixaId = ref<string | number | null>(null)
 const desconto = ref<string | number | null>(null)
+const periodoIncompleto = computed(() => periodo.value != null && (
+  !isValid(periodo.value[0]) || !isValid(periodo.value[1])
+))
 
 function parseDate(value?: string | null) {
   if (!value) return null
-  const date = new Date(value)
+  const date = parseISO(value)
   return Number.isNaN(date.getTime()) ? null : date
 }
 
@@ -50,14 +54,15 @@ watch(
 )
 
 function aplicarFiltro() {
+  if (periodoIncompleto.value) return
   const formated: { inicio: string | null; fim: string | null } = {
     inicio: null,
     fim: null,
   }
 
   if (periodo.value?.length === 2) {
-    formated.inicio = periodo.value[0].toISOString().split('T')[0]
-    formated.fim = periodo.value[1].toISOString().split('T')[0]
+    formated.inicio = format(periodo.value[0], 'yyyy-MM-dd')
+    formated.fim = format(periodo.value[1], 'yyyy-MM-dd')
   }
 
   store.filters.periodo = formated
@@ -108,6 +113,7 @@ function limparFiltro() {
         <div class="md:col-span-6">
           <label class="mb-1 flex items-center gap-1.5 text-sm"><CalendarDays class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Período de vendas</label>
           <Calendarpicker v-model="periodo" placeholder="Período" :range="true" :teleport="true" />
+          <p v-if="periodoIncompleto" role="alert" class="mt-1 text-sm text-destructive">Selecione o início e o fim do período.</p>
         </div>
 
         <div class="md:col-span-6">
@@ -190,11 +196,11 @@ function limparFiltro() {
           />
         </div>
 
-        <div class="md:col-span-12 flex justify-end gap-2 text-end">
+        <div class="md:col-span-12 flex flex-wrap justify-end gap-2 text-end">
           <Button variant="outline" @click="limparFiltro">
             Limpar
           </Button>
-          <Button class="text-white" @click="aplicarFiltro">
+          <Button class="text-white" :disabled="periodoIncompleto" @click="aplicarFiltro">
             <Funnel />
             Filtrar
           </Button>

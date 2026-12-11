@@ -114,7 +114,7 @@ useLinkedRecordModal({
 </script>
 
 <template>
-  <section class="min-w-0 space-y-4">
+  <section class="operations-workspace min-w-0 space-y-4">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="flex items-center gap-2 text-2xl font-bold tracking-tight">
@@ -152,7 +152,7 @@ useLinkedRecordModal({
         <FilterX class="size-4" /> Limpar filtros
       </Button>
     </div>
-    <DataTable
+    <DataTable feedback="subtle"
       state-key="financeiro-emprestimos"
       :columns="columns"
       :filters="filters"

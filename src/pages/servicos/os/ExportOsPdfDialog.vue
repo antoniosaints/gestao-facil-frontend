@@ -56,7 +56,7 @@ async function gerarPdf(kind: ExportKind) {
 </script>
 
 <template>
-  <ModalView v-model:open="open" title="Exportar PDF da OS"
+  <ModalView content-class="operations-dialog" v-model:open="open" title="Exportar PDF da OS"
     description="Escolha o formato do documento que deseja gerar." size="lg">
     <div class="grid gap-2 px-2">
       <Button variant="outline" class="justify-start" :disabled="exportingPdf !== null" @click="gerarPdf('simples')">

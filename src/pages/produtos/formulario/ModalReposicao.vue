@@ -49,7 +49,7 @@ async function submit() {
 </script>
 
 <template>
-    <ModalView v-model:open="store.openModalReposicao" title="Reposição de Produto" size="lg"
+    <ModalView content-class="products-dialog" v-model:open="store.openModalReposicao" title="Reposição de Produto" size="lg"
         description="Registrar nova reposição no estoque">
         <form @submit.prevent="submit" class="grid gap-4 px-4">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -110,7 +110,7 @@ async function submit() {
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="store.openModalReposicao = false">
                     Fechar
                 </Button>

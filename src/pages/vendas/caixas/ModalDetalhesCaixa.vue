@@ -296,7 +296,7 @@ const maiorQuantidadeProduto = computed(() =>
 </script>
 
 <template>
-  <ModalView v-model:open="open" :icon="Wallet" title="Detalhes do caixa"
+  <ModalView content-class="operations-dialog" v-model:open="open" :icon="Wallet" title="Detalhes do caixa"
     description="Conferência, recebimentos e histórico do turno." size="5xl">
     <div v-if="caixa && sessao && resumo" class="grid gap-3 px-3 pb-4 md:gap-4 md:p-4">
       <!-- Identificação do turno -->

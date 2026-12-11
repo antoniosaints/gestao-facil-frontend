@@ -149,7 +149,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-24 md:pb-4">
+  <div class="space-y-4 md:pb-4">
     <!-- Cabeçalho -->
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div>
@@ -264,7 +264,7 @@ onMounted(async () => {
     <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg">
       <div class="space-y-4">
         <Calendarpicker class="w-full" :range="true" v-model="filtroPeriodo" />
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" size="sm" @click="openModalFiltros = false">Cancelar</Button>
           <Button size="sm" @click="aplicarCustom">
             <LoaderCircle v-if="loadingResumo" class="h-4 w-4 animate-spin" />

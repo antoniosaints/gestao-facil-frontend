@@ -6,8 +6,8 @@
     <button
       v-if="!store.usaNavegacaoSemSidebar"
       type="button"
-      class="fixed bottom-16 right-0 z-30 flex h-14 w-10 -translate-y-1/2 items-center rounded-l-full bg-primary/70 pl-3 pr-0 text-gray-200 shadow-lg md:hidden"
-      @click="store.toggleSidebar"
+      class="mobile-navigation-launcher fixed right-0 z-30 flex h-14 w-10 items-center rounded-l-full bg-primary/70 pl-3 pr-0 text-gray-200 shadow-lg md:hidden"
+      aria-label="Abrir menu de navegação" :aria-expanded="store.openSidebar" @click="store.toggleSidebar"
     >
       <PanelRightClose />
     </button>
@@ -43,7 +43,7 @@
 
     <main
       id="container-main-app-sistema"
-      class="mt-0 min-h-0 flex-1 overflow-y-auto p-6 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
+      class="mobile-page-content mt-0 min-h-0 flex-1 overflow-y-auto p-6 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
       :class="{
         'md:ml-64': store.openSidebar && !store.usaNavegacaoSemSidebar && !store.usaNavegacaoSideV2,
         'md:ml-72': store.openSidebar && store.usaNavegacaoSideV2,

@@ -41,7 +41,7 @@
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2">
+            <div class="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="outline" :disabled="saving" @click="openCreateModal = false">
                     Cancelar
                 </Button>

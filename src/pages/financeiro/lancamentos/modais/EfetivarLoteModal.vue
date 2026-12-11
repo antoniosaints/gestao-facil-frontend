@@ -113,7 +113,7 @@ async function submit() {
       <p class="text-xs text-muted-foreground">
         Os mesmos dados serão aplicados a todas as parcelas. Parcelas já efetivadas são ignoradas.
       </p>
-      <div class="mt-4 flex justify-end gap-2">
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" :disabled="salvando" @click="emit('update:open', false)">
           Fechar
         </Button>

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
+import { shallowRef } from 'vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import { onMounted, ref, watch } from 'vue'
 import { Layers3, PenLine, RefreshCcw, Search, Trash2 } from 'lucide-vue-next'
 import http from '@/utils/axios'
@@ -17,37 +22,33 @@ import { useConfirm } from '@/composables/useConfirm'
 const toast = useToast()
 const store = useAssinaturasStore()
 
-const dataMobile = ref<PlanoAssinaturaListItem[]>([])
+const dataMobile = shallowRef<PlanoAssinaturaListItem[]>([])
 const currentPage = ref(1)
 const totalPages = ref(1)
-const loading = ref(false)
+const { loading, error: loadError, hasLoaded, run } = useViewRequest()
+const requestedPage = ref(1)
 const searchQuery = ref('')
 const showSearchModal = ref(false)
 const processingId = ref<number | null>(null)
 
 async function loadMobile(page = 1) {
-  loading.value = true
-  try {
-    const response = await http.get('/assinaturas/planos/mobile', {
-      params: {
+  requestedPage.value = page
+  const success = await run(
+    (signal) => http.get('/assinaturas/planos/mobile', { signal, params: {
         search: searchQuery.value,
         status: store.planosFilters.status,
         limit: 10,
         page,
-      },
-    })
-
-    dataMobile.value = response.data.data
-    currentPage.value = response.data.pagination.page
-    totalPages.value = response.data.pagination.totalPages
-    showSearchModal.value = false
-  } catch (error) {
-    console.error(error)
-    dataMobile.value = []
-    toast.error('Erro ao carregar os planos.')
-  } finally {
-    loading.value = false
-  }
+    } }),
+    (response) => {
+      const payload = response.data
+      if (!Array.isArray(payload?.data)) throw new Error('Resposta inválida da listagem')
+      dataMobile.value = payload.data
+      currentPage.value = Math.max(1, Number(payload.pagination?.page ?? payload.page ?? page) || 1)
+      totalPages.value = Math.max(1, Number(payload.pagination?.totalPages ?? payload.totalPages) || 1)
+    },
+  )
+  if (success) showSearchModal.value = false
 }
 
 function previousPage() {
@@ -90,14 +91,13 @@ onMounted(() => loadMobile())
 </script>
 
 <template>
-  <div class="mt-2 flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-auto md:max-h-full">
-    <div v-if="loading" class="flex h-[calc(100vh-13rem)] items-center justify-center">
-      <div class="h-16 w-16 animate-spin rounded-full border-b-2 border-primary dark:border-primary-dark"></div>
-    </div>
+  <div class="mt-2 flex operation-mobile flex-col gap-2 md:pb-0">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="loadMobile(requestedPage)" />
+    <ListLoadingState v-if="loading && !hasLoaded" />
 
-    <div v-else class="flex flex-col gap-2 pb-20">
+    <div v-else :aria-busy="loading" class="flex flex-col gap-2">
       <div
-        v-if="!dataMobile.length"
+        v-if="!loading && !loadError && !dataMobile.length"
         class="flex h-[calc(100vh-13rem)] items-center justify-center rounded-md bg-card dark:bg-card-dark"
       >
         <div class="text-center">
@@ -109,11 +109,11 @@ onMounted(() => loadMobile())
       <article
         v-for="row in dataMobile"
         :key="row.id"
-        class="rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
+        class="operation-card rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
       >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-sm font-semibold dark:text-white">{{ row.nome }}</div>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+          <div class="min-w-0">
+            <div class="truncate text-sm font-semibold dark:text-white">{{ row.nome }}</div>
             <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.Uid }}</div>
           </div>
           <div class="text-xs" :class="row.status === 'ATIVO' ? 'text-green-500' : 'text-gray-500'">
@@ -133,21 +133,21 @@ onMounted(() => loadMobile())
             class="rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
             :disabled="processingId === row.id"
             @click="store.openEditPlano(row)"
-          >
+           aria-label="Editar registro">
             <PenLine class="h-5 w-5" />
           </button>
           <button
             class="rounded-md bg-red-200 px-2 py-1 text-sm text-red-900 dark:bg-red-800 dark:text-red-100"
             :disabled="processingId === row.id"
             @click="excluir(row)"
-          >
+           aria-label="Excluir registro">
             <Trash2 class="h-5 w-5" />
           </button>
         </div>
       </article>
     </div>
 
-    <ModalView v-model:open="showSearchModal" title="Buscar planos" description="Refine por nome, descrição ou UID.">
+    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar planos" description="Refine por nome, descrição ou UID.">
       <div class="space-y-4 px-4">
         <div class="space-y-2">
           <label class="text-sm font-medium text-foreground">Busca</label>
@@ -165,9 +165,9 @@ onMounted(() => loadMobile())
         type="button"
         class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300"
         @click="previousPage"
-        :disabled="currentPage <= 1"
+        :disabled="loading || currentPage <= 1"
       >
-        <i class="fa-solid fa-arrow-left text-lg"></i>
+        <ArrowLeft class="h-5 w-5" aria-hidden="true" />
         <span class="text-xs">Anterior</span>
       </button>
       <button
@@ -198,9 +198,9 @@ onMounted(() => loadMobile())
         type="button"
         class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300"
         @click="nextPage"
-        :disabled="currentPage >= totalPages"
+        :disabled="loading || currentPage >= totalPages"
       >
-        <i class="fa-solid fa-arrow-right text-lg"></i>
+        <ArrowRight class="h-5 w-5" aria-hidden="true" />
         <span class="text-xs">Próximo</span>
       </button>
     </MobileBottomBar>

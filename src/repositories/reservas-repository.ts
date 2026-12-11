@@ -39,6 +39,7 @@ export class ArenaReservasRepository {
     quadraId?: number,
     inicio?: string,
     fim?: string,
+    status?: string,
   ) {
     const data = await http.get(`/arenas/reservas/tabela`, {
       params: {
@@ -48,6 +49,7 @@ export class ArenaReservasRepository {
         quadraId,
         inicio,
         fim,
+        status,
       },
     })
     return data.data

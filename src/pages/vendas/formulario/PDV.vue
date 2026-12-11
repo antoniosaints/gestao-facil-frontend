@@ -1,5 +1,5 @@
 <template>
-  <div class="pdv-page">
+  <div class="operations-workspace pdv-page">
   <div v-if="loading" class="flex min-h-[60vh] items-center justify-center">
     <div class="flex items-center gap-3 rounded-2xl border bg-card px-5 py-4 shadow-sm">
       <LoaderCircle class="h-5 w-5 animate-spin text-primary" />
@@ -55,7 +55,7 @@
 
       <div class="flex items-center gap-3">
         <div class="hidden text-right sm:block">
-          <div class="flex items-center justify-end gap-2 text-xs font-semibold">
+          <div class="flex flex-wrap items-center justify-end gap-2 text-xs font-semibold">
             <span class="h-2 w-2 rounded-full" :class="caixaAtivo ? 'bg-emerald-500' : 'bg-amber-500'" />
             {{ caixaAtivo ? 'Caixa aberto' : 'Caixa fechado' }}
           </div>
@@ -149,7 +149,7 @@
       <span>{{ caixaAtivo?.pdv?.nome || caixaAtivo?.codigo || 'Terminal principal' }}</span>
     </div>
 
-    <ModalView v-model:open="openModalSenha" :title="senhaTitulo" :description="senhaDescricao" :icon="ShieldCheck"
+    <ModalView content-class="operations-dialog" v-model:open="openModalSenha" :title="senhaTitulo" :description="senhaDescricao" :icon="ShieldCheck"
       size="sm">
       <form class="px-4 pb-2 flex flex-col gap-3" @submit.prevent="confirmarSenha">
         <div class="flex items-center gap-3 rounded-lg border border-border bg-card/60 p-3">
@@ -167,7 +167,7 @@
             placeholder="Digite a senha para continuar" :class="senhaErro ? 'border-red-500' : ''" />
           <p v-if="senhaErro" class="mt-1 text-xs text-red-500">{{ senhaErro }}</p>
         </div>
-        <div class="flex justify-end gap-2 pt-1">
+        <div class="flex flex-wrap justify-end gap-2 pt-1">
           <Button type="button" variant="outline" @click="openModalSenha = false">Cancelar</Button>
           <Button type="submit" :disabled="verificandoSenha">
             {{ verificandoSenha ? 'Verificando...' : 'Confirmar' }}

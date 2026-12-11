@@ -30,6 +30,7 @@ import {
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { useUiStore } from '@/stores/ui/uiStore'
+import { useChatViewport } from '@/composables/useChatViewport'
 import { useCoreIaWidget } from '@/composables/useCoreIaWidget'
 import { useCoreIaChat } from '@/composables/useCoreIaChat'
 import { useCoreIaAudio } from '@/composables/useCoreIaAudio'
@@ -38,6 +39,16 @@ import type { CoreIaAction } from '@/repositories/gemini-repository'
 import IaUsageIndicator from '@/components/ia/IaUsageIndicator.vue'
 
 const props = defineProps<{ embedded?: boolean; active?: boolean }>()
+const chatRoot = ref<ComponentPublicInstance | null>(null)
+const chatHeight = ref<string>()
+const viewport = useChatViewport(() => {
+  if (props.embedded) return
+  const root = chatRoot.value?.$el as HTMLElement | undefined
+  if (!root) return
+  const top = Math.max(0, root.getBoundingClientRect().top - viewport.offsetTop)
+  chatHeight.value = `${Math.max(0, viewport.height - top - 16)}px`
+})
+
 const emit = defineEmits<{ close: [] }>()
 const ui = useUiStore()
 const toast = useToast()
@@ -139,7 +150,7 @@ async function scroll() {
   if (review)
     chatContainer.value.scrollTop +=
       review.getBoundingClientRect().top - chatContainer.value.getBoundingClientRect().top - 16
-  else chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+  else chatContainer.value.scrollTop = messages.value.length ? chatContainer.value.scrollHeight : 0
 }
 watch(() => [messages.value.length, busy.value, error.value], scroll)
 onMounted(scroll)
@@ -278,29 +289,42 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <Card
+    ref="chatRoot"
+    :style="!embedded && chatHeight ? { height: chatHeight } : undefined"
     role="region"
     :class="[
       'core-chat flex min-h-0 min-w-0 flex-col overflow-hidden',
-      embedded ? 'h-full rounded-none border-0 shadow-none' : 'h-[calc(100dvh-9rem)] min-h-[32rem]',
+      embedded
+        ? 'h-full rounded-none border-0 shadow-none'
+        : 'core-chat-page h-[calc(100dvh-9rem)] rounded-xl',
     ]"
     aria-label="Assistente Core IA"
   >
-    <header class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b p-4 sm:px-6">
-      <div class="min-w-0">
-        <h1
-          class="flex items-center gap-2 font-semibold"
-          :class="embedded ? 'text-base' : 'text-xl sm:text-2xl'"
-        >
-          <Bot class="size-5 shrink-0 text-primary" aria-hidden="true" />CORE IA
-        </h1>
-        <p class="mt-1 text-sm text-muted-foreground">Assistente de gestão</p>
+    <header
+      class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-card px-3 py-3 sm:px-5"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
+          aria-hidden="true"
+          ><Bot class="size-5"
+        /></span>
+        <div class="min-w-0">
+          <h1
+            class="flex items-center gap-2 font-semibold"
+            :class="embedded ? 'text-sm' : 'text-lg'"
+          >
+            Core IA
+          </h1>
+          <p class="mt-0.5 text-xs text-muted-foreground">Assistente de gestão</p>
+        </div>
       </div>
-      <div class="flex shrink-0 flex-wrap items-center gap-2">
+      <div class="flex shrink-0 flex-wrap items-center gap-1">
         <IaUsageIndicator v-if="!embedded" ref="usageIndicator" dense />
         <Button
           v-if="messages.length"
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon"
           class="h-11 w-11"
           aria-label="Nova conversa"
@@ -309,7 +333,7 @@ function onKeydown(event: KeyboardEvent) {
           @click="newChat"
           ><Trash2 aria-hidden="true"
         /></Button>
-        <Button v-if="embedded" as-child variant="outline" size="icon" class="h-11 w-11"
+        <Button v-if="embedded" as-child variant="ghost" size="icon" class="h-11 w-11"
           ><RouterLink
             to="/chat/ia"
             aria-label="Abrir chat completo"
@@ -321,7 +345,7 @@ function onKeydown(event: KeyboardEvent) {
           <PopoverTrigger as-child
             ><Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
               class="h-11 w-11"
               aria-label="Preferências do chat"
@@ -343,7 +367,7 @@ function onKeydown(event: KeyboardEvent) {
         <Button
           v-if="embedded"
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon"
           class="h-11 w-11"
           aria-label="Fechar assistente"
@@ -355,36 +379,36 @@ function onKeydown(event: KeyboardEvent) {
 
     <main
       ref="chatContainer"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      class="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/30"
       role="log"
       aria-label="Mensagens da conversa"
       aria-live="polite"
       :aria-busy="busy"
     >
       <div class="mx-auto w-full max-w-4xl p-4 md:p-6">
-        <div v-if="!messages.length" class="py-3" :class="embedded ? '' : 'md:py-5'">
-          <h2 class="text-lg font-semibold">
+        <div v-if="!messages.length" class="py-2" :class="embedded ? '' : 'md:py-5'">
+          <p class="mb-2 text-xs font-medium text-primary">Seu negócio, em uma conversa</p>
+          <h2 class="text-lg font-semibold tracking-tight sm:text-xl">
             {{ greeting ? `Olá, ${greeting}.` : 'Olá.' }} Como posso ajudar?
           </h2>
-          <p class="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
+          <p class="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
             Consulte seu negócio ou peça um cadastro por texto, imagem ou áudio. Você revisa os
             dados antes de confirmar.
           </p>
-          <div class="mt-6 grid gap-2" :class="embedded ? 'grid-cols-1' : 'sm:grid-cols-2'">
+          <div class="mt-5 grid gap-2" :class="embedded ? 'grid-cols-1' : 'sm:grid-cols-2'">
             <Button
               v-for="shortcut in shortcuts"
               :key="shortcut.title"
               type="button"
               variant="outline"
-              class="h-auto min-h-16 justify-start gap-3 whitespace-normal p-3 text-left"
+              class="h-auto min-h-16 justify-start gap-3 whitespace-normal rounded-xl border-border/80 bg-card p-3 text-left shadow-none hover:border-primary/30 hover:bg-accent"
               @click="fill(shortcut.text)"
             >
-              <component
-                :is="shortcut.icon"
-                :size="19"
-                class="mt-0.5 shrink-0 text-muted-foreground"
+              <span
+                class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
                 aria-hidden="true"
-              /><span
+                ><component :is="shortcut.icon" :size="18" /></span
+              ><span class="min-w-0"
                 ><span class="block text-sm font-medium">{{ shortcut.title }}</span
                 ><span class="mt-1 block text-xs text-muted-foreground">{{
                   shortcut.hint
@@ -413,11 +437,11 @@ function onKeydown(event: KeyboardEvent) {
             message.isUser ? 'Você' : 'Core IA'
           }}</span>
           <div
-            class="min-w-0 max-w-full rounded-lg px-4 py-3"
+            class="min-w-0 max-w-full rounded-xl px-4 py-3 shadow-sm"
             :class="
               message.isUser
                 ? 'max-w-[90%] rounded-tr-md bg-primary text-primary-foreground'
-                : 'w-full rounded-tl-md border bg-card'
+                : 'w-full rounded-tl-md border border-border/80 bg-card text-foreground'
             "
           >
             <img
@@ -444,10 +468,10 @@ function onKeydown(event: KeyboardEvent) {
             <div
               v-for="action in message.actions"
               :key="action.id"
-              class="mt-4 overflow-hidden rounded-lg border bg-card"
+              class="mt-4 overflow-hidden rounded-lg border border-primary/20 bg-card text-foreground"
               :data-action-id="action.id"
             >
-              <div class="border-b bg-muted/40 px-3 py-3">
+              <div class="border-b border-primary/15 bg-primary/5 px-3 py-3">
                 <h3 tabindex="-1" class="text-sm font-semibold focus-visible:outline-none">
                   {{ action.title }}
                 </h3>
@@ -525,7 +549,7 @@ function onKeydown(event: KeyboardEvent) {
     </main>
 
     <footer
-      class="shrink-0 border-t bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-4"
+      class="core-chat-footer shrink-0 border-t border-border bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-4"
     >
       <div class="mx-auto max-w-4xl space-y-2">
         <Alert v-if="error" variant="destructive" class="text-sm">
@@ -599,7 +623,10 @@ function onKeydown(event: KeyboardEvent) {
             <Square :size="14" />Concluir
           </Button>
         </div>
-        <form class="space-y-2" @submit.prevent="sendMessage">
+        <form
+          class="core-chat-composer rounded-xl border border-input bg-background p-1 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15"
+          @submit.prevent="sendMessage"
+        >
           <label :for="embedded ? 'core-message-widget' : 'core-message'" class="sr-only"
             >Mensagem para o Core IA</label
           >
@@ -612,10 +639,10 @@ function onKeydown(event: KeyboardEvent) {
             aria-label="Mensagem para o Core IA"
             :disabled="blocked"
             placeholder="Descreva o que você precisa…"
-            class="max-h-32 min-h-20 resize-y text-base leading-relaxed md:text-sm"
+            class="max-h-28 min-h-16 resize-none border-0 bg-transparent px-3 py-2 text-base leading-relaxed shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:text-sm"
             @keydown="onKeydown"
           />
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
             <div class="flex items-center gap-1">
               <Button
                 type="button"
@@ -660,7 +687,7 @@ function onKeydown(event: KeyboardEvent) {
             </div>
             <Button
               type="submit"
-              class="h-11 min-w-11 text-white"
+              class="h-11 min-w-11 rounded-lg text-white"
               aria-label="Enviar mensagem"
               :disabled="!canSend"
             >
@@ -699,6 +726,26 @@ function onKeydown(event: KeyboardEvent) {
 </template>
 
 <style scoped>
+.core-chat-page {
+  min-height: 0;
+}
+@media (max-height: 540px) {
+  .core-chat-page {
+    height: calc(100dvh - 3rem);
+  }
+  .core-chat-footer {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  .core-chat-footer > div > p:last-of-type {
+    display: none;
+  }
+  .core-chat-composer textarea {
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 .message-content {
   overflow-wrap: anywhere;
 }

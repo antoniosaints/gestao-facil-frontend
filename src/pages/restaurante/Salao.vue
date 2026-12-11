@@ -576,7 +576,7 @@ onMounted(() => carregar())
             placeholder="Selecione a categoria"
           />
         </div>
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button type="button" variant="secondary" @click="comandasStore.openFaturarModal = false"
             >Fechar</Button
           >

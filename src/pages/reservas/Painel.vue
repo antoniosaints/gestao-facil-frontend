@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, ref } from 'vue'
 import { endOfDay, endOfMonth, startOfDay, startOfMonth, subDays } from 'date-fns'
@@ -33,7 +35,7 @@ import {
 } from 'lucide-vue-next'
 
 const toast = useToast()
-const loading = ref(true)
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const dashboard = ref<ReservationsDashboard | null>(null)
 const presetAtivo = ref('month')
 const range = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
@@ -143,18 +145,11 @@ const pieOptions = {
 }
 
 async function carregar(showFeedback = false) {
-  try {
-    loading.value = true
-    dashboard.value = await ReservationsRepository.getDashboard(
-      range.value[0].toISOString(),
-      range.value[1].toISOString(),
-    )
-    if (showFeedback) toast.info('Painel de reservas atualizado')
-  } catch (error: any) {
-    toast.error(error?.response?.data?.message || 'Não foi possível carregar o painel de reservas.')
-  } finally {
-    loading.value = false
-  }
+  const success = await run(
+    (signal) => ReservationsRepository.getDashboard(range.value[0].toISOString(), range.value[1].toISOString(), signal),
+    (response) => { dashboard.value = response },
+  )
+  if (success && showFeedback) toast.info('Painel de reservas atualizado')
 }
 
 function applyPreset(key: string) {
@@ -181,7 +176,7 @@ onMounted(() => carregar())
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 md:pb-4">
+  <div class="space-y-4 md:pb-4">
     <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -207,7 +202,7 @@ onMounted(() => carregar())
             {{ preset.label }}
           </button>
         </div>
-        <Button variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="carregar(true)">
+        <Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="carregar(true)">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
           <span class="sr-only">Atualizar painel</span>
         </Button>
@@ -236,7 +231,10 @@ onMounted(() => carregar())
       </CardContent>
     </Card>
 
-    <section v-if="loading" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="carregar()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Skeleton v-for="item in 3" :key="item" class="h-24 rounded-xl" />
     </section>
     <section v-else-if="dashboard" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -260,7 +258,7 @@ onMounted(() => carregar())
       </Card>
     </section>
 
-    <section v-if="loading" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Skeleton v-for="item in 4" :key="item" class="h-36 rounded-xl" />
     </section>
     <section v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -274,7 +272,7 @@ onMounted(() => carregar())
       </Card>
     </section>
 
-    <section v-if="loading" class="grid gap-4 lg:grid-cols-3">
+    <section v-if="initialLoading" class="grid gap-4 lg:grid-cols-3">
       <Skeleton class="h-80 rounded-xl lg:col-span-2" />
       <Skeleton class="h-80 rounded-xl" />
     </section>
@@ -295,7 +293,7 @@ onMounted(() => carregar())
       </Card>
     </section>
 
-    <section v-if="loading" class="grid gap-4 lg:grid-cols-3">
+    <section v-if="initialLoading" class="grid gap-4 lg:grid-cols-3">
       <Skeleton v-for="item in 3" :key="item" class="h-72 rounded-xl" />
     </section>
     <section v-else-if="dashboard" class="grid gap-4 lg:grid-cols-3">
@@ -344,5 +342,8 @@ onMounted(() => carregar())
         </CardContent>
       </Card>
     </section>
+    </template>
+    </div>
+
   </div>
 </template>

@@ -1,11 +1,10 @@
 <template>
-    <div class="flex flex-col gap-2 mt-2 overflow-auto max-h-[calc(100vh-13rem)] md:max-h-full">
+    <div class="operations-workspace flex flex-col gap-2 mt-2 operation-mobile md:pb-0">
         <!-- Lista de Vendas -->
-        <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-13rem)]">
-            <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-primary dark:border-primary-dark"></div>
-        </div>
-        <div v-else class="flex flex-col gap-2">
-            <div v-if="vendas.length === 0"
+        <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="renderListaVendas(requestedPage)" />
+    <ListLoadingState v-if="loading && !hasLoaded" />
+        <div v-else class="flex flex-col gap-2" :aria-busy="loading">
+            <div v-if="!loadError && !loading && vendas.length === 0"
                 class="flex items-center rounded-md bg-card dark:bg-card-dark justify-center h-[calc(100vh-13rem)]">
                 <div class="text-center">
                     <i class="fa-solid fa-box-open text-4xl text-gray-500 dark:text-gray-300 mb-4"></i>
@@ -13,10 +12,10 @@
                 </div>
             </div>
             <div v-for="venda in vendas" :key="venda.id"
-                class="rounded-2xl cursor-pointer border dark:border-border-dark bg-card dark:bg-card-dark p-4">
-                <div class="flex justify-between">
-                    <div class="text-sm font-semibold dark:text-white"><EntityLink kind="venda" :record-id="venda.id" :label="venda.Uid" /></div>
-                    <div class="text-sm text-green-500 dark:text-green-400">R$ {{
+                class="operation-card rounded-2xl border dark:border-border-dark bg-card dark:bg-card-dark p-4">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <div class="min-w-0 truncate text-sm font-semibold dark:text-white"><EntityLink kind="venda" :record-id="venda.id" :label="venda.Uid" /></div>
+                    <div class="shrink-0 whitespace-nowrap text-sm text-green-500 dark:text-green-400">R$ {{
                         Number(venda.valor).toFixed(2).replace('.', ',') }}</div>
                 </div>
                 <div class="flex justify-between">
@@ -40,34 +39,34 @@
                     </div>
                 </div>
                 <div class="mt-2 flex justify-between gap-2">
-                    <div class="flex gap-1">
+                    <div class="flex flex-wrap gap-1">
                         <button @click="store.openDetalhes(venda.id!)"
-                            class="bg-blue-200 text-blue-900 dark:text-blue-100 dark:bg-blue-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-blue-200 text-blue-900 dark:text-blue-100 dark:bg-blue-800 px-2 py-1 rounded-md text-sm" aria-label="Ver detalhes">
                             <Eye class="w-5 h-5" />
                         </button>
                         <button @click="gerarCupomVenda(venda.id!)"
-                            class="bg-orange-200 text-orange-900 dark:text-orange-100 dark:bg-orange-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-orange-200 text-orange-900 dark:text-orange-100 dark:bg-orange-800 px-2 py-1 rounded-md text-sm" aria-label="Ver comprovante">
                             <FileChartLine class="w-5 h-5" />
                         </button>
                         <button @click="enviarComprovanteVenda(venda)"
-                            class="bg-teal-200 text-teal-900 dark:text-teal-100 dark:bg-teal-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-teal-200 text-teal-900 dark:text-teal-100 dark:bg-teal-800 px-2 py-1 rounded-md text-sm" aria-label="Enviar comprovante">
                             <Send class="w-5 h-5" />
                         </button>
                         <button v-if="!venda.faturado" @click="openModalFaturarVenda(venda.id!)"
-                            class="bg-emerald-200 text-emerald-900 dark:text-emerald-100 dark:bg-emerald-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-emerald-200 text-emerald-900 dark:text-emerald-100 dark:bg-emerald-800 px-2 py-1 rounded-md text-sm" aria-label="Faturar venda">
                             <BadgeCheck class="w-5 h-5" />
                         </button>
                         <button v-else @click="estornarVenda(venda.id!)"
-                            class="bg-yellow-200 text-yellow-900 dark:text-yellow-100 dark:bg-yellow-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-yellow-200 text-yellow-900 dark:text-yellow-100 dark:bg-yellow-800 px-2 py-1 rounded-md text-sm" aria-label="Estornar venda">
                             <Undo2 class="w-5 h-5" />
                         </button>
                         <button v-if="!venda.faturado" @click="store.openUpdate(venda.id!)"
-                            class="bg-slate-200 text-slate-900 dark:text-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-slate-200 text-slate-900 dark:text-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-sm" aria-label="Editar registro">
                             <PenLine class="w-5 h-5" />
                         </button>
                     </div>
                     <button @click="deletarVenda(venda.id!)"
-                        class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm">
+                        class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm" aria-label="Excluir registro">
                         <Trash class="w-5 h-5" />
                     </button>
                 </div>
@@ -76,35 +75,21 @@
     </div>
 
     <!-- Modal Buscar Vendas -->
-    <div v-if="showModalBuscarVendas"
-        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div
-            class="bg-card dark:bg-card-dark border-t border-border dark:border-border-dark p-6 rounded shadow-xl max-w-[95%] transform transition-all duration-300 scale-95 opacity-0 animate-fade-in">
-            <h2 class="text-xl font-bold mb-4">Buscar registro</h2>
-            <p class="mb-4">Digite o nome do ítem que deseja buscar.</p>
-            <input type="text" v-model="searchQuery"
-                class="border bg-card dark:bg-card-dark border-border dark:border-border-dark rounded px-4 py-2 w-full mb-4"
-                placeholder="Digite o nome do ítem" />
-            <div class="w-full flex justify-between items-center mb-4">
-                <button
-                    class="bg-secondary text-sm dark:bg-secondary-dark hover:opacity-90 text-white px-3 py-1.5 rounded-md"
-                    @click="showModalBuscarVendas = false">
-                    <i class="fa-regular fa-circle-xmark"></i> Fechar
-                </button>
-                <button type="button"
-                    class="bg-primary text-sm dark:bg-primary-dark hover:opacity-90 text-white px-3 py-1.5 rounded-md"
-                    @click="renderListaVendas(1)">
-                    <i class="fa-solid fa-magnifying-glass"></i> Buscar
-                </button>
-            </div>
+    <ModalView size="sm" mobile-variant="dialog" content-class="operations-dialog" v-model:open="showModalBuscarVendas" title="Buscar registro" description="Pesquise na listagem.">
+      <form class="space-y-4 p-4" @submit.prevent="renderListaVendas(1)">
+        <Input v-model="searchQuery" aria-label="Buscar registro" placeholder="Digite sua busca" />
+        <div class="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" @click="showModalBuscarVendas = false">Fechar</Button>
+          <Button type="submit" :disabled="loading">Buscar</Button>
         </div>
-    </div>
+      </form>
+    </ModalView>
 
-    <ModalView v-model:open="showDrawerVendas" title="Vendas" description="Ações das vendas">
-        <div class="grid grid-cols-3 gap-4 p-4 lg:grid-cols-4">
+    <ModalView content-class="operations-dialog" v-model:open="showDrawerVendas" title="Vendas" description="Ações das vendas">
+        <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
             <router-link to="/vendas/pdv">
                 <div
-                    class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+                    class="p-3 sm:p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                     <div
                         class="flex justify-center items-center p-1 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                         <ShoppingBasket class="w-10 h-10 text-gray-500 dark:text-gray-400" />
@@ -112,22 +97,22 @@
                     <div class="font-medium text-center text-gray-500 dark:text-gray-400">PDV</div>
                 </div>
             </router-link>
-            <div @click="openSaveVenda"
-                class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+            <button type="button" @click="openSaveVenda"
+                class="p-3 sm:p-4 rounded-lg cursor-pointer border border-border/80 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                 <div
                     class="flex justify-center items-center p-1 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                     <BadgePlus class="w-10 h-10 text-gray-500 dark:text-gray-400" />
                 </div>
                 <div class="font-medium text-center text-gray-500 dark:text-gray-400">Cadastrar</div>
-            </div>
-            <div @click="openFilter = true"
-                class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+            </button>
+            <button type="button" @click="showDrawerVendas = false; openFilter = true"
+                class="p-3 sm:p-4 rounded-lg cursor-pointer border border-border/80 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                 <div
                     class="flex justify-center items-center p-1 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                     <i class="fa-solid fa-filter text-2xl text-gray-500 dark:text-gray-400"></i>
                 </div>
                 <div class="font-medium text-center text-gray-500 dark:text-gray-400">Filtros</div>
-            </div>
+            </button>
         </div>
         <div class="flex px-4 w-full">
             <Button @click="showDrawerVendas = false" variant="outline" class="w-full">
@@ -137,32 +122,39 @@
     </ModalView>
 
     <!-- Navegação Mobile -->
-    <nav
-        class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20">
-        <button type="button" @click="previousPage" :disabled="currentPage <= 1"
+    <MobileBottomBar>
+        <button type="button" @click="previousPage" :disabled="loading || currentPage <= 1"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-            <i class="fa-solid fa-arrow-left text-lg"></i>
+            <ArrowLeft class="h-5 w-5" aria-hidden="true" />
             <span class="text-xs">Anterior</span>
         </button>
         <button type="button" @click="showModalBuscarVendas = true"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-            <i class="fa-solid fa-search text-lg"></i>
+            <Search class="h-5 w-5" aria-hidden="true" />
             <span class="text-xs">Busca</span>
         </button>
         <button type="button" @click="showDrawerVendas = !showDrawerVendas"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-            <i class="fa-solid fa-bars text-lg"></i>
+            <Menu class="h-5 w-5" aria-hidden="true" />
             <span class="text-xs">Mais</span>
         </button>
-        <button type="button" @click="nextPage" :disabled="currentPage >= totalPages"
+        <button type="button" @click="nextPage" :disabled="loading || currentPage >= totalPages"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-            <i class="fa-solid fa-arrow-right text-lg"></i>
+            <ArrowRight class="h-5 w-5" aria-hidden="true" />
             <span class="text-xs">Próximo</span>
         </button>
-    </nav>
+    </MobileBottomBar>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
+import { Input } from '@/components/ui/input'
+import { shallowRef } from 'vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { ref, onMounted, watch, inject, computed } from "vue";
 import http from "@/utils/axios";
@@ -180,10 +172,14 @@ const storeUi = useUiStore();
 const fiscalAtivo = computed(() => storeUi.hasActiveModule('notas-fiscais'));
 const fiscalTypes = ref({ nfe: false, nfce: false });
 const openFilter = inject('openModalFiltroVendas', ref(false));
-const vendas = ref<Vendas[]>([]);
+const vendas = shallowRef<Vendas[]>([]);
 const currentPage = ref(1);
 const totalPages = ref(1);
-const loading = ref(false);
+const { loading, error: loadError, hasLoaded, run } = useViewRequest()
+const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
+watch(loading, (value) => emit('loading-change', value), { immediate: true })
+
+const requestedPage = ref(1)
 const searchQuery = ref("");
 const showModalBuscarVendas = ref(false);
 const showDrawerVendas = ref(false);
@@ -210,15 +206,13 @@ async function emitirNota(venda: Vendas, tipo: 'NFE' | 'NFCE') {
 }
 
 function openSaveVenda() {
-    // showDrawerVendas.value = false;
+    showDrawerVendas.value = false;
     store.openSave();
 }
-function renderListaVendas(page: number = 1) {
-    loading.value = true;
-    const token = localStorage.getItem("gestao_facil:token");
-    http.get(`/vendas/mobile/data`, {
-        headers: { Authorization: `Bearer ${token}` },
-        params: {
+async function renderListaVendas(page = 1) {
+  requestedPage.value = page
+  const success = await run(
+    (signal) => http.get('/vendas/mobile/data', { signal, params: {
             search: searchQuery.value,
             limit: 10,
             page,
@@ -230,18 +224,14 @@ function renderListaVendas(page: number = 1) {
             caixaId: store.filters.caixaId || undefined,
             desconto: store.filters.desconto || undefined,
             periodo: store.filters.periodo,
-        }
-    }).then(response => {
-        vendas.value = response.data.data;
-        currentPage.value = response.data.pagination.page;
-        totalPages.value = response.data.pagination.totalPages;
-        loading.value = false;
-        showModalBuscarVendas.value = false;
-    }).catch(err => {
-        console.error("mobile_vendas:", err);
-        vendas.value = [];
-        loading.value = false;
-    });
+    } }),
+    (response) => {
+      vendas.value = response.data.data
+      currentPage.value = response.data.pagination.page
+      totalPages.value = response.data.pagination.totalPages
+    },
+  )
+  if (success) showModalBuscarVendas.value = false
 }
 
 function previousPage() {

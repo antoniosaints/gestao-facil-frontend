@@ -15,6 +15,22 @@ async function flushRequests() {
 }
 
 describe('useServerTable', () => {
+  it('cancela a consulta e o debounce ao desmontar e não aceita resposta tardia', async () => {
+    vi.useFakeTimers()
+    let finish: (value: any) => void = () => {}
+    vi.mocked(http.get).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    const scope = effectScope()
+    const state = scope.run(() => useServerTable('/produtos', []))!
+    const signal = vi.mocked(http.get).mock.calls[0][1]!.signal as AbortSignal
+    state.setSearch('camiseta')
+    scope.stop()
+    expect(signal.aborted).toBe(true)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(http.get).toHaveBeenCalledTimes(1)
+    finish({ data: { data: [{ id: 1 }], total: 1, totalPages: 1 } })
+    await flushRequests()
+    expect(state.data.value).toEqual([])
+  })
   beforeEach(() => {
     window.localStorage.clear()
     vi.mocked(http.get).mockReset()

@@ -359,7 +359,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-3 pb-20 md:pb-0">
+  <div class="space-y-3 md:pb-0">
     <div class="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div class="min-w-0 space-y-3">
@@ -709,7 +709,7 @@ onMounted(() => {
             formatDateToPtBR(detalhe.proximaCobranca) : '-' }}</p>
         </div>
 
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" :disabled="cycleLoading" @click="cycleModalOpen = false">
             Cancelar
           </Button>
@@ -806,7 +806,7 @@ onMounted(() => {
           <Input v-model="itemForm.identificacao" placeholder="Nº de série, patrimônio, etc." />
         </div>
 
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" :disabled="itemLoading" @click="itemModalOpen = false">
             Cancelar
           </Button>

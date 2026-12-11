@@ -34,7 +34,7 @@ const contentZIndex = usePortalLayer(1, 51)
         :style="{ zIndex: contentZIndex }"
         :class="
           cn(
-            'relative z-50 grid w-full max-w-lg my-8 gap-4 border border-border bg-background p-6 shadow-lg duration-200 sm:rounded-lg md:w-full',
+            'relative z-50 grid min-w-0 w-[calc(100%-1rem)] max-w-lg my-4 sm:my-8 gap-4 border border-border bg-background p-6 shadow-lg duration-200 sm:rounded-lg md:w-full',
             props.class,
           )
         "
@@ -50,10 +50,10 @@ const contentZIndex = usePortalLayer(1, 51)
         <slot />
 
         <DialogClose
-          class="absolute top-4 right-4 p-0.5 transition-colors rounded-md hover:bg-secondary"
+          class="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center transition-colors rounded-md hover:bg-secondary"
         >
           <X class="w-4 h-4" />
-          <span class="sr-only">Close</span>
+          <span class="sr-only">Fechar</span>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>

@@ -324,7 +324,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="operations-workspace space-y-5">
     <!-- Cabeçalho -->
     <div class="flex flex-col justify-between gap-2 md:flex-row md:items-center">
       <div>

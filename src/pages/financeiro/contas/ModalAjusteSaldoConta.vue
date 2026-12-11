@@ -118,7 +118,7 @@ watch(
 </script>
 
 <template>
-  <ModalView v-model:open="open" :title="title" description="Informe o saldo real que você tem na conta e o sistema calcula automaticamente a diferença para ajuste." size="lg">
+  <ModalView content-class="operations-dialog" v-model:open="open" :title="title" description="Informe o saldo real que você tem na conta e o sistema calcula automaticamente a diferença para ajuste." size="lg">
     <div class="space-y-4 px-4">
       <div class="rounded-lg border border-border bg-card p-4 text-sm">
         <div class="font-medium text-foreground">Saldo atual apurado pelo sistema</div>
@@ -191,7 +191,7 @@ watch(
         </div>
       </template>
 
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" @click="open = false">Cancelar</Button>
         <Button class="text-white" :disabled="loading || loadingContext" @click="submit">
           {{ loading ? 'Ajustando...' : 'Confirmar ajuste' }}

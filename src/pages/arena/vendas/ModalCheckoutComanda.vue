@@ -116,7 +116,7 @@ async function submit() {
         </EmptyHeader>
         <EmptyContent class="space-y-3">
           <Input placeholder="O link de pagamento aparecerá aqui" v-model="store.checkoutForm.linkPayment" class="text-xs" />
-          <div class="flex justify-end gap-2">
+          <div class="flex flex-wrap justify-end gap-2">
             <Button type="button" class="text-white" @click="copiarLink">
               <Copy class="h-4 w-4" />
               Copiar link
@@ -202,7 +202,7 @@ async function submit() {
           <Textarea v-model="store.checkoutForm.observacao" rows="4" placeholder="Descricao da cobranca" />
         </div>
 
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button type="button" variant="secondary" @click="store.openCheckoutModal = false">Fechar</Button>
           <Button :disabled="store.checkoutForm.loading || (store.checkoutForm.gateway === 'mercadopago' && !mercadoPagoReady)" class="bg-primary text-white hover:bg-primary/90">
             {{ store.checkoutForm.loading ? 'Gerando...' : 'Gerar cobranca' }}

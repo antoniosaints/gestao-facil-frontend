@@ -312,7 +312,7 @@ async function submit() {
         </p>
       </div>
 
-      <div class="mt-4 flex justify-end gap-2">
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" @click="store.openModalFaturar = false">
           Fechar
         </Button>

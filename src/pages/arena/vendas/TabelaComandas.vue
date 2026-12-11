@@ -5,8 +5,7 @@
             <input type="text" v-model="searchQuery"
                 class="border bg-card dark:bg-card-dark col-span-12 md:col-span-6 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full"
                 placeholder="Digite a busca ..." @keyup.enter="renderMobile(1)" />
-            <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true"
-                @change="renderMobile(1)" />
+            <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true" />
             <Select v-model="statusFilter">
                 <SelectTrigger class="col-span-6 md:col-span-3">
                     <SelectValue placeholder="Selecione o status" />
@@ -42,7 +41,7 @@
         </div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
             <div v-if="data.length === 0"
-                class="flex items-center col-span-3 rounded-md border-2 border-dashed justify-center h-[calc(100vh-17rem)]">
+                class="flex items-center col-span-full rounded-md border-2 border-dashed justify-center h-[calc(100vh-17rem)]">
                 <div class="text-center">
                     <FileText class="h-10 w-10 inline-flex text-gray-500 dark:text-gray-300" :stroke-width="2.5" />
                     <p class="text-gray-500 dark:text-gray-300">Nenhuma comanda encontrada.</p>
@@ -50,8 +49,8 @@
             </div>
             <div v-for="row in data" :key="row.id"
                 class="rounded-2xl border dark:border-border-dark bg-card dark:bg-card-dark p-4">
-                <div class="flex justify-between">
-                    <div class="text-sm font-semibold dark:text-white">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <div class="min-w-0 truncate text-sm font-semibold dark:text-white">
                         <EntityLink kind="cliente" :record-id="row.Cliente?.id ?? row.clienteId" :label="row.clienteNome || row.Cliente?.nome || 'Sem cliente vinculado'" />
                     </div>
                     <div class="text-sm" :class="{
@@ -71,12 +70,12 @@
                         {{ row.status }}
                     </div>
                     <div class="text-xs text-gray-500 dark:text-gray-400">
-                        {{ format(row.abertura, 'dd/mm/yyyy') }}
+                        {{ format(row.abertura, 'dd/MM/yyyy') }}
                     </div>
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.observacao || '-' }}</div>
-                <div class="mt-2 flex justify-between gap-2">
-                    <div class="flex gap-1">
+                <div class="mt-2 flex flex-wrap justify-between gap-2">
+                    <div class="flex flex-wrap gap-1">
                         <button @click="store.openDetalhes(row.id!)"
                             class="bg-blue-200 text-blue-900 dark:text-blue-100 dark:bg-blue-800 px-2 py-1 rounded-md text-sm">
                             <Eye class="w-5 h-5" />
@@ -104,9 +103,9 @@
     </div>
 
     <ModalView v-model:open="showDrawer" title="Comandas" description="Ações das comandas">
-        <div class="grid grid-cols-3 gap-4 p-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
             <div @click="openSaveVenda"
-                class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+                class="p-3 sm:p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                 <div
                     class="flex justify-center items-center p-1 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                     <BadgePlus class="w-10 h-10 text-gray-500 dark:text-gray-400" />
@@ -122,8 +121,7 @@
     </ModalView>
 
     <!-- Navegação Mobile -->
-    <nav
-        class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20">
+    <MobileBottomBar>
         <button v-if="totalPages > 1" type="button" @click="previousPage" :disabled="currentPage <= 1"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
             <i class="fa-solid fa-arrow-left text-lg"></i>
@@ -139,10 +137,12 @@
             <i class="fa-solid fa-arrow-right text-lg"></i>
             <span class="text-xs">Próximo</span>
         </button>
-    </nav>
+    </MobileBottomBar>
 </template>
 
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { ref, onMounted, watch } from "vue";
 import http from "@/utils/axios";
@@ -152,10 +152,10 @@ import { useVendasStore } from "@/stores/vendas/useVenda";
 import ModalView from "@/components/formulario/ModalView.vue";
 import { Button } from "@/components/ui/button";
 import { BadgeCheck, BadgePlus, Eye, FileText, PenLine, Plus, Tags, Trash } from "lucide-vue-next";
-import Calendarpicker from "@/components/formulario/calendarpicker.vue";
+
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrencyBR } from "@/utils/formatters";
-import { format } from "date-fns";
+import { format, startOfDay, endOfDay } from "date-fns";
 import { useComandaStore } from "@/stores/arena/comandaStore";
 const store = useVendasStore();
 const storeComanda = useComandaStore()
@@ -164,7 +164,8 @@ const currentPage = ref(1);
 const totalPages = ref(1);
 const loading = ref(false);
 const searchQuery = ref("");
-const filtroPeriodo = ref(null);
+const filtroPeriodo = ref<Date[] | null>(null);
+
 const showDrawer = ref(false);
 const statusFilter = ref('ABERTA,PENDENTE');
 
@@ -182,6 +183,8 @@ function renderMobile(page: number = 1) {
     http.get(`/arenas/comandas/tabela`, {
         params: {
             status: statusFilter.value === 'null' ? undefined : statusFilter.value,
+            inicio: filtroPeriodo.value?.[0] && filtroPeriodo.value?.[1] ? startOfDay(filtroPeriodo.value[0]).toISOString() : undefined,
+            fim: filtroPeriodo.value?.[0] && filtroPeriodo.value?.[1] ? endOfDay(filtroPeriodo.value[1]).toISOString() : undefined,
             search: searchQuery.value,
             limit: 10,
             page
@@ -209,8 +212,8 @@ function nextPage() {
 watch(() => store.filters.update, () => {
     renderMobile();
 })
-watch(() => statusFilter.value, () => {
-    renderMobile(1);
+watch(() => [statusFilter.value, filtroPeriodo.value], () => {
+    if (!filtroPeriodo.value || filtroPeriodo.value[1]) renderMobile(1);
 })
 
 onMounted(() => renderMobile());

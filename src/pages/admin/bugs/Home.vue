@@ -163,7 +163,7 @@ watch(modalOpen, (open) => {
           </div>
         </div>
 
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" :disabled="saving" @click="modalOpen = false">Fechar</Button>
           <Button class="text-white" :disabled="saving" @click="salvar">
             <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />

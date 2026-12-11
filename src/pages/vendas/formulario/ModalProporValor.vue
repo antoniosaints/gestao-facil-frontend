@@ -52,7 +52,7 @@ function definirValorProporcionalVenda() {
 </script>
 
 <template>
-    <ModalView v-model:open="store.openModalPropor" title="Propor valor" size="sm"
+    <ModalView content-class="operations-dialog" v-model:open="store.openModalPropor" title="Propor valor" size="sm"
         description="Preencha o valor da venda!">
         <form @submit.prevent="definirValorProporcionalVenda" class="flex flex-col px-4">
             <div class="bg-background dark:bg-background-dark rounded-md w-full h-full">
@@ -62,7 +62,7 @@ function definirValorProporcionalVenda() {
                         placeholder="R$ 0,00" />
                 </div>
             </div>
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="store.openModalPropor = false">
                     Fechar
                 </Button>

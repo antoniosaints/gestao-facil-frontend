@@ -465,7 +465,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 md:pb-0">
+  <div class="space-y-4 md:pb-0">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">

@@ -6,10 +6,11 @@ import BulkActionsLancamentos from './BulkActionsLancamentos.vue';
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos';
 const store = useLancamentosStore()
 
+const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
 </script>
 
 <template>
-    <DataTable
+    <DataTable @loading-change="emit('loading-change', $event)" feedback="subtle"
         state-key="financeiro-lancamentos"
         :columns="columnsLancamentos"
         api="/lancamentos/getDataTable"

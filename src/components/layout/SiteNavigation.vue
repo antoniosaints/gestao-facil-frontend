@@ -233,7 +233,7 @@ function bloquearCliqueAposArrasto(event: MouseEvent) {
   <Teleport to="body">
     <button
       type="button"
-      class="fixed bottom-16 right-0 z-[80] flex h-14 w-10 -translate-y-1/2 items-center rounded-l-full bg-primary/80 pl-3 pr-0 text-primary-foreground shadow-lg transition hover:bg-primary active:scale-95 lg:hidden"
+      class="mobile-navigation-launcher fixed right-0 z-30 flex h-14 w-10 items-center rounded-l-full bg-primary/80 pl-3 pr-0 text-primary-foreground shadow-lg transition hover:bg-primary active:scale-95 lg:hidden"
       :aria-expanded="mobileOpen"
       aria-controls="site-navigation-mobile"
       :aria-label="mobileOpen ? 'Fechar menu' : 'Abrir menu'"

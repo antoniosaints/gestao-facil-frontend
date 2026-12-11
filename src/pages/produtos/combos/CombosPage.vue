@@ -349,7 +349,7 @@ onMounted(load)
           <label class="flex items-center justify-between gap-2 text-sm"><span>Mostrar online</span><Switch v-model="form.mostrarOnline" /></label>
         </div>
 
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" @click="modalOpen = false">Cancelar</Button>
           <Button type="submit" class="text-white" :disabled="saving">{{ saving ? 'Salvando…' : 'Salvar combo' }}</Button>
         </div>

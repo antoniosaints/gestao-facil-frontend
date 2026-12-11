@@ -112,7 +112,7 @@ function enviar() {
         </p>
       </div>
 
-      <div class="flex justify-end gap-2 border-t pt-4">
+      <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button type="button" variant="outline" :disabled="sending" @click="emit('update:open', false)">
           Cancelar
         </Button>

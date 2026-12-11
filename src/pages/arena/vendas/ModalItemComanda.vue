@@ -177,7 +177,7 @@ async function submit() {
           <Input v-model="store.itemForm.valor" v-maska="moneyMaskOptions" type="text" inputmode="decimal" placeholder="0,00" />
         </div>
 
-        <div class="md:col-span-12 flex justify-end gap-2">
+        <div class="md:col-span-12 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" @click="store.openItemModal = false">Fechar</Button>
           <Button :disabled="loading" class="bg-primary text-white hover:bg-primary/90">
             {{ loading ? 'Adicionando...' : 'Adicionar item' }}

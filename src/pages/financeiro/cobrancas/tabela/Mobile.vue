@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="operations-workspace">
         <div class="flex flex-col gap-2 mt-2 overflow-auto max-h-[calc(100vh-13rem)] md:max-h-full">
             <!-- Lista de Vendas -->
             <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-13rem)]">
@@ -15,10 +15,10 @@
                     </div>
                 </div>
                 <div v-for="row in dataMobile" :key="row.id"
-                    class="rounded-2xl cursor-pointer border dark:border-border-dark bg-card dark:bg-card-dark p-4">
-                    <div class="flex justify-between">
-                        <div class="text-sm font-semibold dark:text-white">{{ row.Uid }}</div>
-                        <div :class="['text-sm', 'text-green-500 dark:text-green-400']">
+                    class="operation-card rounded-2xl cursor-pointer border dark:border-border-dark bg-card dark:bg-card-dark p-4">
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                        <div class="min-w-0 truncate text-sm font-semibold dark:text-white">{{ row.Uid }}</div>
+                        <div :class="['shrink-0 whitespace-nowrap text-sm', 'text-green-500 dark:text-green-400']">
                             {{ formatCurrencyBR(row.valor as number) }}
                         </div>
                     </div>
@@ -82,9 +82,9 @@
                 <DrawerHeader class="text-left">
                     <DrawerTitle>Cobranças</DrawerTitle>
                 </DrawerHeader>
-                <div class="grid grid-cols-3 gap-4 p-4 lg:grid-cols-4">
+                <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
                     <div v-if="uiStore.canCreateCharge" @click="openSave"
-                        class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+                        class="p-3 sm:p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                         <div
                             class="flex justify-center items-center p-2 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                             <i class="fa-solid fa-circle-plus text-2xl text-gray-500 dark:text-gray-400"></i>
@@ -104,8 +104,7 @@
         </Drawer>
 
         <!-- Navegação Mobile -->
-        <nav
-            class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20">
+        <MobileBottomBar>
             <button type="button" @click="previousPage" :disabled="currentPage <= 1"
                 class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
                 <i class="fa-solid fa-arrow-left text-lg"></i>
@@ -126,11 +125,12 @@
                 <i class="fa-solid fa-arrow-right text-lg"></i>
                 <span class="text-xs">Próximo</span>
             </button>
-        </nav>
+        </MobileBottomBar>
     </div>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ref, onMounted } from "vue";
 import http from "@/utils/axios";
 import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";

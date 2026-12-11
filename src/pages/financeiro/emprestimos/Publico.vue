@@ -318,7 +318,7 @@ async function copiar() {
 </script>
 
 <template>
-  <div class="loan-public flex min-h-dvh flex-col text-foreground">
+  <div class="operations-workspace loan-public flex min-h-dvh flex-col text-foreground">
     <header class="border-b border-blue-100/90 bg-white/75">
       <div
         class="mx-auto flex max-w-[96rem] items-center justify-between gap-3 px-4 py-3 sm:px-7 lg:px-9"

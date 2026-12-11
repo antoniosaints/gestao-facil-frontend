@@ -93,8 +93,9 @@ export class VendaRepository {
     return await http.get(`/vendas/resumo/dashboard${query}`)
   }
 
-  static async painel(inicio?: string, fim?: string) {
+  static async painel(inicio?: string, fim?: string, signal?: AbortSignal) {
     const { data } = await http.get(`/vendas/resumo/painel`, {
+      signal,
       params: {
         ...(inicio ? { inicio } : {}),
         ...(fim ? { fim } : {}),

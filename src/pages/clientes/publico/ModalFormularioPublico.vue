@@ -66,7 +66,7 @@ async function salvarConfiguracaoLink() {
             <span class="text-xs">Copiar</span>
           </button>
         </div>
-        <div class="flex justify-end col-span-2 gap-2">
+        <div class="flex flex-wrap justify-end col-span-2 gap-2">
           <Button @click="open = false" variant="outline">
             <CircleX /> Fechar
           </Button>

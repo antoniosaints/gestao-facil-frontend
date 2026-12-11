@@ -257,7 +257,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 md:pb-0">
+  <div class="space-y-4 md:pb-0">
     <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -400,7 +400,7 @@ onMounted(() => {
           <p v-if="meta.categoriasFinanceiras.length" class="text-xs text-muted-foreground">
             Categorias: {{ meta.categoriasFinanceiras.map((categoria) => categoria.nome).join(', ') }}
           </p>
-          <div v-if="canManage" class="flex justify-end gap-2">
+          <div v-if="canManage" class="flex flex-wrap justify-end gap-2">
             <Button variant="outline" size="sm" @click="openEdit(meta)">
               <Edit class="h-4 w-4" />
               Editar
@@ -510,7 +510,7 @@ onMounted(() => {
             <Switch v-model="form.ativo" />
           </label>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" @click="openModal = false">Cancelar</Button>
           <Button type="submit" class="text-white">Salvar</Button>
         </div>

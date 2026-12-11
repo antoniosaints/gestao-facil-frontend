@@ -2,8 +2,8 @@
     <div class="bg-body min-h-screen overflow-hidden flex flex-col">
         <HeaderMenu />
         <!-- Botão de abrir menu (mobile) -->
-        <button type="button" @click="store.toggleSidebar"
-            class="md:hidden fixed flex items-center right-0 w-10 h-14 pl-3 pr-0 bottom-16 transform -translate-y-1/2 z-30 bg-primary/70 text-gray-200 dark:text-gray-300 px-2 py-3 rounded-l-full shadow-lg">
+        <button type="button" aria-label="Abrir menu de navegação" :aria-expanded="store.openSidebar" @click="store.toggleSidebar"
+            class="mobile-navigation-launcher md:hidden fixed flex items-center right-0 w-10 h-14 pl-3 pr-0 z-30 bg-primary/70 text-gray-200 dark:text-gray-300 px-2 py-3 rounded-l-full shadow-lg">
             <PanelRightClose />
         </button>
         <!-- Sidebar -->
@@ -29,7 +29,7 @@
             </div>
         </aside>
         <main id="container-main-app-sistema"
-            class="min-h-0 flex-1 overflow-y-auto p-6 mt-0 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
+            class="mobile-page-content min-h-0 flex-1 overflow-y-auto p-6 mt-0 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
             :class="{ 'md:ml-64': store.openSidebar }">
             <div class="mx-auto max-w-8xl" id="content">
                 <!-- O header é hidden md:flex, então no mobile o badge de suporte

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
 import { endOfDay, endOfMonth, startOfDay, startOfMonth, subDays, subMonths } from 'date-fns'
 import { useToast } from 'vue-toastification'
@@ -55,8 +57,7 @@ type Painel = {
 }
 
 const toast = useToast()
-const loading = ref(true)
-const loadError = ref('')
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const openPeriod = ref(false)
 const presetAtivo = ref('month')
 const periodo = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
@@ -266,24 +267,11 @@ function applyPreset(key: string) {
 }
 
 async function load() {
-  loading.value = true
-  loadError.value = ''
-  try {
-    const response = await OuriveRepository.painel(
-      periodo.value[0].toISOString(),
-      periodo.value[1].toISOString(),
-    )
-    painel.value = normalizePanel(response)
-  } catch (error: any) {
-    painel.value = emptyPanel()
-    loadError.value =
-      error?.code === 'ECONNABORTED'
-        ? 'A consulta demorou mais do que o esperado. Tente atualizar o painel.'
-        : 'Não foi possível buscar os dados do painel. Tente atualizar.'
-    toast.error(loadError.value)
-  } finally {
-    loading.value = false
-  }
+  const success = await run(
+    (signal) => OuriveRepository.painel(periodo.value[0].toISOString(), periodo.value[1].toISOString(), signal),
+    (response) => { painel.value = normalizePanel(response) },
+  )
+
 }
 
 function applyCustomPeriod() {
@@ -340,23 +328,16 @@ onMounted(load)
         </div>
         <Button variant="outline" size="sm" @click="openPeriod = true"
           ><CalendarRange class="h-4 w-4" />Período</Button
-        ><Button variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="load"
+        ><Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="load"
           ><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }"
         /></Button>
       </div>
     </div>
 
-    <div
-      v-if="loadError"
-      class="flex flex-col justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center"
-    >
-      <span class="text-muted-foreground">{{ loadError }}</span
-      ><Button variant="outline" size="sm" @click="load"
-        ><RefreshCw class="mr-2 h-4 w-4" />Tentar novamente</Button
-      >
-    </div>
-
-    <section v-if="loading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="load()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Skeleton v-for="index in 4" :key="index" class="h-[132px] rounded-xl" />
     </section>
     <section v-else class="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -384,7 +365,7 @@ onMounted(load)
       >
     </section>
 
-    <section v-if="!loading && painel" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <section v-if="painel" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       <div class="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
         <div class="rounded-lg bg-amber-500/10 p-2 text-amber-600"><Clock3 class="h-5 w-5" /></div>
         <div>
@@ -437,7 +418,7 @@ onMounted(load)
           <CircleDollarSign class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Receita aprovada</h3>
         </div>
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else class="h-72"><LineChart :data="revenueChart" :options="lineOptions" /></div>
       </div>
       <div class="rounded-xl border border-border bg-card p-4">
@@ -445,7 +426,7 @@ onMounted(load)
           <FileText class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Ordens por status</h3>
         </div>
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" /><template v-else-if="hasStatus"
+        <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" /><template v-else-if="hasStatus"
           ><div class="h-52"><PieChart :data="statusChart" :options="pieOptions" /></div>
           <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             <span
@@ -475,7 +456,7 @@ onMounted(load)
           ><RouterLink :to="{ name: 'ourive-producao' }">Ver produção</RouterLink></Button
         >
       </div>
-      <Skeleton v-if="loading" class="h-44 w-full rounded-lg" />
+      <Skeleton v-if="initialLoading" class="h-44 w-full rounded-lg" />
       <div v-else-if="painel?.filaEtapas.length" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <RouterLink
           v-for="stage in painel.filaEtapas"
@@ -510,6 +491,9 @@ onMounted(load)
       </div>
     </section>
 
+    </template>
+    </div>
+
     <ModalView v-model:open="openPeriod" title="Período personalizado" size="lg"
       ><div class="grid gap-4 p-4">
         <div class="space-y-2">
@@ -530,7 +514,7 @@ onMounted(load)
           <label class="text-sm font-medium">Intervalo de datas</label
           ><Calendarpicker v-model="periodo" class="w-full" :range="true" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openPeriod = false">Cancelar</Button
           ><Button @click="applyCustomPeriod">Aplicar</Button>
         </div>

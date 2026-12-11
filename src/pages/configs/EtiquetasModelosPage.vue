@@ -189,7 +189,7 @@
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 mt-4 px-4">
+      <div class="flex flex-wrap justify-end gap-2 mt-4 px-4">
         <Button type="button" variant="secondary" @click="modalAberto = false">Cancelar</Button>
         <Button type="button" class="text-white" :disabled="salvando" @click="salvarModelo">
           <LoaderCircle v-if="salvando" class="w-4 h-4 animate-spin" />

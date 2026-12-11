@@ -113,7 +113,7 @@ onMounted(loadCategorias)
 </script>
 
 <template>
-  <div>
+  <div class="operations-workspace">
     <div class="mb-4 flex flex-col justify-between gap-2 md:flex-row">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">

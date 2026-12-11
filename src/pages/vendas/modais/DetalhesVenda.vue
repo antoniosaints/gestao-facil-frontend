@@ -769,7 +769,7 @@ watch(() => storeCobranca.filters.update, recarregar)
       Não foi possível carregar os dados desta venda.
     </div>
 
-    <div class="flex justify-end gap-2 px-3 pb-2 md:px-4">
+    <div class="flex flex-wrap justify-end gap-2 px-3 pb-2 md:px-4">
       <Button type="button" variant="secondary" @click="store.openModalDetalhes = false">
         Fechar
       </Button>

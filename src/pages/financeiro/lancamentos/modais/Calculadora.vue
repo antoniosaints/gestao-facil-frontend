@@ -1,5 +1,5 @@
 <template>
-    <div class="flex items-center justify-center min-h-screen bg-gray-100">
+    <div class="operations-workspace flex items-center justify-center min-h-screen bg-gray-100">
         <div class="bg-white shadow-lg rounded-2xl w-80">
             <!-- Display -->
             <div class="p-4 text-right text-3xl font-semibold bg-gray-200 rounded-t-2xl">

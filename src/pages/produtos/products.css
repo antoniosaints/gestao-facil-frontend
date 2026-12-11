@@ -1,0 +1,55 @@
+/* Piloto de acabamento: usa os tokens do tema e não altera outros módulos. */
+.products-workspace,
+.products-dialog {
+  --product-motion-fast: 120ms;
+  --product-motion-enter: 180ms;
+  --product-motion-exit: 100ms;
+  --product-motion-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+
+:where(.products-workspace, .products-dialog) :where(button, a, input, select, textarea, [role='tab']) {
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: var(--product-motion-fast);
+  transition-timing-function: var(--product-motion-ease);
+}
+
+:where(.products-workspace, .products-dialog) :where(button, a, [tabindex='0']):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+.products-workspace .product-surface {
+  border-color: hsl(var(--border) / 0.8);
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.025);
+}
+
+.products-workspace .product-card {
+  border-color: hsl(var(--border) / 0.8);
+  transition: border-color var(--product-motion-fast) var(--product-motion-ease);
+}
+
+.products-workspace .product-card:focus-within {
+  border-color: hsl(var(--ring));
+}
+
+.product-reveal-enter-active {
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
+}
+.product-reveal-leave-active {
+  transition: opacity 100ms ease-in;
+}
+.product-reveal-enter-from { opacity: 0; transform: translateY(-3px); }
+.product-reveal-leave-to { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.products-workspace, .products-dialog),
+  :where(.products-workspace, .products-dialog) *,
+  :where(.products-workspace, .products-dialog) *::before,
+  :where(.products-workspace, .products-dialog) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .product-reveal-enter-active,
+  .product-reveal-leave-active { transition: none !important; }
+}

@@ -258,7 +258,7 @@ async function confirmarReajuste() {
           </p>
         </div>
 
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" :disabled="processing === 'reajustar'" @click="openReajuste = false">
             Cancelar
           </Button>

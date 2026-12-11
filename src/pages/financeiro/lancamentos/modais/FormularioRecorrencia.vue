@@ -239,7 +239,7 @@ async function submit() {
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 border-t pt-4">
+      <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button type="button" variant="secondary" @click="open = false">Fechar</Button>
         <Button class="text-white" type="submit" :disabled="salvando">
           {{ salvando ? 'Salvando...' : 'Salvar recorrência' }}

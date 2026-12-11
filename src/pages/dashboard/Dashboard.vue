@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+
 import { computed, onMounted, ref, type Component } from 'vue'
 import { endOfMonth, startOfMonth } from 'date-fns'
 import { useToast } from 'vue-toastification'
@@ -170,7 +173,7 @@ const store = useDashboardStore()
 const uiStore = useUiStore()
 const toast = useToast()
 
-const loading = ref(true)
+const { loading, initialLoading, error: loadError, hasLoaded, run } = useViewRequest()
 const filtroPeriodo = ref<[Date, Date]>(intervaloDoPreset('month'))
 const presetAtivo = ref<string>('month')
 const openModalFiltros = ref(false)
@@ -972,8 +975,7 @@ function getMetaTipoLabel(meta: MetaResumo) {
 }
 
 async function getDataDashboard(showFeedback = false) {
-  try {
-    loading.value = true
+  const success = await run(async () => {
     const { inicio, fim } = getPeriodoSelecionado()
 
     // Só busca o que a conta enxerga: antes eram 11 requisições fixas, inclusive de módulos
@@ -982,24 +984,7 @@ async function getDataDashboard(showFeedback = false) {
     const quando = <T,>(ativo: boolean, promessa: () => Promise<T>) =>
       ativo ? promessa() : Promise.resolve(null)
 
-    const [
-      resumoDashboard,
-      resumoVendas,
-      vendasMensais,
-      saldoMensal,
-      ticketMedio,
-      topProdutos,
-      resumoFinanceiro,
-      resumoFinanceiroStatus,
-      painelFinanceiro,
-      resumoProdutos,
-      resumoServicos,
-      resumoMetas,
-      resumoCaixas,
-      resumoAtendimento,
-      resumoAssinaturas,
-      resumoLoja,
-    ] = await Promise.all([
+return Promise.all([
       store.getResumo(inicio, fim),
       quando(m.vendas, () => VendaRepository.resumo(inicio, fim)),
       quando(m.vendas, () => VendaRepository.getResumoMensal(inicio, fim)),
@@ -1017,7 +1002,26 @@ async function getDataDashboard(showFeedback = false) {
       quando(m.assinaturas, () => AssinaturaRepository.dashboard()),
       quando(m['loja-virtual'], () => LojaRepository.getResumo(inicio, fim)),
     ])
-
+  }, (responses) => {
+    const [
+      resumoDashboard,
+      resumoVendas,
+      vendasMensais,
+      saldoMensal,
+      ticketMedio,
+      topProdutos,
+      resumoFinanceiro,
+      resumoFinanceiroStatus,
+      painelFinanceiro,
+      resumoProdutos,
+      resumoServicos,
+      resumoMetas,
+      resumoCaixas,
+      resumoAtendimento,
+      resumoAssinaturas,
+      resumoLoja,
+    ] = responses
+    if (!resumoDashboard) throw new Error('Resumo indisponível')
     dashboardResumo.value = resumoDashboard
     vendasResumo.value = resumoVendas?.data ?? null
     financeiroResumo.value = resumoFinanceiro
@@ -1039,15 +1043,8 @@ async function getDataDashboard(showFeedback = false) {
     dataTicketMedio.value = serie(ticketMedio)
     dataTopProdutos.value = serie(topProdutos)
 
-    if (showFeedback) {
-      toast.info('Dashboard atualizada!')
-    }
-  } catch (error) {
-    console.log(error)
-    toast.warning('Erro ao buscar os dados da dashboard, recarregue a página!')
-  } finally {
-    loading.value = false
-  }
+  })
+  if (success && showFeedback) toast.info('Dashboard atualizada!')
 }
 
 onMounted(async () => {
@@ -1061,7 +1058,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 md:pb-0">
+  <div class="operations-workspace space-y-4 md:pb-0">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -1093,13 +1090,13 @@ onMounted(async () => {
           <Sparkles v-else class="h-4 w-4" />
           Analisar com IA
         </Button>
-        <Button variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="getDataDashboard(true)">
+        <Button variant="outline" size="icon" aria-label="Atualizar dashboard" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="getDataDashboard(true)">
           <RotateCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
       </div>
     </div>
 
-    <Card class="border-border/70 bg-card shadow-sm">
+    <Card class="operation-surface border-border/70 bg-card shadow-sm">
       <CardContent class="flex flex-col gap-3 px-3 py-2 md:flex-row md:items-center md:justify-between">
         <div>
           <div class="text-sm font-medium text-foreground flex items-center gap-1">
@@ -1161,12 +1158,13 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div data-tour="dashboard-indicadores">
-    <AutoGrid v-if="loading" :items="visibleWidgets" :min="200">
-      <Skeleton class="h-[152px] w-full rounded-2xl" />
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="getDataDashboard()" />
+    <div data-tour="dashboard-indicadores" :aria-busy="loading">
+    <AutoGrid v-if="initialLoading" :items="visibleWidgets" :min="200">
+      <Skeleton style="animation: none" class="h-[152px] w-full rounded-2xl" />
     </AutoGrid>
 
-    <div v-else-if="visibleWidgets.length" class="dashboard-widget-grid">
+    <div v-else-if="hasLoaded && visibleWidgets.length" class="dashboard-widget-grid">
       <div
         v-for="widget in visibleWidgets"
         :key="widget.id"
@@ -1201,7 +1199,7 @@ onMounted(async () => {
           class="absolute right-2 top-2 z-[1]"
         />
         <RouterLink v-if="widget.kind === 'kpi'" :to="widget.item.link || '/'" class="block h-full">
-          <Card class="h-full rounded-2xl border-border/70 bg-card shadow-sm transition hover:border-primary/30 hover:shadow-md">
+          <Card class="operation-surface h-full rounded-2xl border-border/70 bg-card shadow-sm transition hover:border-primary/30 hover:shadow-md">
             <CardHeader class="py-3 pr-14">
               <CardTitle class="flex items-center gap-3 text-sm text-foreground">
                 <span class="rounded-xl p-2" :class="widget.item.colorClass">
@@ -1241,17 +1239,17 @@ onMounted(async () => {
           <p v-else class="py-6 text-center text-sm text-muted-foreground">Nenhuma meta em andamento no momento.</p>
         </section>
 
-        <Card v-else-if="widget.kind === 'alerts'" class="h-full border-border/70 bg-card shadow-sm">
+        <Card v-else-if="widget.kind === 'alerts'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><AlertTriangle class="h-5 w-5 text-amber-600" />Centro de alertas</CardTitle><CardDescription>Prioridades operacionais para revisão rápida.</CardDescription></CardHeader>
           <CardContent><AutoGrid :items="alerts" :max="2" :min="260" :gap="12" v-slot="{ item: alert }"><div class="h-full rounded-xl border px-4 py-2" :class="getAlertClasses(alert.tone)"><div class="flex items-start justify-between gap-3"><div><p class="font-medium text-foreground">{{ alert.titulo }}</p><p class="mt-1 text-sm text-muted-foreground">{{ alert.descricao }}</p></div><AlertTriangle class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /></div><RouterLink v-if="alert.link" :to="alert.link" class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary dark:text-blue-500">{{ alert.cta || 'Abrir' }}<ChevronRight class="h-4 w-4" /></RouterLink></div></AutoGrid></CardContent>
         </Card>
 
-        <Card v-else-if="widget.kind === 'trend'" class="h-full border-border/70 bg-card shadow-sm">
+        <Card v-else-if="widget.kind === 'trend'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><TrendingUp class="h-5 w-5 text-green-600" />Tendência comercial</CardTitle><CardDescription>{{ dashboardResumo?.data?.percentageByLastMonth >= 0 ? 'Crescimento' : 'Queda' }} frente ao mês anterior.</CardDescription></CardHeader>
           <CardContent class="flex flex-col gap-2"><div><p class="text-3xl font-semibold text-foreground">{{ dashboardResumo?.data?.percentageByLastMonth?.toFixed?.(1) || 0 }}%</p><p class="text-sm text-muted-foreground">Comparação do faturamento com o mês anterior.</p></div><div class="space-y-2 rounded-xl border border-border/70 bg-muted/10 p-3"><div class="flex items-center justify-between text-sm"><span class="text-muted-foreground">Vendas totais</span><span class="font-medium text-foreground">{{ vendasResumo?.totalVendas || 0 }}</span></div><div class="flex items-center justify-between text-sm"><span class="text-muted-foreground">Vendas em aberto</span><span class="font-medium text-foreground">{{ vendasResumo?.totalAberto || 0 }}</span></div><div class="flex items-center justify-between text-sm"><span class="text-muted-foreground">Orçamentos</span><span class="font-medium text-foreground">{{ vendasResumo?.totalOrcamento || 0 }}</span></div></div><RouterLink to="/vendas/dashboard"><Button variant="outline" class="w-full">Abrir painel de vendas</Button></RouterLink></CardContent>
         </Card>
 
-        <Card v-else-if="widget.kind === 'financial-subscriptions'" class="h-full border-border/70 bg-card shadow-sm">
+        <Card v-else-if="widget.kind === 'financial-subscriptions'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14">
             <CardTitle class="flex items-center gap-2 text-lg"><CalendarClock class="h-5 w-5 text-violet-600" />Assinaturas a pagar</CardTitle>
             <CardDescription>Próximos vencimentos e assinaturas atrasadas.</CardDescription>
@@ -1270,7 +1268,7 @@ onMounted(async () => {
           </CardContent>
         </Card>
 
-        <Card v-else-if="widget.kind === 'financial-accounts'" class="h-full border-border/70 bg-card shadow-sm">
+        <Card v-else-if="widget.kind === 'financial-accounts'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14">
             <CardTitle class="flex items-center gap-2 text-lg"><Landmark class="h-5 w-5 text-sky-600" />Resumo por conta financeira</CardTitle>
             <CardDescription>Saldo atual, previsto e pendências de cada conta.</CardDescription>
@@ -1303,18 +1301,18 @@ onMounted(async () => {
           </CardContent>
         </Card>
 
-        <Card v-else-if="widget.kind === 'summary'" class="h-full border-border/70 bg-card shadow-sm">
+        <Card v-else-if="widget.kind === 'summary'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-base"><component :is="widget.item.icone" class="h-5 w-5 text-primary" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ widget.item.descricao }}</CardDescription></CardHeader>
           <CardContent class="space-y-3"><div v-for="metric in widget.item.metrics" :key="metric.label" class="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/10 px-3 py-2 text-sm"><span class="text-muted-foreground">{{ metric.label }}</span><component v-if="typeof metric.value !== 'string'" :is="metric.value" class="h-5 w-5" /><span v-else class="font-medium text-foreground">{{ metric.value }}</span></div><RouterLink :to="widget.item.link"><Button variant="outline" class="mt-1 w-full">Ver mais</Button></RouterLink></CardContent>
         </Card>
 
-        <Card v-else-if="widget.kind === 'chart'" class="h-full border-border/70 bg-card shadow-sm">
+        <Card v-else-if="widget.kind === 'chart'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><component :is="widget.item.icone" class="h-5 w-5" :class="widget.item.iconClass" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ widget.item.descricao }}</CardDescription></CardHeader>
           <CardContent><div v-if="widget.item.tipo === 'ranking'"><div v-if="!widget.item.data.length" class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem itens vendidos no período.</div><ul v-else class="space-y-3"><li v-for="(item, i) in widget.item.data" :key="i" class="space-y-1"><div class="flex items-center justify-between gap-2 text-sm"><span class="flex min-w-0 items-center gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">{{ mapperIndex(i) }}</span><span class="truncate font-medium" :title="item.nome">{{ item.nome }}</span></span><span class="shrink-0 text-xs text-muted-foreground">{{ item.qtd }} un</span></div><div class="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary" :style="{ width: `${item.pct}%` }" /></div></li></ul></div><div v-else class="h-72"><LineChart v-if="widget.item.tipo === 'line'" :data="widget.item.data" :options="widget.item.options" /><BarChart v-else :data="widget.item.data" :options="widget.item.options" /></div></CardContent>
         </Card>
       </div>
     </div>
-    <Card v-else class="border-dashed border-border/80 bg-muted/10">
+    <Card v-else-if="hasLoaded" class="operation-surface border-dashed border-border/80 bg-muted/10">
       <CardContent class="flex flex-col items-center gap-3 py-10 text-center">
         <EyeOff class="h-6 w-6 text-muted-foreground" />
         <div><p class="font-medium text-foreground">Nenhum card visível</p><p class="text-sm text-muted-foreground">Escolha os cards essenciais para sua rotina.</p></div>
@@ -1325,16 +1323,16 @@ onMounted(async () => {
 
     <div v-if="false" class="grid grid-cols-1 gap-4 lg:grid-cols-6">
       <div class="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm lg:col-span-4">
-        <Skeleton class="h-6 w-44 rounded-lg" />
+        <Skeleton style="animation: none" class="h-6 w-44 rounded-lg" />
         <div class="grid gap-3 md:grid-cols-2">
-          <Skeleton v-for="i in 4" :key="i" class="h-20 rounded-xl" />
+          <Skeleton style="animation: none" v-for="i in 4" :key="i" class="h-20 rounded-xl" />
         </div>
       </div>
       <div class="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm lg:col-span-2">
-        <Skeleton class="h-6 w-40 rounded-lg" />
-        <Skeleton class="h-9 w-24 rounded-lg" />
-        <Skeleton class="h-24 w-full rounded-xl" />
-        <Skeleton class="h-9 w-full rounded-lg" />
+        <Skeleton style="animation: none" class="h-6 w-40 rounded-lg" />
+        <Skeleton style="animation: none" class="h-9 w-24 rounded-lg" />
+        <Skeleton style="animation: none" class="h-24 w-full rounded-xl" />
+        <Skeleton style="animation: none" class="h-9 w-full rounded-lg" />
       </div>
     </div>
 
@@ -1369,7 +1367,7 @@ onMounted(async () => {
         </CardContent>
       </Card>
 
-      <Card v-if="modulos.vendas" class="border-border/70 bg-card shadow-sm lg:col-span-2">
+      <Card v-if="modulos.vendas" class="operation-surface border-border/70 bg-card shadow-sm lg:col-span-2">
         <CardHeader>
           <CardTitle class="flex items-center gap-2 text-lg">
             <TrendingUp class="h-5 w-5 text-green-600" />
@@ -1409,15 +1407,15 @@ onMounted(async () => {
 
     <AutoGrid v-if="false" :items="summaryBlocks" :min="260">
       <div class="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
-        <Skeleton class="h-6 w-32 rounded-lg" />
-        <Skeleton class="h-4 w-40 rounded" />
-        <Skeleton v-for="j in 3" :key="j" class="h-10 w-full rounded-lg" />
-        <Skeleton class="h-9 w-full rounded-lg" />
+        <Skeleton style="animation: none" class="h-6 w-32 rounded-lg" />
+        <Skeleton style="animation: none" class="h-4 w-40 rounded" />
+        <Skeleton style="animation: none" v-for="j in 3" :key="j" class="h-10 w-full rounded-lg" />
+        <Skeleton style="animation: none" class="h-9 w-full rounded-lg" />
       </div>
     </AutoGrid>
 
     <AutoGrid v-if="false" :items="summaryBlocks" :min="260" v-slot="{ item: block }">
-      <Card class="h-full border-border/70 bg-card shadow-sm">
+      <Card class="operation-surface h-full border-border/70 bg-card shadow-sm">
         <CardHeader>
           <CardTitle class="flex items-center gap-2 text-base">
             <component :is="block.icone" class="h-5 w-5 text-primary" />
@@ -1441,14 +1439,14 @@ onMounted(async () => {
 
     <AutoGrid v-if="false" :items="charts" :max="2" :min="380">
       <div class="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm">
-        <Skeleton class="h-6 w-44 rounded-lg" />
-        <Skeleton class="h-4 w-56 rounded" />
-        <Skeleton class="h-64 w-full rounded-xl" />
+        <Skeleton style="animation: none" class="h-6 w-44 rounded-lg" />
+        <Skeleton style="animation: none" class="h-4 w-56 rounded" />
+        <Skeleton style="animation: none" class="h-64 w-full rounded-xl" />
       </div>
     </AutoGrid>
 
     <AutoGrid v-if="false" :items="charts" :max="2" :min="380" v-slot="{ item: chart }">
-      <Card class="h-full border-border/70 bg-card shadow-sm">
+      <Card class="operation-surface h-full border-border/70 bg-card shadow-sm">
         <CardHeader>
           <CardTitle class="flex items-center gap-2 text-lg">
             <component :is="chart.icone" class="h-5 w-5" :class="chart.iconClass" />
@@ -1488,12 +1486,10 @@ onMounted(async () => {
     </AutoGrid>
 
     <MobileBottomBar v-if="uiStore.isMobile">
-      <RouterLink v-for="item in mobileLinks" :key="item.titulo" :to="item.link">
-        <button type="button"
+      <RouterLink v-for="item in mobileLinks" :key="item.titulo" :to="item.link"
           class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300">
           <component :is="item.icon" class="h-5 w-5" />
           <span class="text-xs">{{ item.titulo }}</span>
-        </button>
       </RouterLink>
       <button type="button" @click="uiStore.openSidebar = true"
         class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300">
@@ -1502,17 +1498,17 @@ onMounted(async () => {
       </button>
     </MobileBottomBar>
 
-    <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Período personalizado" size="lg">
       <div class="space-y-4">
         <Calendarpicker class="w-full" :range="true" v-model="filtroPeriodo" />
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" size="sm" @click="openModalFiltros = false">Cancelar</Button>
           <Button size="sm" @click="aplicarCustom">Aplicar</Button>
         </div>
       </div>
     </ModalView>
 
-    <ModalView v-model:open="openModalPersonalizar" title="Personalizar dashboard" :icon="Settings2" size="2xl"
+    <ModalView content-class="operations-dialog" v-model:open="openModalPersonalizar" title="Personalizar dashboard" :icon="Settings2" size="2xl"
       description="Escolha os cards essenciais. Depois, arraste os cards e ajuste a largura diretamente na dashboard.">
       <div class="px-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <button v-for="widget in widgetCatalog" :key="widget.id" type="button"
@@ -1539,7 +1535,7 @@ onMounted(async () => {
     </ModalView>
 
     <!-- Análise do período com IA -->
-    <ModalView v-model:open="insightsIa.open" title="Análise com IA" :icon="Sparkles" size="xl"
+    <ModalView content-class="operations-dialog" v-model:open="insightsIa.open" title="Análise com IA" :icon="Sparkles" size="xl"
       :description="`Panorama do período: ${periodoDescricao}`">
       <div class="px-1">
         <div v-if="insightsIa.loading" class="flex items-center gap-2 py-10 text-sm text-muted-foreground">

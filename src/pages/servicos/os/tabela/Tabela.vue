@@ -7,10 +7,11 @@ import BulkActionsOs from './BulkActionsOs.vue';
 import { useOrdemServicoStore } from '@/stores/servicos/useOrdensServicos';
 const store = useOrdemServicoStore()
 
+const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
 </script>
 
 <template>
-    <DataTable :columns="columnsServicos" api="/servicos/lista/ordens/tabela" :filters="store.filters">
+    <DataTable @loading-change="emit('loading-change', $event)" feedback="subtle" :columns="columnsServicos" api="/servicos/lista/ordens/tabela" :filters="store.filters">
         <template #toolbar="{ table }">
             <BulkActionsOs :table="(table as Table<OrdensServico>)" />
         </template>

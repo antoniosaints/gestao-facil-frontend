@@ -296,7 +296,7 @@ async function cancel() {
         />
         <p class="text-xs text-muted-foreground">Mínimo de 15 caracteres.</p>
       </div>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" :disabled="busy" @click="cancelOpen = false"
           >Voltar</Button
         ><Button
@@ -322,7 +322,7 @@ async function cancel() {
         A nota será desvinculada da venda {{ document.vendaUid || `#${document.vendaId}` }},
         permitindo uma nova emissão se não houver outra nota ativa.
       </p>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button variant="outline" :disabled="busy" @click="deleteOpen = false">Voltar</Button
         ><Button variant="destructive" :disabled="busy || !canDelete" @click="removeDocument">{{
           busy ? 'Excluindo...' : 'Confirmar exclusão'

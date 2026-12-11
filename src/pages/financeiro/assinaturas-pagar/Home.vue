@@ -100,7 +100,7 @@ onMounted(loadCards)
 </script>
 
 <template>
-  <div>
+  <div class="operations-workspace">
     <div class="mb-4 flex flex-col justify-between gap-2 md:flex-row">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -220,7 +220,7 @@ onMounted(loadCards)
       </div>
     </div>
 
-    <ModalView v-model:open="showSearchModal" title="Buscar assinatura" description="Filtre pelo nome do serviço, UID ou observações." desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar assinatura" description="Filtre pelo nome do serviço, UID ou observações." desktop-variant="sheet">
       <div class="space-y-3 px-4 pb-4">
         <Input v-model="search" type="search" placeholder="Ex.: Figma, AWS, hospedagem" @keyup.enter="store.updateTable()" />
         <div class="flex gap-2">

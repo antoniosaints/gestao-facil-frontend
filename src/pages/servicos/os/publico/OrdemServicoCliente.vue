@@ -1,5 +1,5 @@
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-blue-800 to-blue-900 p-0 md:p-6">
+    <div class="operations-workspace min-h-screen bg-gradient-to-br from-blue-800 to-blue-900 p-0 md:p-6">
         <div class="max-w-3xl mx-auto">
             <Card v-if="show" class="shadow-2xl rounded-none rounded-b-xl border-0 overflow-hidden">
                 <CardHeader class="bg-gradient-to-br from-blue-900 to-blue-800 p-6 text-white">

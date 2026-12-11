@@ -22,11 +22,19 @@ import ModalTipoCadastroProduto from './others/ModalTipoCadastroProduto.vue'
 import ModalFiltroProdutos from './formulario/ModalFiltroProdutos.vue'
 import ModalCatalogoLink from './others/ModalCatalogoLink.vue'
 import router from '@/router'
-import { computed, provide, ref } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
+import { Button } from '@/components/ui/button'
+import './products.css'
 
 const store = useProdutoStore()
 const openFilter = ref(false)
 const openCatalogo = ref(false)
+const isDesktop = useMediaQuery('(min-width: 768px)')
+const listingBusy = ref(false)
+const desktopSearch = ref<string>()
+watch(isDesktop, desktop => { if (desktop) desktopSearch.value = store.tableSearch })
+watch(() => store.filters.listingMode, () => { desktopSearch.value = undefined })
 
 const hasActiveFilters = computed(
     () =>
@@ -46,22 +54,23 @@ const relatorioGeral = async () => {
 </script>
 
 <template>
-    <div>
-        <div class="flex flex-col md:flex-row gap-2 justify-between mb-4">
+    <div class="products-workspace">
+        <div class="mb-4 flex flex-col justify-between gap-3 xl:flex-row">
             <div>
                 <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
-                    <Package class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
+                    <Package class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" aria-hidden="true" />
                     Produtos
                 </h2>
                 <p class="text-sm text-muted-foreground">Listagem de produtos cadastrados</p>
             </div>
-            <div class="justify-between gap-2 items-center hidden md:flex">
-                <div class="flex items-center rounded-lg border border-border bg-card p-1">
+            <div class="hidden flex-wrap items-center justify-start gap-2 md:flex xl:justify-end">
+                <div class="flex shrink-0 items-center rounded-lg border border-border bg-card p-1" role="group" aria-label="Visualização de produtos">
                     <button
                         type="button"
                         @click="store.updateListingMode('base')"
+                        :aria-pressed="store.filters.listingMode === 'base'"
                         :class="[
-                            'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition',
+                            'inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition',
                             store.filters.listingMode === 'base' ? 'bg-primary text-white' : 'text-muted-foreground hover:bg-muted'
                         ]"
                     >
@@ -71,8 +80,9 @@ const relatorioGeral = async () => {
                     <button
                         type="button"
                         @click="store.updateListingMode('variante')"
+                        :aria-pressed="store.filters.listingMode === 'variante'"
                         :class="[
-                            'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition',
+                            'inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition',
                             store.filters.listingMode === 'variante' ? 'bg-primary text-white' : 'text-muted-foreground hover:bg-muted'
                         ]"
                     >
@@ -80,23 +90,20 @@ const relatorioGeral = async () => {
                         Variantes
                     </button>
                 </div>
-                <button @click="openFilter = true" title="Filtrar produtos"
-                    class="border border-blue-500 hover:border-blue-700 text-blue-900 dark:text-blue-200 bg-blue-500/20 px-3 py-1.5 text-sm rounded-md flex items-center gap-1.5">
+                <Button variant="outline" size="sm" @click="openFilter = true" title="Filtrar produtos" class="h-9 gap-1.5" :class="hasActiveFilters ? 'border-primary/40 bg-primary/10' : ''">
                     <Funnel class="w-5 h-5" />
                     <span>Filtro</span>
-                </button>
-                <button v-if="hasActiveFilters" @click="store.clearAllFilters" title="Limpar filtros"
-                    class="bg-background border border-border hover:bg-muted px-3 py-1.5 text-sm rounded-md flex items-center gap-1.5">
+                </Button>
+                <Button v-if="hasActiveFilters" variant="outline" size="sm" @click="store.clearAllFilters" title="Limpar filtros" class="h-9 gap-1.5">
                     <FilterX class="w-4 h-4" />
                     <span>Limpar filtros</span>
-                </button>
+                </Button>
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                        <button type="button" title="Mais ações"
-                            class="bg-background border border-border px-3 py-1.5 text-sm rounded-md flex items-center gap-1.5">
+                        <Button variant="outline" size="sm" title="Mais ações" class="h-9 gap-1.5">
                             <Menu class="w-4 h-4" /> Ações
                             <ChevronDown class="w-4 h-4 text-muted-foreground" />
-                        </button>
+                        </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" class="w-56">
                         <DropdownMenuLabel>Cadastros</DropdownMenuLabel>
@@ -120,20 +127,19 @@ const relatorioGeral = async () => {
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
-                <button data-tour="novo-produto" @click="store.openSaveProduto()" class="bg-primary text-white px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
+                <Button size="sm" data-tour="novo-produto" @click="store.openSaveProduto()" class="h-9 gap-1.5">
                     <BadgePlus class="h-5 w-5 inline-flex" /> <span class="hidden md:inline">Novo Produto</span>
-                </button>
-                <button @click="store.updateTable" title="Atualizar listagem"
-                    class="bg-background border border-border px-2 py-1.5 text-sm rounded-md">
-                    <RotateCw class="w-5 h-5" />
-                </button>
+                </Button>
+                <Button variant="outline" size="icon" @click="store.updateTable" title="Atualizar listagem" aria-label="Atualizar listagem" :disabled="listingBusy" class="h-9 w-9">
+                    <RotateCw class="w-4 h-4 motion-reduce:animate-none" :class="{ 'animate-spin': listingBusy }" aria-hidden="true" />
+                </Button>
             </div>
         </div>
-        <div class="overflow-x-auto hidden md:block rounded-lg">
-            <Tabela />
+        <div v-if="isDesktop" class="min-w-0 rounded-lg">
+            <Tabela :initial-search="desktopSearch" @loading-change="value => listingBusy = value" />
         </div>
-        <div class="overflow-x-auto block md:hidden rounded-lg">
-            <Mobile />
+        <div v-else class="min-w-0 rounded-lg">
+            <Mobile @loading-change="listingBusy = $event" />
         </div>
         <ModalProdutos />
         <ModalCriarLote />

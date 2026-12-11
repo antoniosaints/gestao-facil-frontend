@@ -1,5 +1,6 @@
 import './assets/main.css'
 import './assets/style.css'
+import './assets/operations.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import './utils/worker'

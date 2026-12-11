@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, isCancel } from 'axios'
 import { useAuthStore } from '@/stores/login/useAuthStore'
 import { useToast } from 'vue-toastification'
 import { exitSupport, isSupportActive } from '@/utils/supportSession'
@@ -42,7 +42,10 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (response) => response,
-  async (error: AxiosError) => {
+  async (cause: unknown) => {
+    // Trocas de viewport/rota cancelam consultas. Não são falhas de sessão.
+    if (isCancel(cause)) return Promise.reject(cause)
+    const error = cause as AxiosError
     const auth = useAuthStore()
     const originalRequest = error.config as any
 

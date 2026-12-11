@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
+const reducedMotion = usePreferredReducedMotion()
+
+import { computed, onMounted, shallowRef, ref } from "vue"
 import { Card, CardContent } from "@/components/ui/card"
 import AjudaIndicador from "@/components/dashboard/AjudaIndicador.vue"
 import CabecalhoCartaoPainel from "@/components/dashboard/CabecalhoCartaoPainel.vue"
@@ -47,11 +53,11 @@ interface Painel {
 
 const toast = useToast()
 const uiStore = useUiStore()
-const loading = ref(true)
+const { loading, initialLoading, error: loadError, hasLoaded, run } = useViewRequest()
 const openModalFiltros = ref(false)
 const filtroPeriodo = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
 const presetAtivo = ref<string>("month")
-const painel = ref<Painel | null>(null)
+const painel = shallowRef<Painel | null>(null)
 
 const presets = [
   { key: "today", label: "Hoje" },
@@ -87,6 +93,7 @@ const gridColor = computed(() => (colorTheme.value === "dark" ? "rgba(148,163,18
 const moneyTooltip = { callbacks: { label: (ctx: any) => ` ${formatCurrencyBR(ctx.parsed.y ?? ctx.parsed)}` } }
 
 const lineOptions = computed(() => ({
+  animation: reducedMotion.value === 'reduce' ? false : { duration: 180 },
   responsive: true, maintainAspectRatio: false,
   interaction: { mode: "index", intersect: false },
   plugins: { legend: { display: false }, tooltip: moneyTooltip },
@@ -97,6 +104,7 @@ const lineOptions = computed(() => ({
 }))
 
 const barOptions = computed(() => ({
+  animation: reducedMotion.value === 'reduce' ? false : { duration: 180 },
   responsive: true, maintainAspectRatio: false,
   interaction: { mode: "index", intersect: false },
   plugins: { legend: { display: false }, tooltip: moneyTooltip },
@@ -108,11 +116,13 @@ const barOptions = computed(() => ({
 }))
 
 const doughnutOptions = computed(() => ({
+  animation: reducedMotion.value === 'reduce' ? false : { duration: 180 },
   responsive: true, maintainAspectRatio: false, cutout: "62%",
   plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: any) => ` ${ctx.label}: ${formatCurrencyBR(ctx.parsed)}` } } },
 }))
 
 const statusOptions = computed(() => ({
+  animation: reducedMotion.value === 'reduce' ? false : { duration: 180 },
   responsive: true, maintainAspectRatio: false, cutout: "62%",
   plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: any) => ` ${ctx.label}: ${ctx.parsed} venda(s)` } } },
 }))
@@ -219,16 +229,11 @@ const filtroLabel = computed(() => {
 })
 
 async function carregar() {
-  try {
-    loading.value = true
-    const [inicio, fim] = filtroPeriodo.value
-    painel.value = await VendaRepository.painel(inicio.toISOString(), fim.toISOString())
-  } catch (error) {
-    console.error(error)
-    toast.error("Erro ao carregar o painel de vendas")
-  } finally {
-    loading.value = false
-  }
+  const [inicio, fim] = filtroPeriodo.value
+  await run(
+    (signal) => VendaRepository.painel(inicio.toISOString(), fim.toISOString(), signal),
+    (value) => { painel.value = value },
+  )
 }
 
 function applyPreset(preset: string) {
@@ -266,7 +271,7 @@ onMounted(carregar)
 </script>
 
 <template>
-  <div class="space-y-4 pb-24 md:pb-4">
+  <div class="operations-workspace space-y-4 md:pb-4">
     <!-- Cabeçalho -->
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div>
@@ -292,18 +297,21 @@ onMounted(carregar)
         <Button variant="outline" size="sm" @click="exportarPdf">
           <Download class="h-4 w-4" /> PDF
         </Button>
-        <Button variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="carregar">
+        <Button variant="outline" size="icon" aria-label="Atualizar painel" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="carregar">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
       </div>
     </div>
 
     <!-- KPIs principais -->
-    <section v-if="loading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Skeleton v-for="i in 4" :key="i" class="h-[132px] rounded-xl" />
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="carregar" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Skeleton style="animation: none" v-for="i in 4" :key="i" class="h-[132px] rounded-xl" />
     </section>
     <section v-else class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card v-for="(kpi, i) in cards" :key="i" class="rounded-xl transition hover:shadow-md">
+      <Card v-for="(kpi, i) in cards" :key="i" class="operation-surface rounded-xl transition hover:shadow-md">
         <CardContent class="p-4">
           <div class="flex items-center justify-between">
             <div class="rounded-lg p-2" :class="corMap[kpi.cor].chip">
@@ -312,7 +320,7 @@ onMounted(carregar)
             <AjudaIndicador :titulo="kpi.titulo" :texto="kpi.ajuda" class="-my-1 -mr-2" />
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ kpi.titulo }}</p>
-          <p class="break-words text-2xl font-bold tracking-tight text-foreground">{{ kpi.valor }}</p>
+          <p class="break-words text-lg tabular-nums font-bold sm:text-2xl tracking-tight text-foreground">{{ kpi.valor }}</p>
           <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span v-if="kpi.comparar" class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
               :class="deltaInfo(kpi.delta).cls">
@@ -326,7 +334,7 @@ onMounted(carregar)
     </section>
 
     <!-- Faixa secundária -->
-    <section v-if="!loading && painel" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <section v-if="painel" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
         <div class="shrink-0 rounded-lg bg-sky-500/10 p-2 text-sky-600"><Clock3 class="h-5 w-5" aria-hidden="true" /></div>
         <div class="min-w-0 flex-1">
@@ -361,19 +369,19 @@ onMounted(carregar)
 
     <!-- Curva + pagamento -->
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div class="rounded-xl border border-border bg-card p-4 xl:col-span-2">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4 xl:col-span-2">
         <CabecalhoCartaoPainel titulo="Curva de faturamento" :icone="TrendingUp"
           texto="Soma dos valores das vendas faturadas ou finalizadas ao longo do período. Em intervalos de até 92 dias, o gráfico agrupa por dia. Acima disso, agrupa por mês." />
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else class="h-72"><LineChart :data="serieChart" :options="lineOptions" /></div>
       </div>
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Formas de pagamento" :icone="CreditCard"
           texto="Distribuição dos valores de pagamentos efetivados nas vendas do período. Quando há mais de uma forma de pagamento na venda, cada parte aparece na forma correspondente." />
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="temPagamento" class="h-56"><PieChart :data="pagamentoChart" :options="doughnutOptions" /></div>
         <div v-else class="flex h-56 items-center justify-center text-sm text-muted-foreground">Sem pagamentos no período</div>
-        <div v-if="!loading && temPagamento" class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+        <div v-if="painel && temPagamento" class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           <span v-for="(label, i) in pagamentoChart.labels" :key="label" class="flex items-center gap-1.5 text-xs">
             <i class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: PALETTE[i % PALETTE.length] }" />
             {{ label }}
@@ -384,22 +392,22 @@ onMounted(carregar)
 
     <!-- Dia da semana + hora + status -->
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Por dia da semana" :icone="CalendarRange"
           texto="Soma dos valores das vendas faturadas ou finalizadas no período, agrupadas pelo dia da semana em que a venda foi registrada." />
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else class="h-60"><BarChart :data="semanaChart" :options="barOptions" /></div>
       </div>
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Por horário" :icone="Clock3"
           texto="Soma dos valores das vendas faturadas ou finalizadas no período, agrupadas pela hora em que a venda foi registrada." />
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else class="h-60"><BarChart :data="horaChart" :options="barOptions" /></div>
       </div>
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Vendas por status" :icone="FileText"
           texto="Quantidade de vendas do período em cada status, incluindo vendas em aberto e orçamentos." />
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else-if="temStatus" class="h-44"><PieChart :data="statusChart" :options="statusOptions" /></div>
         <div v-else class="flex h-44 items-center justify-center text-sm text-muted-foreground">Sem vendas no período</div>
         <div v-if="!loading && temStatus" class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
@@ -414,10 +422,10 @@ onMounted(carregar)
     <!-- Rankings -->
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
       <!-- Top produtos -->
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Top produtos" :icone="Package"
           texto="Até oito produtos ou variantes com maior valor vendido. O total de cada item vem do valor unitário multiplicado pela quantidade nas vendas faturadas ou finalizadas." />
-        <Skeleton v-if="loading" class="h-64 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-64 w-full rounded-lg" />
         <template v-else>
           <div v-if="!painel?.topProdutos.length" class="flex h-40 items-center justify-center text-sm text-muted-foreground">Sem itens vendidos</div>
           <ul v-else class="space-y-3">
@@ -441,10 +449,10 @@ onMounted(carregar)
       </div>
 
       <!-- Top clientes -->
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Top clientes" :icone="Users"
           texto="Até seis clientes com maior valor em vendas faturadas ou finalizadas no período. As vendas sem cliente cadastrado ficam agrupadas em Sem cliente." />
-        <Skeleton v-if="loading" class="h-64 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-64 w-full rounded-lg" />
         <template v-else>
           <div v-if="!painel?.topClientes.length" class="flex h-40 items-center justify-center text-sm text-muted-foreground">Sem clientes no período</div>
           <ul v-else class="space-y-3">
@@ -464,10 +472,10 @@ onMounted(carregar)
       </div>
 
       <!-- Top vendedores -->
-      <div class="rounded-xl border border-border bg-card p-4">
+      <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Top vendedores" :icone="Tag"
           texto="Até seis vendedores com maior valor em vendas faturadas ou finalizadas no período. O ranking considera as vendas com vendedor vinculado." />
-        <Skeleton v-if="loading" class="h-64 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-64 w-full rounded-lg" />
         <template v-else>
           <div v-if="!painel?.topVendedores.length" class="flex h-40 items-center justify-center text-center text-sm text-muted-foreground">
             Nenhuma venda com vendedor vinculado
@@ -487,7 +495,10 @@ onMounted(carregar)
     </section>
 
     <!-- Modal de período personalizado -->
-    <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg" desktop-variant="sheet">
+    </template>
+    </div>
+
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Período personalizado" size="lg" desktop-variant="sheet">
       <div class="grid gap-4 p-4">
         <div class="space-y-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>
@@ -500,7 +511,7 @@ onMounted(carregar)
           <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarRange class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Intervalo de datas</label>
           <Calendarpicker class="w-full" :range="true" v-model="filtroPeriodo" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openModalFiltros = false">Cancelar</Button>
           <Button @click="aplicarCustom">
             <Filter class="h-4 w-4" /> Aplicar
@@ -510,8 +521,7 @@ onMounted(carregar)
     </ModalView>
 
     <!-- Navegação mobile -->
-    <nav v-if="uiStore.isMobile"
-      class="fixed bottom-0 left-0 w-full bg-card border-t border-border flex justify-around pt-4 h-20 shadow-lg z-20">
+    <MobileBottomBar v-if="uiStore.isMobile">
       <button type="button" @click="goTo('/vendas')"
         class="flex flex-col items-center text-gray-700 dark:text-gray-300 hover:text-primary transition">
         <Tag />
@@ -522,6 +532,6 @@ onMounted(carregar)
         <Undo2 />
         <span class="text-xs">Voltar</span>
       </button>
-    </nav>
+    </MobileBottomBar>
   </div>
 </template>

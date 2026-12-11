@@ -1,8 +1,12 @@
+import { usePreferredDark } from '@vueuse/core'
 import { colorTheme } from '@/utils/theme'
 import { computed } from 'vue'
 
-const currentColor = computed(() => (colorTheme.value === 'dark' ? '#ffffff' : '#000000'))
-const currentColorMuted = computed(() => (colorTheme.value === 'dark' ? '#525252' : '#d1d1d1'))
+const preferredDark = usePreferredDark()
+const isDark = computed(() => colorTheme.value === 'dark' || (colorTheme.value === 'auto' && preferredDark.value))
+
+const currentColor = computed(() => (isDark.value ? '#ffffff' : '#000000'))
+const currentColorMuted = computed(() => (isDark.value ? '#525252' : '#d1d1d1'))
 
 export const optionsChartBar = computed(() => ({
   responsive: true,

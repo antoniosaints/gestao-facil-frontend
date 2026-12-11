@@ -317,8 +317,8 @@ export interface AssinaturaComodatoListItem {
 }
 
 export class AssinaturaRepository {
-  static async dashboard(): Promise<AssinaturaDashboardResponse> {
-    const { data } = await http.get('/assinaturas/dashboard')
+  static async dashboard(signal?: AbortSignal): Promise<AssinaturaDashboardResponse> {
+    const { data } = await http.get('/assinaturas/dashboard', { signal })
     return data
   }
 

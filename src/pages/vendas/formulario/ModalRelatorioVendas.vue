@@ -69,7 +69,7 @@ async function exportarRelatorio() {
 
       <Calendarpicker v-model="filtroPeriodo" :range="true" :teleport="true" />
 
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" :disabled="loading" @click="openModel = false">
           Fechar
         </Button>

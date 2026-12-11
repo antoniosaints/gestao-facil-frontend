@@ -1,10 +1,10 @@
 <template>
   <ModalView v-model:open="isOpen" :title="title" :description="message" :icon="BadgeInfo" size="sm">
-    <div class="flex justify-end space-x-3 px-4">
-      <button @click="onNo" class="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800">
+    <div class="flex flex-col-reverse gap-2 px-4 sm:flex-row sm:flex-wrap sm:justify-end">
+      <button @click="onNo" class="max-w-full break-words px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800">
         {{ cancelText }}
       </button>
-      <button @click="onYes" class="px-4 py-2 rounded-lg text-white" :class="[colorMap(color)]">
+      <button @click="onYes" class="max-w-full break-words px-4 py-2 rounded-lg text-white" :class="[colorMap(color)]">
         {{ confirmText }}
       </button>
     </div>

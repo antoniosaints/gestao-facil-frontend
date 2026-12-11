@@ -2,7 +2,7 @@
     <DatePicker v-model="data" :placeholder="placeholder" :auto-position="true" :teleport-center="teleport"
         :range="range" v-bind="range ? { presetDates } : {}" @range-end="emitRangeEnd" :required="required"
         cancel-text="Cancelar" select-text="Selecionar" :format-locale="ptBR" format="dd/MM/yyyy"
-        :enable-time-picker="false" :transitions="false" :auto-apply="autoApply"
+        :enable-time-picker="false" :transitions="false" :auto-apply="autoApply" :ui="{ menu: 'form-calendar-menu' }"
         :min-date="minDate" :max-date="maxDate" :week-start="0" :month-change-on-scroll="false">
         <template v-if="range" #preset-date-range-button="{ label, value, presetDate }">
             <span role="button" :tabindex="0" @click="presetDate(value)" @keyup.enter.prevent="presetDate(value)"
@@ -90,3 +90,14 @@ watch(
     }
 );
 </script>
+
+<style>
+@media (max-width: 767px) {
+    .form-calendar-menu {
+        max-width: calc(100vw - 1rem);
+        max-height: calc(100dvh - 1rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+</style>

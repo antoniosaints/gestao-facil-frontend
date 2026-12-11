@@ -235,11 +235,11 @@ watch(() => identificacao.value.tipoEquipamento, () => {
 </script>
 
 <template>
-    <ModalView v-model:open="store.openModalChecklist" size="5xl" title="Formulario de checklist"
+    <ModalView content-class="operations-dialog" v-model:open="store.openModalChecklist" size="5xl" title="Formulario de checklist"
         description="Preencha os campos abaixo">
         <div class="px-4">
             <Tabs v-model="tab" default-value="identify">
-                <TabsList class="grid w-max grid-cols-3 rounded-lg">
+                <TabsList class="grid h-auto w-full grid-cols-1 gap-1 rounded-lg sm:w-max sm:grid-cols-3">
                     <TabsTrigger value="identify">
                         <FilePlus class="inline-flex mr-1 w-4 h-4" />
                         Identificação

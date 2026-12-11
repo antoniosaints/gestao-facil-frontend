@@ -27,8 +27,9 @@ export class OuriveRepository {
     const { data } = await http.get('/v1/ourive/acesso')
     return data.data as OuriveAccess
   }
-  static async painel(inicio?: string, fim?: string) {
+  static async painel(inicio?: string, fim?: string, signal?: AbortSignal) {
     const { data } = await http.get('/v1/ourive/painel', {
+      signal,
       params: { inicio, fim },
       timeout: 15_000,
     })

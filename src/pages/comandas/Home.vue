@@ -646,7 +646,7 @@ onMounted(loadComandas)
           </div>
         </div>
 
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" @click="store.openFormModal = false">Fechar</Button>
           <Button type="submit">Criar comanda</Button>
         </div>
@@ -863,7 +863,7 @@ onMounted(loadComandas)
           <label class="mb-1 block text-sm font-medium">Categoria</label>
           <Select2Ajax v-model="store.faturarForm.categoriaFinanceiraId" url="/lancamentos/categorias/select2" linked-kind="categoria" :allow-clear="true" placeholder="Selecione a categoria" />
         </div>
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button type="button" variant="secondary" @click="store.openFaturarModal = false">Fechar</Button>
           <Button type="submit" :disabled="!store.faturarForm.itemIds.length">Faturar selecionados</Button>
         </div>
@@ -880,7 +880,7 @@ onMounted(loadComandas)
           <label class="mb-1 block text-sm font-medium">Categoria padrao</label>
           <Select2Ajax v-model="store.configuracaoForm.categoriaFinanceiraIdPadrao" url="/lancamentos/categorias/select2" linked-kind="categoria" :allow-clear="true" placeholder="Selecione a categoria" />
         </div>
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button type="button" variant="secondary" @click="store.openConfiguracaoModal = false">Fechar</Button>
           <Button type="submit">Salvar</Button>
         </div>
@@ -893,7 +893,7 @@ onMounted(loadComandas)
           <label class="block text-sm font-medium">Observacao do cancelamento</label>
           <Input v-model="cancelObservation" placeholder="Motivo ou observacao" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="confirmStockDecision(false)">
             Nao devolver
           </Button>

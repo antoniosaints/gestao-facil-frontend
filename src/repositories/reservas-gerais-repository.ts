@@ -158,8 +158,8 @@ const publicHttp = axios.create({
 })
 
 export class ReservationsRepository {
-  static async getDashboard(startAt: string, endAt: string) {
-    const { data } = await http.get('/reservas/painel', { params: { startAt, endAt } })
+  static async getDashboard(startAt: string, endAt: string, signal?: AbortSignal) {
+    const { data } = await http.get('/reservas/painel', { signal, params: { startAt, endAt } })
     return data.data as ReservationsDashboard
   }
 

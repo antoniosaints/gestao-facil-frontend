@@ -1,9 +1,10 @@
 <template>
-    <div class="w-full">
+    <div class="w-full" :class="{ 'table-subtle': feedback === 'subtle' }">
         <!-- Busca e menu -->
         <div class="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex w-full items-center space-x-1 rounded-md border border-border bg-card pl-4 sm:max-w-96 focus-within:ring-2 focus-within:ring-ring">
-                <i class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
+                <Search v-if="feedback === 'subtle'" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <i v-else class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
                 <Input type="search" :aria-label="searchPlaceholder || 'Buscar registros'" :placeholder="searchPlaceholder || 'Buscar registros…'" :model-value="search"
                     @update:model-value="setSearch"
                     class="border-none outline-none focus-visible:ring-0 shadow-none" />
@@ -55,13 +56,23 @@
         </div>
         <slot name="toolbar" :table="table" :selected-count="table.getSelectedRowModel().rows.length" />
 
+        <div v-if="feedback === 'subtle'" class="flex min-h-7 items-center text-xs text-muted-foreground" role="status" aria-live="polite" aria-atomic="true">
+            <span v-if="refreshing" class="inline-flex items-center gap-2">
+                <RefreshCw class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+                {{ data.length ? 'Atualizando listagem…' : 'Carregando registros…' }}
+            </span>
+            <span v-else-if="!error && data.length">Listagem atualizada</span>
+        </div>
+
         <div v-if="error" class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
             <span>{{ error }}</span>
             <Button size="sm" variant="outline" @click="fetchData()">Tentar novamente</Button>
         </div>
 
         <!-- Tabela -->
-        <div class="relative rounded-lg border bg-background border-gray-300 dark:border-gray-600 overflow-x-auto">
+        <div class="table-frame relative rounded-lg border bg-background overflow-x-auto"
+            :class="feedback === 'subtle' ? 'border-border/80' : 'border-gray-300 dark:border-gray-600'"
+            :aria-busy="refreshing">
             <Table class="min-w-full">
                 <TableHeader class="bg-gray-100 dark:bg-gray-800">
                     <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
@@ -84,7 +95,14 @@
                 </TableHeader>
 
                 <TableBody>
-                    <template v-if="data.length">
+                    <template v-if="feedback === 'subtle' && loading && !data.length">
+                        <TableRow v-for="index in Math.min(pageSize, 10)" :key="`skeleton-${index}`" aria-hidden="true" class="pointer-events-none">
+                            <TableCell v-for="column in table.getVisibleLeafColumns()" :key="column.id" class="h-12 px-3">
+                                <div class="h-3 rounded bg-muted/70" :class="column.id === 'select' ? 'w-4' : 'w-3/4 min-w-10'" />
+                            </TableCell>
+                        </TableRow>
+                    </template>
+                    <template v-else-if="data.length">
                         <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
                             <TableCell class="text-nowrap px-2 py-1.5" v-for="(cell, i) in row.getVisibleCells()"
                                 :key="cell.id" :class="[
@@ -115,7 +133,7 @@
                     </TableRow>
                 </TableBody>
             </Table>
-            <div v-if="loading"
+            <div v-if="loading && feedback !== 'subtle'"
                 class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/90 backdrop-blur-[1px]"
                 role="status">
                 <img src="/images/infinite-spinner.svg" alt="" class="h-14 w-28 object-contain" />
@@ -153,10 +171,11 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Button } from '../ui/button';
 import { BadgeQuestionMark, Eye } from 'lucide-vue-next';
 import { computed, onUnmounted, watch } from 'vue';
+import { RefreshCw, Search } from 'lucide-vue-next';
 import { useRoute } from 'vue-router';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     columns: ColumnDef<any>[],
     api: string,
     filters?: Record<string, any> // 🔑 filtros externos opcionais
@@ -173,7 +192,10 @@ const props = defineProps<{
     columnLabels?: Record<string, string>
     /** Atualização silenciosa enquanto houver registros em andamento. */
     autoRefresh?: { intervalMs: number; when: (rows: any[]) => boolean }
-}>()
+    /** Skeleton inicial e atualização visível sem sobrepor os registros. */
+    feedback?: 'overlay' | 'subtle'
+    initialSearch?: string
+}>(), { feedback: 'subtle' })
 
 const route = useRoute()
 function columnLabel(column: Column<any>) {
@@ -194,9 +216,13 @@ const {
     setSearch,
     table,
     loading,
+    refreshing,
     error,
     fetchData,
-} = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey);
+} = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch);
+
+const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
+watch(refreshing, value => emit('loading-change', value), { immediate: true })
 
 // Identifica as linhas atualmente exibidas; ver o comentário no <TableHead> do cabeçalho.
 // A ordem das mesmas linhas não deve remontar o botão e perder o foco do menu.
@@ -232,3 +258,13 @@ watch(
 )
 
 </script>
+
+<style scoped>
+.table-subtle :deep(thead),
+.table-subtle :deep(thead th) { background: hsl(var(--muted) / 0.4); }
+.table-subtle :deep(tbody td:last-child) { background: hsl(var(--background)); }
+.table-subtle :deep(tbody tr:hover),
+.table-subtle :deep(tbody tr:hover td:last-child) { background: hsl(var(--accent)); }
+.table-subtle :deep(tbody tr) { border-color: hsl(var(--border) / 0.65); }
+.table-subtle :deep(tbody td) { font-variant-numeric: tabular-nums; }
+</style>

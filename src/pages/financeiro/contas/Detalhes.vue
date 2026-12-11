@@ -138,7 +138,7 @@ watch([contaId, filtrosTransferencia], carregarDetalhes, { immediate: true })
 </script>
 
 <template>
-  <div class="mx-auto min-w-0 space-y-4 pb-8">
+  <div class="operations-workspace mx-auto min-w-0 space-y-4 pb-8">
     <header class="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
       <div class="flex min-w-0 items-center gap-3">
         <div class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted"
@@ -287,7 +287,7 @@ watch([contaId, filtrosTransferencia], carregarDetalhes, { immediate: true })
           <Loader2 v-if="loading" class="size-4 animate-spin text-muted-foreground" aria-label="Atualizando resumo" />
         </div>
         <div class="min-w-0 overflow-x-auto px-4 pb-2">
-          <DataTable
+          <DataTable feedback="subtle"
             :key="conta.id"
             :state-key="chaveTabela"
             :columns="columnsMovimentacoesConta"

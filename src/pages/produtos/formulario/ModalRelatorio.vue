@@ -155,7 +155,7 @@ async function generateRelatorio() {
 </script>
 
 <template>
-  <ModalView
+  <ModalView content-class="products-dialog"
     v-model:open="store.openModalRelatorio"
     title="Central de relatórios de produtos"
     description="Escolha o tipo de relatório, o escopo do item e o período quando quiser filtrar o histórico."
@@ -277,7 +277,7 @@ async function generateRelatorio() {
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
         <Button type="button" variant="secondary" :disabled="loading" @click="store.openModalRelatorio = false">
           Fechar
         </Button>

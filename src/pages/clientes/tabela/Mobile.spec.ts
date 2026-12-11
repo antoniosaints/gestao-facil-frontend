@@ -50,6 +50,7 @@ describe('Clientes no mobile', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(http.get).toHaveBeenLastCalledWith('/clientes/mobile', {
+      signal: expect.any(AbortSignal),
       params: { search: 'Teste', limit: 10, page: 1 },
     })
     expect(wrapper.text()).toContain('Nenhum resultado para esta busca')
@@ -112,6 +113,7 @@ describe('Clientes no mobile', () => {
     )
     await next.trigger('click')
     expect(http.get).toHaveBeenLastCalledWith('/clientes/mobile', {
+      signal: expect.any(AbortSignal),
       params: { search: '', limit: 10, page: 2 },
     })
     expect(next.attributes('disabled')).toBeDefined()
@@ -125,6 +127,7 @@ describe('Clientes no mobile', () => {
     await previous.trigger('click')
     await flushPromises()
     expect(http.get).toHaveBeenLastCalledWith('/clientes/mobile', {
+      signal: expect.any(AbortSignal),
       params: { search: '', limit: 10, page: 1 },
     })
   })

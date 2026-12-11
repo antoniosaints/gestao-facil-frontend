@@ -204,7 +204,7 @@ async function exportar() {
         <Textarea id="observacao-cobranca" v-model="observacao" :maxlength="2000" placeholder="Ex.: Em caso de dúvidas, entre em contato conosco." />
       </section>
 
-      <div class="flex justify-end gap-2 pb-1">
+      <div class="flex flex-wrap justify-end gap-2 pb-1">
         <Button type="button" variant="outline" :disabled="exporting" @click="open = false">Cancelar</Button>
         <Button type="button" :disabled="exporting || !parcelaIds.length || (incluirPix && !confirmarChavePix)" @click="exportar">
           <FileDown class="h-4 w-4" />

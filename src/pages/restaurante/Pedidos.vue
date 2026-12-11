@@ -1384,7 +1384,7 @@ onBeforeUnmount(() => handleRouteModalChange(false))
           <label class="text-sm font-medium">Intervalo de datas</label>
           <Calendarpicker v-model="filtroPeriodo" class="w-full" :range="true" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openModalFiltros = false">Cancelar</Button>
           <Button @click="aplicarPeriodoPersonalizado"
             ><Filter class="mr-1.5 h-4 w-4" />Aplicar</Button
@@ -1432,7 +1432,7 @@ onBeforeUnmount(() => handleRouteModalChange(false))
           >E-mail
           <Input v-model="clienteEdicao.email" type="email" placeholder="cliente@exemplo.com" />
         </label>
-        <div class="flex justify-end gap-2 border-t pt-4">
+        <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
           <Button variant="outline" @click="openModalEditarCliente = false">Cancelar</Button>
           <Button :disabled="salvandoCliente" @click="salvarClientePedido">
             {{ salvandoCliente ? 'Salvando...' : 'Salvar cliente' }}
@@ -1473,7 +1473,7 @@ onBeforeUnmount(() => handleRouteModalChange(false))
               : 'Como este pedido não utiliza pontos KDS, o comprovante completo será enviado diretamente aos conectores selecionados.'
           }}
         </p>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openModalImpressao = false">Cancelar</Button
           ><Button :disabled="imprimindo || !estacoesSelecionadas.length" @click="imprimirPedido"
             ><Printer class="mr-2 h-4 w-4" />Imprimir selecionados</Button
@@ -1498,7 +1498,7 @@ onBeforeUnmount(() => handleRouteModalChange(false))
       <template #actions="{ pedido }">
         <div
           v-if="canOperate || (canPrint && podeImprimirPedido(pedido))"
-          class="flex justify-end gap-2 border-t pt-4"
+          class="flex flex-wrap justify-end gap-2 border-t pt-4"
         >
           <Button
             v-if="canPrint && podeImprimirPedido(pedido)"

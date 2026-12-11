@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { ref as loadingRef } from 'vue'
+const tableLoading = loadingRef(true)
+
 import { financialDateInput } from '@/utils/financialDate'
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, type ComponentPublicInstance } from 'vue'
 import Tabela from './tabela/Tabela.vue'
 import Mobile from './tabela/Mobile.vue'
 import { useUiStore } from '@/stores/ui/uiStore'
@@ -69,6 +72,8 @@ const contas = reactive<{ data: ContasFinanceiro[] }>({ data: [] })
 const categorias = reactive<{ data: CategoriaFinanceiro[] }>({ data: [] })
 const openFiltersModal = ref(false)
 const quickFiltersContainer = ref<HTMLElement | null>(null)
+const quickFiltersLabel = ref<HTMLElement | null>(null)
+const quickFiltersMenuButton = ref<ComponentPublicInstance | null>(null)
 const visibleQuickFiltersCount = ref(0)
 let quickFiltersResizeObserver: ResizeObserver | null = null
 
@@ -327,24 +332,30 @@ const hasActiveFilters = computed(
 )
 
 function recalcularFiltrosRapidosVisiveis() {
-  const larguraDisponivel = quickFiltersContainer.value?.clientWidth ?? 0
+  const container = quickFiltersContainer.value
+  if (!container) return
+  const containerStyle = getComputedStyle(container)
+  const larguraDisponivel = container.clientWidth - parseFloat(containerStyle.paddingLeft) - parseFloat(containerStyle.paddingRight)
   if (!larguraDisponivel) return
 
-  const larguraRotulo = 142
-  const larguraMaisFiltros = 126
   const espacamento = 8
+  const larguraRotulo = (quickFiltersLabel.value?.getBoundingClientRect().width ?? 110) + espacamento
+  const menuButton = quickFiltersMenuButton.value?.$el as HTMLElement | undefined
+  const larguraMaisFiltros = (menuButton?.getBoundingClientRect().width || 126) + espacamento
+  const escalaFonte = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
   let larguraUsada = larguraRotulo
   let quantidade = 0
 
   for (const [indice, quickFilter] of quickFilters.entries()) {
     const aindaTemFiltros = indice < quickFilters.length - 1
     const reservaMenu = aindaTemFiltros ? larguraMaisFiltros : 0
-    if (larguraUsada + quickFilter.larguraEstimada + reservaMenu > larguraDisponivel) break
-    larguraUsada += quickFilter.larguraEstimada + espacamento
+    const larguraFiltro = quickFilter.larguraEstimada * escalaFonte
+    if (larguraUsada + larguraFiltro + reservaMenu > larguraDisponivel) break
+    larguraUsada += larguraFiltro + espacamento
     quantidade += 1
   }
 
-  visibleQuickFiltersCount.value = Math.max(1, quantidade)
+  visibleQuickFiltersCount.value = quantidade
 }
 
 function syncLocalFiltersFromStore() {
@@ -402,6 +413,7 @@ onMounted(() => {
     if (quickFiltersContainer.value) {
       quickFiltersResizeObserver = new ResizeObserver(recalcularFiltrosRapidosVisiveis)
       quickFiltersResizeObserver.observe(quickFiltersContainer.value)
+      if (quickFiltersLabel.value) quickFiltersResizeObserver.observe(quickFiltersLabel.value)
     }
   })
 })
@@ -415,8 +427,8 @@ useSocketEvent('financeiro:updated', () => {
 </script>
 
 <template>
-  <div>
-    <div class="mb-2 flex flex-col justify-between gap-2 md:flex-row">
+  <div class="operations-workspace">
+    <div class="mb-2 flex flex-col justify-between gap-3 xl:flex-row">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
           <Wallet class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
@@ -424,7 +436,7 @@ useSocketEvent('financeiro:updated', () => {
         </h2>
         <p class="text-sm text-muted-foreground">Lançamentos financeiros do sistema</p>
       </div>
-      <div class="hidden items-center justify-between gap-2 md:flex">
+      <div class="hidden flex-wrap items-center justify-start xl:justify-end gap-2 md:flex">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline">
@@ -486,15 +498,15 @@ useSocketEvent('financeiro:updated', () => {
         >
           <BadgePlus class="inline-flex h-5 w-5" /> <span class="hidden md:inline">Despesa</span>
         </button>
-        <button class="rounded-md border border-border bg-background px-2 py-1.5 text-sm" @click="store.updateTable">
-          <RotateCw class="h-5 w-5" />
-        </button>
+        <Button variant="outline" size="icon" aria-label="Atualizar listagem" :disabled="tableLoading" @click="store.updateTable">
+          <RotateCw class="h-4 w-4" :class="{ 'motion-safe:animate-spin': tableLoading }" />
+        </Button>
       </div>
     </div>
 
     <section ref="quickFiltersContainer" class="rounded-lg border border-border bg-card px-3 py-1" aria-label="Filtros rápidos de lançamentos">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="mr-1 text-sm font-medium text-muted-foreground">Filtros rápidos:</span>
+      <div class="flex min-w-0 flex-nowrap items-center gap-2">
+        <span ref="quickFiltersLabel" class="hidden shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground min-[360px]:inline sm:text-sm">Filtros rápidos:</span>
         <Button
           v-for="quickFilter in quickFiltersVisiveis"
           :key="quickFilter.id"
@@ -507,9 +519,9 @@ useSocketEvent('financeiro:updated', () => {
           <component :is="quickFilter.icon" class="h-3.5 w-3.5" aria-hidden="true" />
           {{ quickFilter.label }}
         </Button>
-        <DropdownMenu v-if="quickFiltersNoMenu.length">
+        <DropdownMenu v-if="quickFiltersNoMenu.length || uiStore.isMobile">
           <DropdownMenuTrigger as-child>
-            <Button type="button" variant="outline" size="sm">
+            <Button ref="quickFiltersMenuButton" type="button" variant="outline" size="sm" class="shrink-0">
               Mais filtros
               <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
@@ -524,19 +536,25 @@ useSocketEvent('financeiro:updated', () => {
               <component :is="quickFilter.icon" class="mr-2 h-4 w-4" aria-hidden="true" />
               {{ quickFilter.label }}
             </DropdownMenuItem>
+            <DropdownMenuItem class="md:hidden" @click="openFiltersModal = true">
+              <Filter class="mr-2 h-4 w-4" /> Filtros avançados
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="hasActiveFilters" class="md:hidden" @click="clearAndApplyFilters">
+              <FilterX class="mr-2 h-4 w-4" /> Limpar filtros
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
     </section>
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
-      <Tabela />
+      <Tabela @loading-change="tableLoading = $event" />
     </div>
     <div v-else class="overflow-x-auto rounded-lg">
-      <Mobile />
+      <Mobile @loading-change="tableLoading = $event" />
     </div>
 
-    <ModalView v-model:open="openFiltersModal" title="Filtros avançados" description="Aplique filtros estruturados na listagem principal de lançamentos." size="lg" desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="openFiltersModal" title="Filtros avançados" description="Aplique filtros estruturados na listagem principal de lançamentos." size="lg" desktop-variant="sheet">
       <div class="grid gap-4 px-4 md:grid-cols-2">
         <div class="space-y-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Período inicial</label>
@@ -662,7 +680,7 @@ useSocketEvent('financeiro:updated', () => {
           <Select2Ajax v-model="filtros.clienteId" url="/clientes/select2" allowClear />
         </div>
 
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button variant="outline" @click="openFiltersModal = false">Cancelar</Button>
           <Button @click="applyFilters">
             <Filter class="h-4 w-4" /> Aplicar

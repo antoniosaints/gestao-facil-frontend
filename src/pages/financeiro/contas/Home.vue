@@ -94,7 +94,7 @@ onMounted(loadContas)
 </script>
 
 <template>
-  <div>
+  <div class="operations-workspace">
     <div class="mb-4 flex flex-col justify-between gap-2 md:flex-row">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -195,7 +195,7 @@ onMounted(loadContas)
       </div>
     </div>
 
-    <ModalView v-model:open="showSearchModal" title="Buscar contas" description="Encontre uma conta pelo nome ou identificador." desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar contas" description="Encontre uma conta pelo nome ou identificador." desktop-variant="sheet">
       <div class="space-y-3 px-4">
         <Input
           v-model="search"

@@ -7,5 +7,5 @@ const store = useAssinaturasPagarStore()
 </script>
 
 <template>
-  <DataTable :columns="columnsAssinaturasPagar" api="/lancamentos/assinaturas-pagar/tabela" :filters="store.filters" />
+  <DataTable feedback="subtle" :columns="columnsAssinaturasPagar" api="/lancamentos/assinaturas-pagar/tabela" :filters="store.filters" />
 </template>

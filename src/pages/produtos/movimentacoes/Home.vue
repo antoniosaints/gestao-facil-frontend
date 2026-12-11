@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../products.css'
 import { onMounted, reactive, ref } from 'vue'
 import DataTable from '@/components/tabela/DataTable.vue'
 import { columnsMovimentacoes } from './columnDef'
@@ -104,7 +105,7 @@ onMounted(carregarResumo)
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="products-workspace space-y-4">
     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -193,6 +194,6 @@ onMounted(carregarResumo)
     </Card>
 
     <!-- Tabela -->
-    <DataTable :columns="columnsMovimentacoes" :filters="filters" api="/produtos/movimentacoes" />
+    <DataTable feedback="subtle" :columns="columnsMovimentacoes" :filters="filters" api="/produtos/movimentacoes" />
   </div>
 </template>

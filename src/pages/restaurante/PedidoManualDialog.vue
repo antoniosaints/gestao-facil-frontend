@@ -956,7 +956,7 @@ watch(mesasSheetAberto, (aberto) => {
             ><Input v-model="itemObservacao" placeholder="Ex.: sem cebola" />
           </label>
         </div>
-        <div class="flex justify-end gap-2 border-t pt-4">
+        <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
           <Button variant="outline" @click="fecharConfiguracaoItem(false)">Cancelar</Button>
           <Button @click="adicionarItem"><Plus class="mr-2 h-4 w-4" />Adicionar ao pedido</Button>
         </div>

@@ -266,7 +266,7 @@ onMounted(getDataConta)
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl space-y-5 pb-24 md:pb-8">
+  <div class="mx-auto max-w-3xl space-y-5 md:pb-8">
     <!-- Cabeçalho enxuto -->
     <header class="flex items-center justify-between gap-3">
       <div>

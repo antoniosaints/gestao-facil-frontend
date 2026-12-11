@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useOperationsUi } from '@/composables/useOperationsUi'
+const operationsUiClass = useOperationsUi()
 import type { DialogContentEmits, DialogContentProps } from "reka-ui"
 import type { HTMLAttributes, StyleValue } from "vue"
 import { reactiveOmit } from "@vueuse/core"
@@ -23,14 +25,14 @@ const forwardedProps = useForwardPropsEmits(delegatedProps, emits)
 
 <template>
   <DrawerPortal>
-    <DrawerOverlay :class="props.overlayClass" :style="props.overlayStyle" />
+    <DrawerOverlay :class="[operationsUiClass, props.overlayClass]" :style="props.overlayStyle" />
     <DrawerContent
       v-bind="forwardedProps" :style="props.contentStyle" :class="cn(
-        'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background',
-        props.class,
+        'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[calc(100dvh-1rem)] flex-col overflow-y-auto overscroll-contain rounded-t-[10px] border bg-background pb-[env(safe-area-inset-bottom)]',
+        operationsUiClass, props.class,
       )"
     >
-      <DrawerHandle prevent-cycle class="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+      <DrawerHandle prevent-cycle class="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-muted" />
       <slot />
     </DrawerContent>
   </DrawerPortal>

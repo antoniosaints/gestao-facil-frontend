@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
@@ -99,8 +99,10 @@ let uiStoreMock = montarUiStore()
 vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => uiStoreMock }))
 vi.mock('vue-toastification', () => ({ useToast: () => ({ info: vi.fn(), warning: vi.fn() }) }))
 
+let Dashboard: typeof import('./Dashboard.vue')['default']
+beforeAll(async () => { setActivePinia(createPinia()); Dashboard = (await import('./Dashboard.vue')).default }, 30000)
+
 async function montarDashboard() {
-  const Dashboard = (await import('./Dashboard.vue')).default
   const wrapper = mount(Dashboard, {
     global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, Badge: true, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, ModalView: { template: '<div><slot /></div>' } } },
   })
@@ -212,5 +214,33 @@ describe('Dashboard — módulos ativos', () => {
     expect(texto).toContain('Faturamento')
     expect(texto).not.toContain('Caixas abertos')
     expect(chamadas).not.toContain('caixas.resumo')
+  })
+})
+
+describe('Continuidade da dashboard geral', () => {
+  beforeEach(() => { setActivePinia(createPinia()); uiStoreMock = montarUiStore() })
+  it('mantém os widgets montados durante uma atualização que falha', async () => {
+    const wrapper = await montarDashboard()
+    const widget = wrapper.find('.dashboard-widget').element
+    const repository = (await import('@/repositories/venda-repository')).VendaRepository
+    let fail!: (error: Error) => void
+    vi.mocked(repository.resumo).mockImplementationOnce(() => new Promise((_yes, no) => { fail = no }))
+    await wrapper.find('[aria-label="Atualizar dashboard"]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('.dashboard-widget').element).toBe(widget)
+    fail(new Error('Offline'))
+    await new Promise(r => setTimeout(r, 10))
+    expect(wrapper.find('.dashboard-widget').element).toBe(widget)
+    expect(wrapper.text()).toContain('última consulta')
+    wrapper.unmount()
+  })
+  it('apresenta erro inicial sem renderizar widgets com valores falsos', async () => {
+    const repository = (await import('@/repositories/venda-repository')).VendaRepository
+    vi.mocked(repository.resumo).mockRejectedValueOnce(new Error('Offline'))
+    const wrapper = await montarDashboard()
+    expect(wrapper.text()).toContain('Não foi possível carregar os dados')
+    expect(wrapper.find('.dashboard-widget').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Nenhum card visível')
+    wrapper.unmount()
   })
 })

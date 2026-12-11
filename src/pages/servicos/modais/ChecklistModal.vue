@@ -38,7 +38,7 @@
       </div>
 
       <!-- STEP 1 - INFORMAÇÕES -->
-      <div v-if="currentStep === 0" class="grid grid-cols-2 gap-4">
+      <div v-if="currentStep === 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <Label>Equipamento</Label>
           <Input v-model="form.equipamento" placeholder="Ex: Compressor ABC" />

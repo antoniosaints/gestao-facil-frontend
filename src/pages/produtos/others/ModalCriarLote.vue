@@ -17,7 +17,7 @@
                     </div>
                 </div>
             </div>
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="store.openModalLote = false">
                     Fechar
                 </Button>

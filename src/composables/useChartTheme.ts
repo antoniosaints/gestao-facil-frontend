@@ -1,3 +1,4 @@
+import { usePreferredDark } from '@vueuse/core'
 import { computed } from 'vue'
 import { colorTheme } from '@/utils/theme'
 import { formatCurrencyBR } from '@/utils/formatters'
@@ -23,6 +24,8 @@ export function themeColor(name: string, alpha?: number) {
 }
 
 export function useChartTheme() {
+  const preferredDark = usePreferredDark()
+  const isDark = computed(() => colorTheme.value === 'dark' || (colorTheme.value === 'auto' && preferredDark.value))
   const primary = computed(() => {
     void colorTheme.value
     return themeColor('--primary')
@@ -31,9 +34,9 @@ export function useChartTheme() {
     void colorTheme.value
     return themeColor('--primary', 0.16)
   })
-  const tickColor = computed(() => (colorTheme.value === 'dark' ? '#cbd5e1' : '#475569'))
+  const tickColor = computed(() => (isDark.value ? '#cbd5e1' : '#475569'))
   const gridColor = computed(() =>
-    colorTheme.value === 'dark' ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.22)',
+    isDark.value ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.22)',
   )
 
   const moneyTooltip = {

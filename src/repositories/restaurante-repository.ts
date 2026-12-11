@@ -872,8 +872,8 @@ export class RestauranteRepository {
     return data.data as RestaurantePedido
   }
 
-  static async painel(params: { inicio?: string; fim?: string } = {}) {
-    const { data } = await http.get('/v1/restaurante/painel', { params })
+  static async painel(params: { inicio?: string; fim?: string } = {}, signal?: AbortSignal) {
+    const { data } = await http.get('/v1/restaurante/painel', { params, signal })
     return data.data as RestaurantePainel
   }
 

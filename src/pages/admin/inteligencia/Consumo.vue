@@ -446,7 +446,7 @@ onMounted(load)
     </template>
 
     <Button
-      class="fixed bottom-5 right-5 z-40 h-12 rounded-full px-4 text-white shadow-lg shadow-primary/25"
+      class="h-12 w-full px-4 text-white sm:fixed sm:bottom-5 sm:right-5 sm:z-30 sm:w-auto sm:rounded-full sm:shadow-lg sm:shadow-primary/25"
       @click="calculadoraOpen = true"
     >
       <Calculator class="mr-2 h-4 w-4" />

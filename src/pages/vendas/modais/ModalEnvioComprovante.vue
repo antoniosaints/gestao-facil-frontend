@@ -127,7 +127,7 @@ async function enviarComprovanteViaApi() {
 </script>
 
 <template>
-  <ModalView v-model:open="open" title="Enviar comprovante"
+  <ModalView content-class="operations-dialog" v-model:open="open" title="Enviar comprovante"
     description="Escolha como deseja compartilhar o comprovante com o cliente." size="md">
     <div class="p-4 space-y-4">
       <div class="rounded-xl border border-border bg-background p-3 text-sm space-y-3">
@@ -194,7 +194,7 @@ async function enviarComprovanteViaApi() {
 
       <Separator />
 
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" @click="open = false">
           Fechar
         </Button>

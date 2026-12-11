@@ -18,7 +18,23 @@ import { POSITION, TYPE, useToast } from 'vue-toastification';
 const toast = useToast()
 const store = useReservaStore()
 const storeCliente = useClientesStore()
-const dateBase = computed(() => store.form.startAt ? new Date(store.form.startAt) : new Date())
+const dateBase = computed({
+    get: () => store.form.startAt ? new Date(store.form.startAt) : new Date(),
+    set: (value: Date | string | number | Date[] | null) => {
+        if (value == null || Array.isArray(value)) return
+        const date = new Date(value)
+        if (Number.isNaN(date.getTime())) return
+
+        const previousStart = new Date(store.form.startAt)
+        const previousEnd = new Date(store.form.endAt)
+        const duration = previousEnd.getTime() - previousStart.getTime()
+        if (!Number.isNaN(previousStart.getTime())) {
+            date.setHours(previousStart.getHours(), previousStart.getMinutes(), previousStart.getSeconds(), 0)
+        }
+        store.form.startAt = date.toISOString()
+        store.form.endAt = new Date(date.getTime() + (duration > 0 ? duration : 3600000)).toISOString()
+    },
+})
 
 const hours = computed(() => {
     if (!dateBase.value) return []
@@ -72,11 +88,11 @@ async function submit() {
     <ModalView v-model:open="store.openModal" :icon="CalendarClock" title="Reserva"
         description="Preencha os dados da reserva" size="md">
         <form @submit.prevent="submit" class="flex flex-col px-4">
-            <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-2 gap-2">
-                <div class="w-full gap-1 flex flex-col col-span-2">
-                    <Label for="nome" class="flex items-center gap-2">Cliente <span
+            <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="w-full gap-1 flex flex-col sm:col-span-2">
+                    <Label for="nome" class="flex items-center gap-2 flex-wrap">Cliente <button type="button"
                             class="text-blue-500 text-xs cursor-pointer" @click="storeCliente.openSave">+ Novo
-                            cliente</span>
+                            cliente</button>
                     </Label>
                     <Select2Ajax placeholder="Selecione o cliente" :url="'/clientes/select2'"
                         v-model:model-value="store.form.clienteId" :allowClear="true" />
@@ -124,13 +140,13 @@ async function submit() {
                         <Label for="recorrenteReserva">{{ store.form.recorrente ? 'Sim' : 'Não' }}</Label>
                     </Label>
                 </div> -->
-                <div class="w-full gap-1 flex flex-col col-span-2">
+                <div class="w-full gap-1 flex flex-col sm:col-span-2">
                     <Label for="observacaoReserva">Observação</Label>
                     <Textarea id="observacaoReserva" v-model="(store.form.observacoes as string)"
                         placeholder="Observação" />
                 </div>
             </div>
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="store.openModal = false"> Fechar </Button>
                 <Button class="text-white" type="submit"> Registrar </Button>
             </div>

@@ -176,7 +176,7 @@ async function gerar() {
         Gerando cobrança {{ progresso }} de {{ parcelas.length }}...
       </p>
 
-      <div class="mt-2 flex justify-end gap-2">
+      <div class="mt-2 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" :disabled="processando" @click="emit('update:open', false)">
           Fechar
         </Button>

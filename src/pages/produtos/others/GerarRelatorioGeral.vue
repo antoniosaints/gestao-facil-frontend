@@ -14,7 +14,7 @@
                     :teleport="true" />
             </div>
 
-            <div class="flex justify-end gap-2 mt-2">
+            <div class="flex flex-wrap justify-end gap-2 mt-2">
                 <Button type="button" variant="secondary" @click="store.openModalRelatorioGeral = false" :disabled="loading">
                     Fechar
                 </Button>

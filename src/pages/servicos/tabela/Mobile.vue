@@ -1,13 +1,11 @@
 <template>
-    <div>
-        <div class="flex flex-col gap-2 mt-2 overflow-auto max-h-[calc(100vh-13rem)] md:max-h-full">
+    <div class="operations-workspace">
+        <div class="flex flex-col gap-2 mt-2 operation-mobile md:pb-0">
             <!-- Lista de Vendas -->
-            <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-13rem)]">
-                <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-primary dark:border-primary-dark">
-                </div>
-            </div>
-            <div v-else class="flex flex-col gap-2">
-                <div v-if="dataMobile.length === 0"
+            <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="renderMobile(requestedPage)" />
+    <ListLoadingState v-if="loading && !hasLoaded" />
+            <div v-else class="flex flex-col gap-2" :aria-busy="loading">
+                <div v-if="!loadError && !loading && dataMobile.length === 0"
                     class="flex items-center rounded-md bg-card dark:bg-card-dark justify-center h-[calc(100vh-13rem)]">
                     <div class="text-center">
                         <i class="fa-solid fa-box-open text-4xl text-gray-500 dark:text-gray-300 mb-4"></i>
@@ -15,9 +13,9 @@
                     </div>
                 </div>
                 <div v-for="row in dataMobile" :key="row.id"
-                    class="rounded-2xl cursor-pointer border dark:border-border-dark bg-card dark:bg-card-dark p-4">
-                    <div class="flex justify-between">
-                        <div class="text-sm font-semibold dark:text-white">{{ row.nome }}</div>
+                    class="operation-card rounded-2xl border dark:border-border-dark bg-card dark:bg-card-dark p-4">
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                        <div class="min-w-0 truncate text-sm font-semibold dark:text-white" :title="row.nome">{{ row.nome }}</div>
                         <div
                             :class="['text-sm', row.status ? 'text-green-500 dark:text-green-400' : 'text-red-500 dark:text-red-400']">
                             {{ row.status ? 'Ativo' : 'Inativo' }}
@@ -31,12 +29,12 @@
                     <div class="mt-2 flex justify-between gap-2">
                         <div class="flex gap-2">
                             <button @click="store.openUpdate(row.id!)"
-                                class="bg-gray-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800 px-2 py-1 rounded-md text-sm">
+                                class="bg-gray-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800 px-2 py-1 rounded-md text-sm" aria-label="Editar registro">
                                 <PenLine class="w-5 h-5" />
                             </button>
                         </div>
                         <button @click="deletar(row.id!)"
-                            class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm">
+                            class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm" aria-label="Excluir registro">
                             <Trash class="w-5 h-5" />
                         </button>
                     </div>
@@ -45,43 +43,30 @@
         </div>
 
         <!-- Modal Buscar Vendas -->
-        <div v-if="showModalBuscar" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div
-                class="bg-card dark:bg-card-dark border-t border-border dark:border-border-dark p-6 rounded shadow-xl max-w-[95%] transform transition-all duration-300 scale-95 opacity-0 animate-fade-in">
-                <h2 class="text-xl font-bold mb-4">Buscar registro</h2>
-                <p class="mb-4">Digite o nome do ítem que deseja buscar.</p>
-                <input type="text" v-model="searchQuery"
-                    class="border bg-card dark:bg-card-dark border-border dark:border-border-dark rounded px-4 py-2 w-full mb-4"
-                    placeholder="Digite o nome do ítem" />
-                <div class="w-full flex justify-between items-center mb-4">
-                    <button
-                        class="bg-secondary text-sm dark:bg-secondary-dark hover:opacity-90 text-white px-3 py-1.5 rounded-md"
-                        @click="showModalBuscar = false">
-                        <i class="fa-regular fa-circle-xmark"></i> Fechar
-                    </button>
-                    <button type="button"
-                        class="bg-primary text-sm dark:bg-primary-dark hover:opacity-90 text-white px-3 py-1.5 rounded-md"
-                        @click="renderMobile(1)">
-                        <i class="fa-solid fa-magnifying-glass"></i> Buscar
-                    </button>
-                </div>
-            </div>
+        <ModalView size="sm" mobile-variant="dialog" content-class="operations-dialog" v-model:open="showModalBuscar" title="Buscar registro" description="Pesquise na listagem.">
+      <form class="space-y-4 p-4" @submit.prevent="renderMobile(1)">
+        <Input v-model="searchQuery" aria-label="Buscar registro" placeholder="Digite sua busca" />
+        <div class="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" @click="showModalBuscar = false">Fechar</Button>
+          <Button type="submit" :disabled="loading">Buscar</Button>
         </div>
+      </form>
+    </ModalView>
 
         <Drawer v-model:open="showDrawer">
-            <DrawerContent>
+            <DrawerContent class="operations-dialog operation-mobile">
                 <DrawerHeader class="text-left">
                     <DrawerTitle>Serviços</DrawerTitle>
                 </DrawerHeader>
-                <div class="grid grid-cols-3 gap-4 p-4 lg:grid-cols-4">
-                    <div @click="openSave"
-                        class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+                <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+                    <button type="button" @click="openSave"
+                        class="p-3 sm:p-4 rounded-lg cursor-pointer border border-border/80 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                         <div
                             class="flex justify-center items-center p-2 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                             <i class="fa-solid fa-circle-plus text-2xl text-gray-500 dark:text-gray-400"></i>
                         </div>
                         <div class="font-medium text-center text-gray-500 dark:text-gray-400">Cadastrar</div>
-                    </div>
+                    </button>
                     <!-- Outros itens iguais -->
                 </div>
                 <DrawerFooter class="pt-2">
@@ -95,33 +80,41 @@
         </Drawer>
 
         <!-- Navegação Mobile -->
-        <nav
-            class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20">
-            <button type="button" @click="previousPage" :disabled="currentPage <= 1"
+        <MobileBottomBar>
+            <button type="button" @click="previousPage" :disabled="loading || currentPage <= 1"
                 class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-                <i class="fa-solid fa-arrow-left text-lg"></i>
+                <ArrowLeft class="h-5 w-5" aria-hidden="true" />
                 <span class="text-xs">Anterior</span>
             </button>
             <button type="button" @click="showModalBuscar = true"
                 class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-                <i class="fa-solid fa-search text-lg"></i>
+                <Search class="h-5 w-5" aria-hidden="true" />
                 <span class="text-xs">Busca</span>
             </button>
             <button type="button" @click="showDrawer = !showDrawer"
                 class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-                <i class="fa-solid fa-bars text-lg"></i>
+                <Menu class="h-5 w-5" aria-hidden="true" />
                 <span class="text-xs">Mais</span>
             </button>
-            <button type="button" @click="nextPage" :disabled="currentPage >= totalPages"
+            <button type="button" @click="nextPage" :disabled="loading || currentPage >= totalPages"
                 class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
-                <i class="fa-solid fa-arrow-right text-lg"></i>
+                <ArrowRight class="h-5 w-5" aria-hidden="true" />
                 <span class="text-xs">Próximo</span>
             </button>
-        </nav>
+        </MobileBottomBar>
     </div>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
+import ModalView from '@/components/formulario/ModalView.vue'
+import { Input } from '@/components/ui/input'
+import { shallowRef } from 'vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
+
 import { ref, onMounted } from "vue";
 import http from "@/utils/axios";
 import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -137,33 +130,33 @@ import { ServicoRepository } from "@/repositories/servico-repository";
 
 const store = useServicoStore();
 const toast = useToast();
-const dataMobile = ref<Servicos[]>([]);
+const dataMobile = shallowRef<Servicos[]>([]);
 const currentPage = ref(1);
 const totalPages = ref(1);
-const loading = ref(false);
+const { loading, error: loadError, hasLoaded, run } = useViewRequest()
+const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
+watch(loading, (value) => emit('loading-change', value), { immediate: true })
+
+const requestedPage = ref(1)
 const searchQuery = ref("");
 const showModalBuscar = ref(false);
 const showDrawer = ref(false);
 
-function renderMobile(page: number = 1) {
-    loading.value = true;
-    http.get(`/servicos/lista/mobile`, {
-        params: {
+async function renderMobile(page = 1) {
+  requestedPage.value = page
+  const success = await run(
+    (signal) => http.get('/servicos/lista/mobile', { signal, params: {
             search: searchQuery.value,
             limit: 10,
             page
-        }
-    }).then(response => {
-        dataMobile.value = response.data.data;
-        currentPage.value = response.data.pagination.page;
-        totalPages.value = response.data.pagination.totalPages;
-        loading.value = false;
-        showModalBuscar.value = false;
-    }).catch(err => {
-        console.error("mobile_vendas:", err);
-        dataMobile.value = [];
-        loading.value = false;
-    });
+    } }),
+    (response) => {
+      dataMobile.value = response.data.data
+      currentPage.value = response.data.pagination.page
+      totalPages.value = response.data.pagination.totalPages
+    },
+  )
+  if (success) showModalBuscar.value = false
 }
 
 function previousPage() {

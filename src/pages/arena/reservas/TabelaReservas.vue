@@ -5,10 +5,9 @@
             <input type="text" v-model="searchQuery"
                 class="border bg-card dark:bg-card-dark col-span-12 md:col-span-5 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full"
                 placeholder="Digite a busca ..." @keyup.enter="renderMobile(1)" />
-            <Select2Ajax class="col-span-12 md:col-span-2" @change="renderMobile(1)" :disabled="loading"
+            <Select2Ajax class="col-span-12 md:col-span-2" :disabled="loading"
                 v-model="arenaIdFilter" url="/arenas/quadras/select2" :allow-clear="true" />
-            <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true"
-                @change="renderMobile(1)" />
+            <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true" />
             <Select v-model="statusFilter" :disabled="loading">
                 <SelectTrigger class="col-span-6 md:col-span-2">
                     <SelectValue placeholder="Selecione o status" />
@@ -40,17 +39,17 @@
         </div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
             <div v-if="reservasFiltered.length === 0"
-                class="flex items-center col-span-3 rounded-md justify-center h-[calc(100vh-17rem)]">
+                class="flex items-center col-span-full rounded-md justify-center h-[calc(100vh-17rem)]">
                 <div class="text-center">
                     <Ticket class="h-10 w-10 inline-flex text-gray-500 dark:text-gray-300" :stroke-width="2.5" />
                     <p class="text-gray-500 dark:text-gray-300">Nenhuma reserva encontrada.</p>
                 </div>
             </div>
             <div v-for="row in reservasFiltered" :key="row.id"
-                class="rounded-xl border dark:border-border-dark flex flex-col justify-between bg-card dark:bg-card-dark p-4">
+                class="operation-card rounded-xl border dark:border-border-dark flex flex-col justify-between bg-card dark:bg-card-dark p-4">
                 <div>
-                    <div class="flex justify-between">
-                        <div class="text-md font-semibold dark:text-white flex items-center gap-1">
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                        <div class="min-w-0 truncate text-md font-semibold dark:text-white flex items-center gap-1">
                             <span class="truncate">
                                 <BadgeCheck v-if="row.status === 'FINALIZADA'"
                                     class="h-5 w-5 text-primary dark:text-blue-400 inline-flex" />
@@ -65,12 +64,12 @@
                                 <EntityLink kind="cliente" :record-id="row.Cliente?.id" :label="row.Cliente?.nome || row.nomeCliente || 'SEM CLIENTE VINCULADO'" />
                             </span>
                         </div>
-                        <div class="text-sm text-green-500 dark:text-green-400">
+                        <div class="shrink-0 whitespace-nowrap text-sm text-green-500 dark:text-green-400">
                             {{ formatCurrencyBR(row.valor!) }}
                         </div>
                     </div>
-                    <div class="flex justify-between">
-                        <div class="flex justify-between gap-2">
+                    <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+                        <div class="flex min-w-0 flex-1 flex-wrap gap-x-2 gap-y-1">
                             <div class="text-xs"
                                 :class="[
                                     row.status === 'PENDENTE' ?
@@ -83,7 +82,7 @@
                                 {{ row.Quadra?.name || 'SEM QUADRA VINCULADA' }}
                             </span>
                         </div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                        <div class="ml-auto shrink-0 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
                             {{ new Date(row.startAt).toLocaleDateString('pt-BR') }}
                         </div>
                     </div>
@@ -104,7 +103,7 @@
                         {{ row.observacoes || 'Nenhuma observação.' }}
                     </div>
                 </div>
-                <div class="mt-2 flex justify-between gap-2">
+                <div class="mt-2 flex flex-wrap justify-between gap-2">
                     <button v-if="['FINALIZADA'].includes(row.status)"
                         class="bg-teal-200 text-teal-900 dark:text-teal-100 dark:bg-teal-800 px-2 py-1 rounded-md text-sm flex items-center gap-2">
                         <CalendarCheck2 class="w-4 h-4 inline-flex" />
@@ -115,7 +114,7 @@
                         <CalendarX2 class="w-4 h-4 inline-flex" />
                         Reserva cancelada
                     </button>
-                    <div v-else class="flex gap-1">
+                    <div v-else class="flex flex-wrap gap-1">
                         <button v-if="['PENDENTE'].includes(row.status)" @click="confirmarReserva(row.id!)"
                             class="bg-green-200 text-green-900 dark:text-green-100 dark:bg-green-800 px-2 py-1 rounded-md text-sm">
                             <SquareCheckBig class="w-5 h-5" />
@@ -134,7 +133,7 @@
                             <Pen class="w-5 h-5" />
                         </button>
                     </div>
-                    <div class="flex gap-1">
+                    <div class="flex flex-wrap gap-1">
                         <button @click="deleteReserva(row.id!)"
                             v-if="['PENDENTE', 'BLOQUEADA', 'CANCELADA'].includes(row.status) && uiStore.permissoes.admin && !hasCobrancaPending(row)"
                             class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm">
@@ -151,9 +150,9 @@
     </div>
 
     <ModalView v-model:open="showDrawer" title="Reservas" description="Ações das reservas">
-        <div class="grid grid-cols-3 gap-4 p-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
             <div @click="openSaveVenda"
-                class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+                class="p-3 sm:p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                 <div
                     class="flex justify-center items-center p-1 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                     <BadgePlus class="w-10 h-10 text-gray-500 dark:text-gray-400" />
@@ -169,8 +168,7 @@
     </ModalView>
 
     <!-- Navegação Mobile -->
-    <nav
-        class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20">
+    <MobileBottomBar>
         <button type="button" @click="previousPage" :disabled="currentPage <= 1"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
             <i class="fa-solid fa-arrow-left text-lg"></i>
@@ -186,10 +184,11 @@
             <i class="fa-solid fa-arrow-right text-lg"></i>
             <span class="text-xs">Próximo</span>
         </button>
-    </nav>
+    </MobileBottomBar>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { ref, onMounted, watch, computed } from "vue";
 import type { ArenaAgendamentos } from "@/types/schemas";
@@ -215,13 +214,12 @@ const currentPage = ref(1);
 const totalPages = ref(1);
 const loading = ref(false);
 const searchQuery = ref("");
-const filtroPeriodo = ref([startOfDay(new Date()), endOfDay(new Date())]);
+const filtroPeriodo = ref<Date[] | null>([startOfDay(new Date()), endOfDay(new Date())]);
 const showDrawer = ref(false);
 const statusFilter = ref('null');
 
 const reservasFiltered = computed(() => {
-    if (statusFilter.value === 'null') return reservas.value;
-    return reservas.value.filter(r => r.status === statusFilter.value);
+    return reservas.value;
 })
 
 const hasCobrancaPending = (reserva: ArenaAgendamentos) => {
@@ -380,10 +378,11 @@ async function estornarReserva(id: number) {
 
 async function renderMobile(page: number = 1) {
     try {
+        if (filtroPeriodo.value && (!filtroPeriodo.value[0] || !filtroPeriodo.value[1])) return;
         loading.value = true;
         const inicio = filtroPeriodo.value === null ? startOfYear(new Date()) : startOfDay(filtroPeriodo.value[0]);
         const fim = filtroPeriodo.value === null ? endOfYear(new Date()) : endOfDay(filtroPeriodo.value[1]);
-        const resp = await ArenaReservasRepository.getTable(searchQuery.value, page, 10, arenaIdFilter.value, inicio.toISOString(), fim.toISOString());
+        const resp = await ArenaReservasRepository.getTable(searchQuery.value, page, 10, arenaIdFilter.value, inicio.toISOString(), fim.toISOString(), statusFilter.value === 'null' ? undefined : statusFilter.value);
         reservas.value = resp.data;
         currentPage.value = resp.pagination.page;
         totalPages.value = resp.pagination.totalPages;

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+
 import { financialDateInput, financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
 import { computed, onMounted, ref } from 'vue'
 import { endOfMonth, startOfMonth, startOfDay, endOfDay, subDays, subMonths } from 'date-fns'
@@ -129,7 +133,7 @@ const uiStore = useUiStore()
 const contasFinanceirasStore = useContasFinanceirasStore()
 const lancamentosStore = useLancamentosStore()
 
-const loading = ref(true)
+const { loading, initialLoading, error: loadError, hasLoaded, run } = useViewRequest()
 const openModalFiltros = ref(false)
 const filtroPeriodo = ref<[Date, Date]>([startOfMonth(financialDateInput()), endOfMonth(financialDateInput())])
 const presetAtivo = ref<string>('month')
@@ -227,12 +231,9 @@ async function carregarFiltros() {
 }
 
 async function carregarDashboard(showFeedback = false) {
-  try {
-    loading.value = true
-    const response = (await LancamentosRepository.getDashboardVisaoGeral(
-      getRequestFilters(),
-    )) as DashboardFinanceiroResponse
-
+  const success = await run(
+    (signal) => LancamentosRepository.getDashboardVisaoGeral(getRequestFilters(), signal) as Promise<DashboardFinanceiroResponse>,
+    (response) => {
     cards.value = response.data.cards
     fluxoChart.value = {
       labels: [...(response.data.graficos.fluxo.labels || [])],
@@ -253,15 +254,9 @@ async function carregarDashboard(showFeedback = false) {
       vencidas: [],
     }
 
-    if (showFeedback) {
-      toast.info('Painel financeiro atualizado!')
-    }
-  } catch (error) {
-    console.error(error)
-    toast.error('Erro ao carregar o painel financeiro.')
-  } finally {
-    loading.value = false
-  }
+    },
+  )
+  if (success && showFeedback) toast.info('Painel financeiro atualizado!')
 }
 
 function resolvePeriodoPreset(preset: string): [Date, Date] | null {
@@ -541,7 +536,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="w-full min-w-0 space-y-4 overflow-x-hidden">
+  <div class="operations-workspace w-full min-w-0 space-y-4 overflow-x-hidden">
     <div class="min-w-0">
       <div class="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div class="min-w-0 flex-1">
@@ -571,7 +566,7 @@ onMounted(async () => {
           <Button variant="outline" @click="openModalFiltros = true">
             <Filter class="h-4 w-4" /> Filtros
           </Button>
-          <Button variant="outline" size="icon" v-tooltip="'Atualizar'" :disabled="loading"
+          <Button variant="outline" size="icon" aria-label="Atualizar painel" v-tooltip="'Atualizar'" :disabled="loading"
             @click="carregarDashboard(true)">
             <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
           </Button>
@@ -579,12 +574,15 @@ onMounted(async () => {
       </div>
     </div>
 
-    <section v-if="loading" class="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <Skeleton v-for="item in 8" :key="item" class="h-[140px] w-full rounded-2xl" />
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="carregarDashboard()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <Skeleton style="animation: none" v-for="item in 8" :key="item" class="h-[140px] w-full rounded-2xl" />
     </section>
 
     <section v-else class="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <Card v-for="item in indicadores" :key="item.titulo" class="w-full min-w-0 rounded-xl shadow transition">
+      <Card v-for="item in indicadores" :key="item.titulo" class="operation-surface w-full min-w-0 rounded-xl shadow transition">
         <CardHeader class="px-4 py-3 pb-2 sm:px-6">
           <div class="flex items-center justify-between gap-2">
             <CardTitle class="flex min-w-0 items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -606,7 +604,7 @@ onMounted(async () => {
     </section>
 
     <div class="grid w-full min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]">
-      <Card class="w-full min-w-0 overflow-hidden shadow-sm">
+      <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">
         <CardHeader class="min-w-0 max-w-full">
           <div class="flex items-start justify-between gap-2">
             <CardTitle class="flex min-w-0 items-center gap-2 text-lg">
@@ -627,7 +625,7 @@ onMounted(async () => {
         </CardContent>
       </Card>
 
-      <Card class="w-full min-w-0 overflow-hidden shadow-sm">
+      <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">
         <CardHeader class="min-w-0 max-w-full">
           <div class="flex items-start justify-between gap-2">
             <CardTitle class="flex min-w-0 items-center gap-2 text-lg">
@@ -650,7 +648,7 @@ onMounted(async () => {
     </div>
 
     <div class="grid w-full min-w-0 gap-4 xl:grid-cols-[1.1fr_0.9fr]">
-      <Card class="w-full min-w-0 overflow-hidden shadow-sm">
+      <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">
         <CardHeader class="min-w-0 max-w-full">
           <div class="flex items-start justify-between gap-2">
             <CardTitle class="flex min-w-0 items-center gap-2 text-lg">
@@ -671,7 +669,7 @@ onMounted(async () => {
         </CardContent>
       </Card>
 
-      <Card class="w-full min-w-0 overflow-hidden shadow-sm">
+      <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">
         <CardHeader class="min-w-0 max-w-full">
           <div class="flex items-start justify-between gap-2">
             <CardTitle class="flex min-w-0 items-center gap-2 text-lg">
@@ -736,7 +734,7 @@ onMounted(async () => {
       </Card>
     </div>
 
-    <Card class="w-full min-w-0 overflow-hidden shadow-sm">
+    <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">
       <CardHeader class="min-w-0 max-w-full">
         <div class="flex items-start justify-between gap-2">
           <CardTitle class="flex min-w-0 items-center gap-2 text-lg">
@@ -807,8 +805,10 @@ onMounted(async () => {
       </CardContent>
     </Card>
 
-    <nav v-if="uiStore.isMobile"
-      class="fixed bottom-0 left-0 w-full border-t bg-card/95 pt-4 shadow-lg backdrop-blur z-20 h-20">
+    </template>
+    </div>
+
+    <MobileBottomBar v-if="uiStore.isMobile">
       <div class="flex justify-around">
         <button type="button" @click="goTo('/financeiro/lancamentos')"
           class="flex flex-col items-center text-muted-foreground hover:text-primary transition">
@@ -826,9 +826,9 @@ onMounted(async () => {
           <span class="text-xs">Voltar</span>
         </button>
       </div>
-    </nav>
+    </MobileBottomBar>
 
-    <ModalView v-model:open="openModalFiltros" title="Filtros do painel financeiro" size="lg" desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do painel financeiro" size="lg" desktop-variant="sheet">
       <div class="grid gap-4 p-4 md:grid-cols-2">
         <div class="space-y-2 md:col-span-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>
@@ -908,7 +908,7 @@ onMounted(async () => {
           </Select>
         </div>
 
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button variant="outline" @click="clearFilters(false)">
             <X class="h-4 w-4" /> Limpar
           </Button>

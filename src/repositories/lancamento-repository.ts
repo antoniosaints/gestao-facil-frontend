@@ -519,8 +519,9 @@ export class LancamentosRepository {
     categoriaId?: number | null
     tipo?: 'TODOS' | 'RECEITA' | 'DESPESA'
     search?: string
-  }) {
+  }, signal?: AbortSignal) {
     const data = await http.get(`/lancamentos/dashboard/visao-geral`, {
+      signal,
       params: {
         ...(params?.inicio ? { inicio: params.inicio } : {}),
         ...(params?.fim ? { fim: params.fim } : {}),

@@ -199,6 +199,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
     expect(trigger.find('svg.lucide-arrow-up').exists()).toBe(true)
     expect(wrapper.find('th[aria-sort="ascending"]').exists()).toBe(true)
     expect(http.get).toHaveBeenLastCalledWith('/ordenacao', {
+      signal: expect.any(AbortSignal),
       params: expect.objectContaining({ sortBy: 'nome', order: 'asc' }),
     })
     await trigger.trigger('keydown', { key: 'Enter' })
@@ -215,6 +216,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
     expect(trigger.find('svg.lucide-arrow-down').exists()).toBe(true)
     expect(wrapper.find('th[aria-sort="descending"]').exists()).toBe(true)
     expect(http.get).toHaveBeenLastCalledWith('/ordenacao', {
+      signal: expect.any(AbortSignal),
       params: expect.objectContaining({ sortBy: 'nome', order: 'desc' }),
     })
     await choose(wrapper, 'Nome', 'none')
@@ -222,6 +224,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
     expect(trigger.classes()).not.toContain('text-blue-700')
     expect(wrapper.find('th[aria-sort]').exists()).toBe(false)
     expect(http.get).toHaveBeenLastCalledWith('/ordenacao', {
+      signal: expect.any(AbortSignal),
       params: expect.objectContaining({ sortBy: 'id', order: 'asc' }),
     })
   })
@@ -243,6 +246,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
       'desc',
     )
     expect(http.get).toHaveBeenLastCalledWith('/ordenacao', {
+      signal: expect.any(AbortSignal),
       params: expect.objectContaining({ sortBy: 'valor', order: 'desc' }),
     })
     expect(reopened.find('button[aria-label^="Ações:"]').exists()).toBe(false)
@@ -255,6 +259,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
       'asc',
     )
     expect(http.get).toHaveBeenLastCalledWith('/ordenacao', {
+      signal: expect.any(AbortSignal),
       params: expect.objectContaining({ sortBy: 'vencimento', order: 'asc' }),
     })
   })

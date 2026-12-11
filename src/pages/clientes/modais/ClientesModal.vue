@@ -200,7 +200,7 @@ async function submit() {
         </div>
       </div>
       </fieldset>
-      <div class="flex justify-end gap-2 mt-4">
+      <div class="flex flex-wrap justify-end gap-2 mt-4">
         <Button type="button" variant="outline" :disabled="isSubmitting || confirmingClose" @click="requestClose">Cancelar</Button>
         <Button type="submit" :disabled="isSubmitting || confirmingClose">{{ isSubmitting ? 'Salvando…' : `Salvar ${entityName}` }}</Button>
       </div>

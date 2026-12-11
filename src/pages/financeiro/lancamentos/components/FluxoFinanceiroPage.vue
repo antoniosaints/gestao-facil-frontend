@@ -706,16 +706,16 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-2 pb-8 md:pb-0">
+  <div class="financial-flow operations-workspace min-w-0 space-y-2 md:pb-0">
     <div class="rounded-lg">
       <div
         class="flex flex-col gap-4 lg:flex-row lg:items-center justify-center lg:justify-between"
       >
         <div class="space-y-1">
-          <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
+          <h2 class="flow-title flex items-center gap-2 font-bold leading-tight text-foreground md:text-2xl">
             <component
               :is="headerIcon"
-              class="h-5 w-5 lg:h-6 lg:w-6 text-primary dark:text-blue-500"
+              class="h-5 w-5 shrink-0 lg:h-6 lg:w-6 text-primary dark:text-blue-500"
             />
             {{ title }}
           </h2>
@@ -794,18 +794,18 @@ onMounted(async () => {
           />
         </div>
 
-        <div class="overflow-x-auto">
-          <TabsList class="inline-flex w-full md:w-max justify-start gap-2 rounded-md border p-1">
-            <TabsTrigger value="geral" class="px-4">
-              <span class="flex items-center gap-2"> <BarChart class="h-4 w-4" />Geral </span>
+        <div class="min-w-0">
+          <TabsList class="grid h-11 w-full grid-cols-3 gap-1 rounded-md border p-1 md:inline-flex md:h-10 md:w-max md:justify-start md:gap-2">
+            <TabsTrigger value="geral" class="flow-compact-action px-1 text-xs min-[400px]:text-sm md:px-4">
+              <span class="flex items-center gap-1 md:gap-2"> <BarChart class="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" />Geral </span>
             </TabsTrigger>
-            <TabsTrigger value="calendario" class="px-4">
-              <span class="flex items-center gap-2">
-                <CalendarDays class="h-4 w-4" />Calendário
+            <TabsTrigger value="calendario" class="flow-compact-action px-1 text-xs min-[400px]:text-sm md:px-4">
+              <span class="flex items-center gap-1 md:gap-2">
+                <CalendarDays class="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" />Calendário
               </span>
             </TabsTrigger>
-            <TabsTrigger value="resumo" class="px-4">
-              <span class="flex items-center gap-2"> <FileText class="h-4 w-4" />Resumo </span>
+            <TabsTrigger value="resumo" class="flow-compact-action px-1 text-xs min-[400px]:text-sm md:px-4">
+              <span class="flex items-center gap-1 md:gap-2"> <FileText class="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" />Resumo </span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -832,26 +832,26 @@ onMounted(async () => {
         <div v-else class="space-y-4">
           <div v-for="dia in displayedDias" :key="String(dia.dia)" class="space-y-0">
             <div
-              class="flex flex-row relative gap-2 rounded-t-md rounded-bl-md border bg-card px-3 py-1.5 shadow-sm md:flex-row md:items-center justify-between border-none"
+              class="flow-day-header relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-t-md rounded-bl-md bg-card px-3 py-1.5 shadow-sm"
             >
               <div class="absolute left-0 top-0 h-full w-1 rounded-l-md" :class="'bg-blue-500'" />
-              <div>
-                <p class="text-sm font-semibold capitalize text-foreground">
+              <div class="min-w-0">
+                <p class="truncate text-xs font-semibold capitalize text-foreground min-[400px]:text-sm">
                   {{ getDayLabel(dia.dia) }}
                 </p>
-                <p class="text-xs text-muted-foreground">
+                <p class="whitespace-nowrap text-[10px] text-muted-foreground min-[375px]:text-[11px] md:text-xs">
                   {{ format(financialDateInput(dia.dia), "dd 'de' MMMM", { locale: ptBR }) }}
                 </p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flow-day-totals flex shrink-0 flex-nowrap items-center gap-1.5">
                 <Badge
-                  class="border-0 py-2 flex gap-1 shadow-none bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 hover:bg-blue-200"
+                  class="flow-balance flex gap-1 whitespace-nowrap border-0 px-2 py-2 text-[11px] shadow-none bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 hover:bg-blue-200 min-[400px]:text-xs"
                 >
                   <span class="hidden md:inline-flex">Realizado</span>
                   {{ formatCurrencyBR(dia.saldoRealizado) }}
                 </Badge>
                 <Badge
-                  class="border-0 py-2 flex gap-1 shadow-none bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:bg-emerald-200"
+                  class="flow-balance flex gap-1 whitespace-nowrap border-0 px-2 py-2 text-[11px] shadow-none bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:bg-emerald-200 min-[400px]:text-xs"
                 >
                   <span class="hidden md:inline-flex">Previsto</span>
                   {{ formatCurrencyBR(dia.saldoPrevisto) }}
@@ -859,7 +859,8 @@ onMounted(async () => {
                 <Button
                   variant="outline"
                   size="icon"
-                  class="h-8 w-8"
+                  class="flow-compact-action h-8 w-8 shrink-0"
+                  aria-label="Adicionar lançamento neste dia"
                   v-tooltip="'Adicionar lançamento'"
                   @click="handleQuickCreate(dia.dia)"
                 >
@@ -885,25 +886,25 @@ onMounted(async () => {
                   :class="item.tipo === 'DESPESA' ? 'bg-rose-500' : 'bg-emerald-500'"
                 />
 
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center justify-between gap-2 md:gap-3">
                   <div class="min-w-0 flex-1 space-y-1.5 pl-1">
                     <div v-if="item.cobrancaLink" class="flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline" class="px-2 py-0 text-[10px]">Cobrança</Badge>
                     </div>
 
-                    <div class="flex items-center justify-between gap-3">
-                      <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2 md:gap-3">
+                      <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-semibold text-foreground">
                           {{ item.descricao }}
                         </p>
-                        <p class="truncate text-xs text-muted-foreground flex gap-1 items-center">
+                        <p class="truncate text-xs leading-tight text-muted-foreground flex gap-1 items-center">
                           {{ item.categoria }}<span v-if="item.conta"> • {{ item.conta }} </span
                           ><span v-if="item.cliente"> • {{ item.cliente }}</span>
                           <span v-if="item.ignorado || item.contaIgnoradaNosCalculos" class="gap-1 flex items-center rounded-sm border w-max border-dashed px-2 py-0 text-[10px] text-muted-foreground">
                           <EyeOff class="h-3 w-3" /> {{ item.ignorado ? 'Ignorado' : 'Conta fora dos cálculos' }}
                         </span>
                         </p>
-                        <p class="truncate text-[11px] text-muted-foreground">
+                        <p class="truncate text-[11px] leading-tight text-muted-foreground">
                           Parcela
                           {{
                             item.numero === 0
@@ -922,7 +923,7 @@ onMounted(async () => {
                         </p>
                       </div>
 
-                      <div class="flex flex-col gap-1 text-right">
+                      <div class="flex shrink-0 flex-col gap-1 whitespace-nowrap text-right">
                         <p
                           :class="[
                             item.tipo === 'DESPESA'
@@ -952,7 +953,7 @@ onMounted(async () => {
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-1" @click.stop>
+                  <div class="flow-row-actions flex items-center gap-1" @click.stop>
                     <div class="hidden items-center gap-1 lg:flex">
                       <Button
                         v-if="!item.pago"
@@ -1022,21 +1023,20 @@ onMounted(async () => {
                       >
                         <Send class="h-4 w-4" />
                       </Button>
-                      <RouterLink :to="`/financeiro/detalhes?id=${item.id}`">
                         <Button
+                          as-child
                           variant="outline"
                           size="icon"
                           class="h-8 w-8"
                           v-tooltip="'Detalhes'"
                         >
-                          <Info class="h-4 w-4" />
+                          <RouterLink :to="`/financeiro/detalhes?id=${item.id}`"><Info class="h-4 w-4" /></RouterLink>
                         </Button>
-                      </RouterLink>
                     </div>
 
                     <DropdownMenu v-if="uiStore.isMobile">
                       <DropdownMenuTrigger as-child>
-                        <Button variant="outline" size="icon" class="h-8 w-8">
+                        <Button variant="outline" size="icon" class="flow-compact-action h-8 w-8" :aria-label="`Ações de ${item.descricao}`">
                           <MoreVertical class="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -1133,19 +1133,19 @@ onMounted(async () => {
 
     <div
       v-if="uiStore.isMobile"
-      class="fixed inset-x-0 bottom-20 z-20 flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-2 text-xs dark:border-border-dark dark:bg-card-dark md:hidden"
+      class="flow-summary mobile-summary fixed inset-x-0 z-20 grid h-8 grid-cols-[auto_1fr_1fr] items-center gap-1 border-t border-border bg-card px-3 text-[10px] tabular-nums dark:border-border-dark dark:bg-card-dark min-[375px]:gap-2 min-[400px]:text-[11px] md:hidden"
     >
-      <span class="font-semibold capitalize text-foreground">
+      <span class="whitespace-nowrap font-semibold capitalize text-foreground">
         {{ format(store.currentMonth, 'MMMM yyyy', { locale: ptBR }) }}
       </span>
-      <div class="flex items-center gap-4">
-        <span class="text-muted-foreground">
+      <div class="contents">
+        <span class="whitespace-nowrap text-right text-muted-foreground">
           Inicial
           <span class="font-semibold text-foreground">{{
             formatCurrencyBR(resumo.saldoInicialPeriodo)
           }}</span>
         </span>
-        <span class="text-muted-foreground">
+        <span class="whitespace-nowrap text-right text-muted-foreground">
           Esperado
           <span class="font-semibold text-foreground">{{
             formatCurrencyBR(resumo.saldoPossivelDia)
@@ -1201,7 +1201,7 @@ onMounted(async () => {
       </button>
     </MobileBottomBar>
 
-    <ModalView v-if="!tipoTravado" v-model:open="openModalLancar" title="Novo lançamento" size="sm">
+    <ModalView content-class="operations-dialog" v-if="!tipoTravado" v-model:open="openModalLancar" title="Novo lançamento" size="sm">
       <div class="grid grid-cols-2 gap-4 p-4">
         <button
           class="rounded-2xl border bg-emerald-50 p-4 text-left transition hover:bg-emerald-100 dark:bg-emerald-950/30"
@@ -1237,7 +1237,7 @@ onMounted(async () => {
       @ignorar="atualizarIgnoradoParcelaDoAcompanhamento"
     />
 
-    <ModalView v-model:open="openModalFiltros" title="Filtros do fluxo financeiro" size="lg" desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do fluxo financeiro" size="lg" desktop-variant="sheet">
       <div class="grid gap-4 p-4 md:grid-cols-2">
         <div class="space-y-2 md:col-span-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>
@@ -1347,7 +1347,7 @@ onMounted(async () => {
           </Select>
         </div>
 
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button variant="outline" @click="clearFilters(false)">
             <X class="h-4 w-4" /> Limpar
           </Button>
@@ -1373,3 +1373,17 @@ onMounted(async () => {
     />
   </div>
 </template>
+<style scoped>
+.flow-title {
+  font-size: clamp(1rem, calc(6.9vw - 6px), 1.5rem);
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .flow-day-header { padding-right: 1rem; }
+  .flow-row-actions { padding-right: .25rem; }
+}
+@media (max-width: 359px) {
+  .flow-day-header { grid-template-columns: minmax(0, 1fr); }
+  .flow-day-totals { justify-self: end; }
+}
+</style>

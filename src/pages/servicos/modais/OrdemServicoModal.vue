@@ -291,7 +291,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <ModalView v-model:open="store.openModal"
+  <ModalView content-class="operations-dialog" v-model:open="store.openModal"
     :title="store.form.id ? 'Editar Ordem de serviço' : 'Criar Ordem de serviço'" :description="description" size="5xl">
     <form @submit.prevent="submitFormularioVenda" class="space-y-4 px-4">
       <div class="grid grid-cols-12 gap-4">
@@ -305,13 +305,13 @@ onMounted(() => {
           <p v-if="erros.clienteId" class="text-red-600 text-sm">{{ erros.clienteId }}</p>
         </div>
 
-        <div class="col-span-6 md:col-span-3">
+        <div class="col-span-12 sm:col-span-6 md:col-span-3">
           <label class="block text-sm mb-1">Data da OS <span class="text-red-500">*</span></label>
           <Calendarpicker :required="false" v-model="store.form.data" :range="false" />
           <p v-if="erros.data" class="text-red-600 text-sm">{{ erros.data }}</p>
         </div>
 
-        <div class="col-span-6 md:col-span-3">
+        <div class="col-span-12 sm:col-span-6 md:col-span-3">
           <label class="block text-sm mb-1">Status <span class="text-red-500">*</span></label>
           <Select v-model="store.form.status" default-value="ABERTA">
             <SelectTrigger class="w-full bg-card dark:bg-card-dark">
@@ -335,7 +335,7 @@ onMounted(() => {
           <p v-if="erros.status" class="text-red-600 text-sm">{{ erros.status }}</p>
         </div>
 
-        <div class="col-span-6 md:col-span-6">
+        <div class="col-span-12 sm:col-span-6 md:col-span-6">
           <label class="block text-sm mb-1">Responsável <span class="text-red-500">*</span></label>
           <Select2Ajax :disabled="(hasPermission(storeUi.usuarioLogged, 3) ? false : true) || !!store.form.id"
             v-model="store.form.vendedorId" class="w-full" url="/usuarios/select2" />
@@ -343,7 +343,7 @@ onMounted(() => {
         </div>
 
 
-        <div class="col-span-6 md:col-span-2">
+        <div class="col-span-12 sm:col-span-6 md:col-span-2">
           <label for="garantia" class="block text-sm mb-1">Garantia (dias)</label>
           <NumberField v-model="store.form.garantia" class="bg-card dark:bg-card-dark" id="garantia" :default-value="0"
             :min="0">
@@ -355,7 +355,7 @@ onMounted(() => {
           </NumberField>
         </div>
 
-        <div class="col-span-6 md:col-span-2">
+        <div class="col-span-12 sm:col-span-6 md:col-span-2">
           <label for="tipo_desconto" class="block text-sm mb-1">Tipo desconto <span
               class="text-red-500">*</span></label>
           <Select required v-model="store.tipoDesconto">
@@ -372,7 +372,7 @@ onMounted(() => {
             </SelectContent>
           </Select>
         </div>
-        <div class="col-span-6 md:col-span-2">
+        <div class="col-span-12 sm:col-span-6 md:col-span-2">
           <label for="input_desconto_venda_formulario" class="block text-sm mb-1">Valor desconto</label>
           <Input inputmode="decimal" v-model="(store.form.desconto as number)" type="text" id="input_desconto_venda_formulario"
             name="desconto" v-maska="moneyMaskOptions"
@@ -381,7 +381,7 @@ onMounted(() => {
         </div>
         <!-- Observações -->
         <div class="col-span-12 md:col-span-6">
-          <div class="mb-1 flex items-center justify-between gap-2">
+          <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
             <label for="descricao_os" class="block text-sm">Descrição</label>
             <IaTextAssistant v-model="store.form.descricao"
               contexto="Descrição/relato de uma ordem de serviço (problema e serviço executado)."
@@ -392,7 +392,7 @@ onMounted(() => {
             rows="3" placeholder="Descrição da OS..."></textarea>
         </div>
         <div class="col-span-12 md:col-span-6">
-          <div class="mb-1 flex items-center justify-between gap-2">
+          <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
             <label for="observacoes_internas_os" class="block text-sm">Observações cliente</label>
             <IaTextAssistant v-model="store.form.descricaoCliente" :modos="['gerar', 'melhorar']"
               title="Mensagem ao cliente com IA" button-label="Redigir com IA"
@@ -409,7 +409,7 @@ onMounted(() => {
 
       <!-- Adição de produtos -->
       <div class="grid grid-cols-12 gap-4 items-end">
-        <div class="col-span-4 md:col-span-2">
+        <div class="col-span-12 sm:col-span-4 md:col-span-2">
           <label class="block text-sm mb-1">Tipo item <span class="text-red-500">*</span></label>
           <Select required v-model="adicionarTipo">
             <SelectTrigger class="w-full bg-card dark:bg-card-dark">
@@ -428,23 +428,23 @@ onMounted(() => {
             </SelectContent>
           </Select>
         </div>
-        <div v-if="adicionarTipo === 'PRODUTO'" class="col-span-8 md:col-span-5">
+        <div v-if="adicionarTipo === 'PRODUTO'" class="col-span-12 sm:col-span-8 md:col-span-5">
           <label class="block text-sm mb-1">Variante <span class="text-red-500">*</span></label>
           <Select2Ajax v-model="addItemForm.id" v-model:label="labelProdutoInsert" class="w-full"
             url="/produtos/select2" :params="[{ key: 'withStock', value: true }]" :allow-clear="true" />
         </div>
-        <div v-else-if="adicionarTipo === 'SERVICO'" class="col-span-8 md:col-span-5">
+        <div v-else-if="adicionarTipo === 'SERVICO'" class="col-span-12 sm:col-span-8 md:col-span-5">
           <label class="block text-sm mb-1">Serviço <span class="text-red-500">*</span></label>
           <Select2Ajax v-model="addItemForm.id" v-model:label="labelProdutoInsert" class="w-full"
             url="/servicos/select2" :params="[{ key: 'withStock', value: true }]" :allow-clear="true" />
         </div>
-        <div v-else class="col-span-8 md:col-span-5">
+        <div v-else class="col-span-12 sm:col-span-8 md:col-span-5">
           <label class="block text-sm mb-1">Combo <span class="text-red-500">*</span></label>
           <Select2Ajax v-model="addItemForm.id" v-model:label="labelProdutoInsert" class="w-full"
             url="/combos/opcoes" :params="[{ key: 'canal', value: 'OS' }]" :allow-clear="true" />
         </div>
 
-        <div class="col-span-4 md:col-span-2">
+        <div class="col-span-12 sm:col-span-4 md:col-span-2">
           <label for="quantidade_carrinho_adicionar" class="block text-sm mb-1">Quantidade <span
               class="text-red-500">*</span></label>
           <NumberField v-model="addItemForm.quantidade" class="bg-card dark:bg-card-dark"
@@ -457,14 +457,14 @@ onMounted(() => {
           </NumberField>
         </div>
 
-        <div class="col-span-6 md:col-span-2">
+        <div class="col-span-12 sm:col-span-6 md:col-span-2">
           <label class="block text-sm mb-1">Preço <span class="text-red-500">*</span></label>
           <Input inputmode="decimal" v-model="(addItemForm.preco as number)" :disabled="!ableAdd" type="text" placeholder="R$ 0,00"
             v-maska="moneyMaskOptions" id="input_preco_venda_formulario"
             class="w-full p-2 rounded-md border bg-card dark:bg-card-dark border-border dark:border-border-dark" />
         </div>
 
-        <div class="col-span-2 md:col-span-1">
+        <div class="col-span-12 sm:col-span-2 md:col-span-1">
           <Button type="button" :disabled="!ableAdd" @click="addToCartVendas" class="text-white w-full">
             <PackagePlus class="w-8 h-8" v-if="adicionarTipo === 'PRODUTO'" />
             <FilePlus class="w-8 h-8" v-else />
@@ -474,7 +474,7 @@ onMounted(() => {
 
       <!-- Tabela de itens -->
       <div>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-lg font-medium mb-2">Produtos/Serviços</h3>
           <div class="flex gap-2">
             <!-- <button :disabled="store.carrinho.length === 0" @click="store.openModalPropor = true" type="button"
@@ -564,7 +564,7 @@ onMounted(() => {
           </div>
         </div>
       </div>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" @click="store.openModal = false">
           Fechar
         </Button>

@@ -71,7 +71,7 @@ async function submit() {
         </Select>
       </div>
 
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" @click="store.openModalCategoria = false">Fechar</Button>
         <Button class="text-white" type="submit">Salvar categoria</Button>
       </div>

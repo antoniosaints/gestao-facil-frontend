@@ -111,7 +111,7 @@ watch(
 </script>
 
 <template>
-    <ModalView v-model:open="storeCobranca.openModal" title="Gerar cobrança" size="lg"
+    <ModalView content-class="operations-dialog" v-model:open="storeCobranca.openModal" title="Gerar cobrança" size="lg"
         description="Gerar uma cobrança de pagamento">
         <div class="grid gap-4 px-4">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -228,7 +228,7 @@ watch(
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="storeCobranca.openModal = false">
                     Fechar
                 </Button>

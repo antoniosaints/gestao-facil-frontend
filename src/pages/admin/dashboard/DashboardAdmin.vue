@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import BarChart from '@/components/graficos/BarChart.vue'
 import LineChart from '@/components/graficos/LineChart.vue'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -36,7 +40,7 @@ import { useToast } from 'vue-toastification'
 const uiStore = useUiStore()
 const toast = useToast()
 
-const loading = ref(false)
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const kpis = ref<DashboardAdminKpis>({
   totalAssinantes: 0,
   faturamentoMes: 0,
@@ -57,20 +61,17 @@ const charts = ref<DashboardAdminCharts>({
 })
 
 async function loadDashboard() {
-  try {
-    loading.value = true
-    const response = await ContaRepository.getDashboardAdmin()
-    kpis.value = response.data.kpis
-    proximosVencimentos.value = response.data.proximosVencimentos || []
-    topInvestidores.value = response.data.topInvestidores || []
-    inativosMaisTempo.value = response.data.inativosMaisTempo || []
-    charts.value = response.data.charts
-  } catch (error) {
-    console.log(error)
-    toast.error('Erro ao carregar o dashboard administrativo')
-  } finally {
-    loading.value = false
-  }
+  const success = await run(
+    () => ContaRepository.getDashboardAdmin(),
+    (response) => {
+      kpis.value = response.data.kpis
+      proximosVencimentos.value = response.data.proximosVencimentos || []
+      topInvestidores.value = response.data.topInvestidores || []
+      inativosMaisTempo.value = response.data.inativosMaisTempo || []
+      charts.value = response.data.charts
+    },
+  )
+
 }
 
 onMounted(loadDashboard)
@@ -89,9 +90,13 @@ onMounted(loadDashboard)
         </p>
       </div>
 
-      <Button variant="outline" class="w-fit bg-card" @click="loadDashboard">Recarregar</Button>
+      <Button aria-label="Atualizar painel" variant="outline" class="w-fit bg-card" @click="loadDashboard">Recarregar</Button>
     </div>
 
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="loadDashboard()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <ListLoadingState v-if="initialLoading" />
+    <template v-else-if="hasLoaded">
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <RouterLink to="/admin/assinantes">
         <Card class="border-border shadow-sm transition hover:border-primary/40">
@@ -216,7 +221,7 @@ onMounted(loadDashboard)
           <RouterLink to="/admin/assinantes" class="text-sm text-primary">Ver lista</RouterLink>
         </CardHeader>
         <CardContent>
-          <BarChart v-if="!loading" class="max-h-72" :data="charts.novosAssinantes" :options="optionsChartBarDefault" />
+          <BarChart v-if="hasLoaded" class="max-h-72" :data="charts.novosAssinantes" :options="optionsChartBarDefault" />
           <Empty v-else>
             <EmptyHeader>
               <EmptyMedia variant="icon"><Loader class="h-6 w-6 animate-spin text-info" /></EmptyMedia>
@@ -236,7 +241,7 @@ onMounted(loadDashboard)
           <RouterLink to="/admin/faturas" class="text-sm text-primary">Ver faturas</RouterLink>
         </CardHeader>
         <CardContent>
-          <LineChart v-if="!loading" class="max-h-72" :data="charts.faturamentoMensal" :options="optionsChartLine" />
+          <LineChart v-if="hasLoaded" class="max-h-72" :data="charts.faturamentoMensal" :options="optionsChartLine" />
           <Empty v-else>
             <EmptyHeader>
               <EmptyMedia variant="icon"><Loader class="h-6 w-6 animate-spin text-info" /></EmptyMedia>
@@ -258,7 +263,7 @@ onMounted(loadDashboard)
           <RouterLink to="/admin/faturas" class="text-sm text-primary">Financeiro</RouterLink>
         </CardHeader>
         <CardContent class="space-y-4">
-          <BarChart v-if="!loading" class="max-h-72" :data="charts.topInvestidores" :options="optionsChartBarDefault" />
+          <BarChart v-if="hasLoaded" class="max-h-72" :data="charts.topInvestidores" :options="optionsChartBarDefault" />
           <div class="space-y-3">
             <div
               v-for="item in topInvestidores"
@@ -283,7 +288,7 @@ onMounted(loadDashboard)
           <RouterLink to="/admin/assinantes" class="text-sm text-primary">Assinantes</RouterLink>
         </CardHeader>
         <CardContent class="space-y-4">
-          <BarChart v-if="!loading" class="max-h-72" :data="charts.inativosMaisTempo" :options="optionsChartBarDefault" />
+          <BarChart v-if="hasLoaded" class="max-h-72" :data="charts.inativosMaisTempo" :options="optionsChartBarDefault" />
           <div class="space-y-3">
             <div
               v-for="item in inativosMaisTempo"
@@ -352,9 +357,8 @@ onMounted(loadDashboard)
       </CardContent>
     </Card>
 
-    <nav
+    <MobileBottomBar
       v-if="uiStore.isMobile"
-      class="fixed bottom-0 left-0 z-20 flex h-20 w-full justify-around border-t border-border bg-card pt-4 shadow-lg"
     >
       <RouterLink to="/admin/assinantes" class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300">
         <UserStar class="h-5 w-5" />
@@ -372,6 +376,9 @@ onMounted(loadDashboard)
         <Menu class="h-5 w-5" />
         <span class="text-xs">Menu</span>
       </button>
-    </nav>
+    </MobileBottomBar>
+    </template>
+    </div>
+
   </div>
 </template>

@@ -105,7 +105,7 @@ async function submit() {
 </script>
 
 <template>
-  <ModalView v-model:open="open" :title="title" :description="description" size="md">
+  <ModalView content-class="operations-dialog" v-model:open="open" :title="title" :description="description" size="md">
     <form @submit.prevent="submit">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 px-4">
         <div class="md:col-span-2">
@@ -128,7 +128,7 @@ async function submit() {
           </Select>
         </div>
 
-        <div class="md:col-span-2 flex gap-2 justify-end">
+        <div class="md:col-span-2 flex flex-wrap gap-2 justify-end">
           <Button type="button" variant="secondary" @click="open = false">Fechar</Button>
           <Button :disabled="saving" class="bg-primary text-white hover:bg-primary/90">
             {{ saving ? 'Salvando...' : 'Salvar categoria' }}

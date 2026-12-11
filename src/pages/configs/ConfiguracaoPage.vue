@@ -424,8 +424,7 @@
             </TabsContent>
         </Tabs>
 
-        <nav v-if="storeUi.isMobile"
-            class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark flex justify-around pt-4 h-20 shadow-lg z-20">
+        <MobileBottomBar v-if="storeUi.isMobile">
             <button type="button" @click="storeUi.openSidebar = true"
                 class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
                 <Menu />
@@ -436,11 +435,12 @@
                 <Undo2 />
                 <span class="text-xs">Voltar</span>
             </button>
-        </nav>
+        </MobileBottomBar>
     </div>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import ExperienceSettings from '@/modofacil/components/ExperienceSettings.vue'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import { Button } from '@/components/ui/button'

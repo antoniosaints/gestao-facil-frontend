@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
 import { endOfMonth, format, startOfMonth, subDays, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -15,10 +17,8 @@ import { NotasFiscaisRepository, type FiscalDashboard } from '@/repositories/not
 import { formatCurrencyBR } from '@/utils/formatters'
 
 const toast = useToast()
-const loading = ref(true)
-const errorMessage = ref('')
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const dashboard = ref<FiscalDashboard | null>(null)
-let currentRequest = 0
 const filterOpen = ref(false)
 const period = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
 const draftPeriod = ref<Date[] | null>(null)
@@ -74,18 +74,11 @@ const pieData = computed(() => ({ labels: statusEntries.value.map(([key]) => sta
 const pieOptions = { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } } as any
 
 async function loadDashboard() {
-  const request = ++currentRequest
-  loading.value = true
-  errorMessage.value = ''
-  try {
-    const next = await NotasFiscaisRepository.getDashboard(format(period.value[0], 'yyyy-MM-dd'), format(period.value[1], 'yyyy-MM-dd'))
-    if (request === currentRequest) dashboard.value = next
-  } catch (error: any) {
-    if (request === currentRequest) {
-      errorMessage.value = error?.response?.data?.error?.message || 'Não foi possível carregar o painel fiscal.'
-      toast.error(errorMessage.value)
-    }
-  } finally { if (request === currentRequest) loading.value = false }
+  const success = await run(
+    (signal) => NotasFiscaisRepository.getDashboard(format(period.value[0], 'yyyy-MM-dd'), format(period.value[1], 'yyyy-MM-dd'), signal),
+    (response) => { dashboard.value = response },
+  )
+
 }
 function choosePreset(key: string) {
   const now = new Date()
@@ -128,8 +121,10 @@ onMounted(() => { void loadDashboard() })
       </div>
     </header>
 
-    <p v-if="errorMessage" role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{{ errorMessage }} <Button variant="link" size="sm" @click="loadDashboard">Tentar novamente</Button></p>
-    <section v-if="loading" class="grid grid-cols-2 gap-4 lg:grid-cols-4"><Skeleton v-for="item in 4" :key="item" class="h-[132px] rounded-xl" /></section>
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="loadDashboard()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-4 lg:grid-cols-4"><Skeleton v-for="item in 4" :key="item" class="h-[132px] rounded-xl" /></section>
     <section v-else-if="dashboard" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Card v-for="card in cards" :key="card.title" class="rounded-xl transition hover:shadow-md"><CardContent class="p-4">
         <div class="flex items-center justify-between gap-1"><span class="rounded-lg p-2" :class="card.color"><component :is="card.icon" class="size-5" /></span><span v-if="delta(card.current, card.previous)" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="delta(card.current, card.previous)?.tone"><component :is="delta(card.current, card.previous)?.icon" class="size-3" />{{ delta(card.current, card.previous)?.label }}</span></div>
@@ -137,22 +132,25 @@ onMounted(() => { void loadDashboard() })
       </CardContent></Card>
     </section>
 
-    <section v-if="!loading && dashboard" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <section v-if="dashboard" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="flex items-center gap-3 rounded-xl border bg-card p-4"><span class="rounded-lg bg-sky-500/10 p-2 text-sky-600"><RefreshCw class="size-5" /></span><div><p class="text-xs text-muted-foreground">Em andamento</p><p class="text-lg font-bold">{{ runningCount }}</p><p class="text-xs text-muted-foreground">aguardando conclusão</p></div></div>
       <div class="flex items-center gap-3 rounded-xl border bg-card p-4"><span class="rounded-lg bg-amber-500/10 p-2 text-amber-600"><CircleAlert class="size-5" /></span><div><p class="text-xs text-muted-foreground">Pedem atenção</p><p class="text-lg font-bold">{{ issueCount }}</p><p class="text-xs text-muted-foreground">falhas e resultados incertos</p></div></div>
       <div class="flex items-center gap-3 rounded-xl border bg-card p-4"><span class="rounded-lg bg-cyan-500/10 p-2 text-cyan-600"><FileCheck2 class="size-5" /></span><div><p class="text-xs text-muted-foreground">Homologadas</p><p class="text-lg font-bold">{{ dashboard.byStatus.HOMOLOGADA || 0 }}</p><p class="text-xs text-muted-foreground">documentos de teste</p></div></div>
     </section>
 
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div class="rounded-xl border bg-card p-4 xl:col-span-2"><div class="mb-4 flex items-center gap-2"><TrendingUp class="size-5 text-primary" /><h2 class="font-semibold">Evolução das emissões</h2></div><Skeleton v-if="loading" class="h-72 w-full rounded-lg" /><div v-else-if="dashboard?.kpis.total" class="h-72"><LineChart :data="lineData" :options="lineOptions" /></div><div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem notas no período</div></div>
-      <div class="rounded-xl border bg-card p-4"><div class="mb-4 flex items-center gap-2"><FileBarChart2 class="size-5 text-primary" /><h2 class="font-semibold">Distribuição por status</h2></div><Skeleton v-if="loading" class="h-72 w-full rounded-lg" /><template v-else-if="statusEntries.length"><div class="h-48"><PieChart :data="pieData" :options="pieOptions" /></div><div class="mt-4 grid grid-cols-2 gap-2"><span v-for="([key, total], index) in statusEntries" :key="key" class="flex items-center gap-1.5 text-xs"><i class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: statusColors[index % statusColors.length] }" />{{ statusNames[key] || key }}: {{ total }}</span></div></template><div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem dados de status</div></div>
+      <div class="operation-surface rounded-xl border bg-card p-4 xl:col-span-2"><div class="mb-4 flex items-center gap-2"><TrendingUp class="size-5 text-primary" /><h2 class="font-semibold">Evolução das emissões</h2></div><Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" /><div v-else-if="dashboard?.kpis.total" class="h-72"><LineChart :data="lineData" :options="lineOptions" /></div><div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem notas no período</div></div>
+      <div class="operation-surface rounded-xl border bg-card p-4"><div class="mb-4 flex items-center gap-2"><FileBarChart2 class="size-5 text-primary" /><h2 class="font-semibold">Distribuição por status</h2></div><Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" /><template v-else-if="statusEntries.length"><div class="h-48"><PieChart :data="pieData" :options="pieOptions" /></div><div class="mt-4 grid grid-cols-2 gap-2"><span v-for="([key, total], index) in statusEntries" :key="key" class="flex items-center gap-1.5 text-xs"><i class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: statusColors[index % statusColors.length] }" />{{ statusNames[key] || key }}: {{ total }}</span></div></template><div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem dados de status</div></div>
     </section>
 
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div class="rounded-xl border bg-card p-4 xl:col-span-2"><div class="mb-4 flex items-center justify-between gap-2"><h2 class="flex items-center gap-2 font-semibold"><CircleAlert class="size-5 text-amber-500" />Notas que pedem atenção</h2><RouterLink to="/notas-fiscais/relatorio" class="text-xs font-medium text-primary hover:underline">Ver todas</RouterLink></div><Skeleton v-if="loading" class="h-48 w-full rounded-lg" /><div v-else-if="!dashboard?.attention.length" class="flex h-48 items-center justify-center gap-2 text-sm text-muted-foreground"><CheckCircle2 class="size-6 opacity-40" />Nenhuma pendência no período</div><div v-else class="space-y-2"><div v-for="item in dashboard.attention" :key="item.id" class="flex items-center justify-between gap-3 rounded-lg border p-3"><div class="min-w-0"><p class="font-medium">{{ item.tipo === 'NFE' ? 'NF-e' : item.tipo === 'NFCE' ? 'NFC-e' : 'NFS-e' }} #{{ item.id }} · {{ item.cliente }}</p><p class="truncate text-xs text-muted-foreground" :title="item.erroMensagem || ''">{{ statusNames[item.status] || item.status }} · {{ item.erroMensagem || new Date(item.criadoEm).toLocaleDateString('pt-BR') }}</p></div><RouterLink :to="{ path: '/notas-fiscais/relatorio', query: { nota: item.id } }" class="shrink-0 text-xs font-medium text-primary hover:underline">Ver nota</RouterLink></div></div></div>
-      <div class="rounded-xl border bg-card p-4"><div class="mb-4 flex items-center gap-2"><FileCheck2 class="size-5 text-primary" /><h2 class="font-semibold">Tipos de nota</h2></div><Skeleton v-if="loading" class="h-48 w-full rounded-lg" /><div v-else class="space-y-5 pt-2"><div v-for="item in typeEntries" :key="item.key" class="space-y-2"><div class="flex justify-between text-sm"><span>{{ item.label }}</span><strong>{{ item.total }}</strong></div><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full" :class="item.color" :style="{ width: `${dashboard?.kpis.total ? item.total / dashboard.kpis.total * 100 : 0}%` }" /></div></div></div></div>
+      <div class="operation-surface rounded-xl border bg-card p-4 xl:col-span-2"><div class="mb-4 flex items-center justify-between gap-2"><h2 class="flex items-center gap-2 font-semibold"><CircleAlert class="size-5 text-amber-500" />Notas que pedem atenção</h2><RouterLink to="/notas-fiscais/relatorio" class="text-xs font-medium text-primary hover:underline">Ver todas</RouterLink></div><Skeleton v-if="initialLoading" class="h-48 w-full rounded-lg" /><div v-else-if="!dashboard?.attention.length" class="flex h-48 items-center justify-center gap-2 text-sm text-muted-foreground"><CheckCircle2 class="size-6 opacity-40" />Nenhuma pendência no período</div><div v-else class="space-y-2"><div v-for="item in dashboard.attention" :key="item.id" class="flex items-center justify-between gap-3 rounded-lg border p-3"><div class="min-w-0"><p class="font-medium">{{ item.tipo === 'NFE' ? 'NF-e' : item.tipo === 'NFCE' ? 'NFC-e' : 'NFS-e' }} #{{ item.id }} · {{ item.cliente }}</p><p class="truncate text-xs text-muted-foreground" :title="item.erroMensagem || ''">{{ statusNames[item.status] || item.status }} · {{ item.erroMensagem || new Date(item.criadoEm).toLocaleDateString('pt-BR') }}</p></div><RouterLink :to="{ path: '/notas-fiscais/relatorio', query: { nota: item.id } }" class="shrink-0 text-xs font-medium text-primary hover:underline">Ver nota</RouterLink></div></div></div>
+      <div class="operation-surface rounded-xl border bg-card p-4"><div class="mb-4 flex items-center gap-2"><FileCheck2 class="size-5 text-primary" /><h2 class="font-semibold">Tipos de nota</h2></div><Skeleton v-if="initialLoading" class="h-48 w-full rounded-lg" /><div v-else class="space-y-5 pt-2"><div v-for="item in typeEntries" :key="item.key" class="space-y-2"><div class="flex justify-between text-sm"><span>{{ item.label }}</span><strong>{{ item.total }}</strong></div><div class="h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full" :class="item.color" :style="{ width: `${dashboard?.kpis.total ? item.total / dashboard.kpis.total * 100 : 0}%` }" /></div></div></div></div>
     </section>
 
-    <ModalView v-model:open="filterOpen" title="Período personalizado" size="lg"><div class="space-y-4 px-4"><div><label class="mb-2 block text-sm font-medium">Intervalo de datas</label><Calendarpicker v-model="draftPeriod" class="w-full" :range="true" :teleport="true" /><p class="mt-2 text-xs text-muted-foreground">Selecione até 366 dias. Todos os indicadores usam a data de criação da nota.</p></div><div class="flex justify-end gap-2"><Button variant="outline" @click="filterOpen = false">Cancelar</Button><Button :disabled="!draftPeriod || draftPeriod.length !== 2" @click="applyCustom"><Filter class="size-4" />Aplicar</Button></div></div></ModalView>
+    </template>
+    </div>
+
+    <ModalView v-model:open="filterOpen" title="Período personalizado" size="lg"><div class="space-y-4 px-4"><div><label class="mb-2 block text-sm font-medium">Intervalo de datas</label><Calendarpicker v-model="draftPeriod" class="w-full" :range="true" :teleport="true" /><p class="mt-2 text-xs text-muted-foreground">Selecione até 366 dias. Todos os indicadores usam a data de criação da nota.</p></div><div class="flex flex-wrap justify-end gap-2"><Button variant="outline" @click="filterOpen = false">Cancelar</Button><Button :disabled="!draftPeriod || draftPeriod.length !== 2" @click="applyCustom"><Filter class="size-4" />Aplicar</Button></div></div></ModalView>
   </div>
 </template>

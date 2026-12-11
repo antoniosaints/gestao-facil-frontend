@@ -17,11 +17,16 @@
       <div
         v-if="uso.limite != null"
         class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Crédito de IA restante"
+        :aria-valuenow="Math.round(pctRestante)"
+        :aria-valuemin="0"
+        :aria-valuemax="100"
       >
         <div
           class="h-full rounded-full transition-all"
           :class="corBarra"
-          :style="{ width: pctUsado + '%' }"
+          :style="{ width: pctRestante + '%' }"
         />
       </div>
     </div>

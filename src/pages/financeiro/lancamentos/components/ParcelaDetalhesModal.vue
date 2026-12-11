@@ -312,7 +312,7 @@ const referencia = computed(() =>
             </template>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div class="flex flex-1 items-center justify-end gap-2">
+        <div class="flex flex-wrap flex-1 items-center justify-end gap-2">
           <Button
             type="button"
             variant="outline"

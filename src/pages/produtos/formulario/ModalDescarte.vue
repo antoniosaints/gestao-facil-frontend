@@ -58,7 +58,7 @@ watch(
 </script>
 
 <template>
-  <ModalView
+  <ModalView content-class="products-dialog"
     v-model:open="store.openModalDescarte"
     title="Descarte de Produto"
     size="md"
@@ -88,7 +88,7 @@ watch(
         />
       </div>
 
-      <div class="mt-2 flex justify-end gap-2">
+      <div class="mt-2 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" :disabled="loading" @click="store.openModalDescarte = false">
           Fechar
         </Button>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -34,7 +36,7 @@ import { getPeriodicidadeLabel } from './shared'
 const toast = useToast()
 const uiStore = useUiStore()
 
-const loading = ref(true)
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const dashboard = ref<AssinaturaDashboardResponse['data'] | null>(null)
 
 const atalhos = [
@@ -207,20 +209,11 @@ const doughnutOptions = computed(() => ({
 }))
 
 async function loadDashboard(showFeedback = false) {
-  try {
-    loading.value = true
-    const response = await AssinaturaRepository.dashboard()
-    dashboard.value = response.data
-
-    if (showFeedback) {
-      toast.success('Painel de contratos atualizado.')
-    }
-  } catch (error) {
-    console.error(error)
-    toast.error('Erro ao carregar o painel de contratos.')
-  } finally {
-    loading.value = false
-  }
+  const success = await run(
+    (signal) => AssinaturaRepository.dashboard(signal),
+    (response) => { dashboard.value = response.data },
+  )
+  if (success && showFeedback) toast.success('Painel de contratos atualizado.')
 }
 
 onMounted(() => {
@@ -229,7 +222,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 md:pb-0">
+  <div class="space-y-4 md:pb-0">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -248,7 +241,7 @@ onMounted(() => {
             {{ atalho.titulo }}
           </Button>
         </RouterLink>
-        <Button variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading"
+        <Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading"
           @click="loadDashboard(true)">
           <RefreshCcw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
@@ -256,7 +249,10 @@ onMounted(() => {
     </div>
 
     <!-- KPIs -->
-    <section v-if="loading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="loadDashboard()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Skeleton v-for="item in 8" :key="item" class="h-[132px] rounded-xl" />
     </section>
 
@@ -280,7 +276,7 @@ onMounted(() => {
           <TrendingUp class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Receita dos últimos 6 meses</h3>
         </div>
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="temSerie" class="h-72"><LineChart :data="serieChart" :options="lineOptions" /></div>
         <div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">
           Sem ciclos gerados nos últimos meses.
@@ -292,12 +288,12 @@ onMounted(() => {
           <Sparkles class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Contratos por status</h3>
         </div>
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="temContratos" class="h-56"><PieChart :data="contratosStatusChart" :options="doughnutOptions" /></div>
         <div v-else class="flex h-56 items-center justify-center text-sm text-muted-foreground">
           Nenhum contrato cadastrado ainda.
         </div>
-        <div v-if="!loading && temContratos" class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+        <div v-if="hasLoaded && temContratos" class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           <span v-for="(label, i) in contratosStatusChart.labels" :key="label" class="flex items-center gap-1.5 text-xs">
             <i class="h-2.5 w-2.5 rounded-full" :style="{ backgroundColor: STATUS_CONTRATO_CORES[i % STATUS_CONTRATO_CORES.length] }" />
             {{ label }}: {{ dashboard?.contratosPorStatus.data[i] ?? 0 }}
@@ -312,7 +308,7 @@ onMounted(() => {
           <ReceiptText class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Cobranças por status</h3>
         </div>
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else-if="temCobrancas" class="h-60"><BarChart :data="cobrancasStatusChart" :options="cobrancasBarOptions" /></div>
         <div v-else class="flex h-60 items-center justify-center text-sm text-muted-foreground">
           Nenhuma cobrança gerada ainda.
@@ -324,7 +320,7 @@ onMounted(() => {
           <CalendarClock class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Contratos por periodicidade</h3>
         </div>
-        <Skeleton v-if="loading" class="h-60 w-full rounded-lg" />
+        <Skeleton v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else-if="temPeriodicidade" class="h-60"><BarChart :data="periodicidadeChart" :options="countBarOptions" /></div>
         <div v-else class="flex h-60 items-center justify-center text-sm text-muted-foreground">
           Nenhum contrato ativo ainda.
@@ -339,7 +335,7 @@ onMounted(() => {
           <CalendarClock class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Próximos vencimentos</h3>
         </div>
-        <template v-if="loading">
+        <template v-if="initialLoading">
           <div class="space-y-3">
             <Skeleton v-for="item in 4" :key="item" class="h-20 rounded-lg" />
           </div>
@@ -388,7 +384,7 @@ onMounted(() => {
           <Users class="h-5 w-5 text-primary" />
           <h3 class="font-semibold">Top clientes por receita</h3>
         </div>
-        <template v-if="loading">
+        <template v-if="initialLoading">
           <div class="space-y-3">
             <Skeleton v-for="item in 5" :key="item" class="h-12 rounded-lg" />
           </div>
@@ -414,6 +410,9 @@ onMounted(() => {
         </template>
       </div>
     </section>
+
+    </template>
+    </div>
 
     <MobileBottomBar v-if="uiStore.isMobile">
       <RouterLink to="/assinaturas/assinaturas" class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300">

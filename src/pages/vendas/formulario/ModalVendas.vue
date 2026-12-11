@@ -321,7 +321,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
 </script>
 
 <template>
-    <ModalView v-model:open="store.openModal" :title="store.form.id ? 'Editar Venda' : 'Criar Venda'"
+    <ModalView content-class="operations-dialog" v-model:open="store.openModal" :title="store.form.id ? 'Editar Venda' : 'Criar Venda'"
         :description="description" size="5xl">
         <form @submit.prevent="submitFormularioVenda" class="space-y-4 px-4">
             <div class="grid grid-cols-12 gap-4">
@@ -335,12 +335,12 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                     </div>
                 </div>
 
-                <div class="col-span-6 md:col-span-3">
+                <div class="col-span-12 sm:col-span-6 md:col-span-3">
                     <label class="block text-sm mb-1">Data da Venda <span class="text-red-500">*</span></label>
                     <Calendarpicker v-model="store.form.data" :range="false" />
                 </div>
 
-                <div class="col-span-6 md:col-span-3">
+                <div class="col-span-12 sm:col-span-6 md:col-span-3">
                     <label class="block text-sm mb-1">Status <span class="text-red-500">*</span></label>
                     <Select v-model="store.form.status" default-value="ORCAMENTO">
                         <SelectTrigger class="w-full bg-card dark:bg-card-dark">
@@ -366,7 +366,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                     </Select>
                 </div>
 
-                <div class="col-span-6"
+                <div class="col-span-12 sm:col-span-6"
                     :class="{ 'md:col-span-6': paymentMethod === 'CREDIARIO', 'md:col-span-3': paymentMethod !== 'CREDIARIO' }">
                     <label class="block text-sm mb-1">Vendedor <span class="text-red-500">*</span></label>
                     <Select2Ajax :disabled="(hasPermission(storeUi.usuarioLogged, 3) ? false : true)" required
@@ -374,7 +374,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                 </div>
 
 
-                <div class="col-span-6 md:col-span-2">
+                <div class="col-span-12 sm:col-span-6 md:col-span-2">
                     <label for="garantia" class="block text-sm mb-1">Garantia (dias)</label>
                     <NumberField v-model="store.form.garantia" class="bg-card dark:bg-card-dark" id="garantia"
                         :default-value="0" :min="0">
@@ -386,7 +386,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                     </NumberField>
                 </div>
 
-                <div class="col-span-6 md:col-span-2">
+                <div class="col-span-12 sm:col-span-6 md:col-span-2">
                     <label for="tipo_desconto" class="block text-sm mb-1">Tipo <span
                             class="text-red-500">*</span></label>
                     <Select required v-model="store.tipoDesconto">
@@ -403,7 +403,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                         </SelectContent>
                     </Select>
                 </div>
-                <div class="col-span-6 md:col-span-2">
+                <div class="col-span-12 sm:col-span-6 md:col-span-2">
                     <label for="input_desconto_venda_formulario" class="block text-sm mb-1">Desconto</label>
                     <Input inputmode="decimal" v-model="(store.form.desconto as string)" type="text" id="input_desconto_venda_formulario"
                         name="desconto" v-maska="moneyMaskOptions"
@@ -432,12 +432,12 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                     </div>
 
                     <template v-if="paymentMethod === 'CREDIARIO'">
-                        <div class="col-span-6 md:col-span-4">
+                        <div class="col-span-12 sm:col-span-6 md:col-span-4">
                             <label class="block text-sm mb-1">Parcelas <span class="text-red-500">*</span></label>
                             <Input placeholder="Ex.: 3" v-model.number="crediarioParcelas" type="number" min="1" max="36"
                                 class="w-full p-2 rounded-md border bg-card dark:bg-card-dark border-border dark:border-border-dark" />
                         </div>
-                        <div class="col-span-6 md:col-span-4">
+                        <div class="col-span-12 sm:col-span-6 md:col-span-4">
                             <label class="block text-sm mb-1">Data da 1ª parcela <span
                                     class="text-red-500">*</span></label>
                             <Calendarpicker v-model="crediarioPrimeiroVencimento" :range="false" />
@@ -454,7 +454,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                         </div>
                     </template>
                 </div>
-                <div v-if="!store.form.id && (fiscalTypes.nfe || fiscalTypes.nfce)" class="col-span-6 md:col-span-3">
+                <div v-if="!store.form.id && (fiscalTypes.nfe || fiscalTypes.nfce)" class="col-span-12 sm:col-span-6 md:col-span-3">
                     <label class="mb-1 block text-sm font-medium">Documento fiscal</label>
                     <Select v-model="tipoDocumentoFiscal">
                         <SelectTrigger class="w-full bg-card dark:bg-card-dark"><SelectValue /></SelectTrigger>
@@ -484,7 +484,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
 
             <!-- Adição de produtos -->
             <div class="grid grid-cols-12 gap-4 items-end">
-                <div class="col-span-4 md:col-span-2">
+                <div class="col-span-12 sm:col-span-4 md:col-span-2">
                     <label class="block text-sm mb-1">Tipo</label>
                     <select v-model="addItemForm.tipo"
                         class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
@@ -492,7 +492,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                         <option value="COMBO">Combo</option>
                     </select>
                 </div>
-                <div class="col-span-8 md:col-span-4">
+                <div class="col-span-12 sm:col-span-8 md:col-span-4">
                     <label class="block text-sm mb-1">{{ addItemForm.tipo === 'COMBO' ? 'Combo' : 'Variante' }} <span class="text-red-500">*</span></label>
                     <Select2Ajax v-model="addItemForm.id" v-model:label="labelProdutoInsert" class="w-full"
                         :url="addItemForm.tipo === 'COMBO' ? '/combos/opcoes' : '/produtos/select2'"
@@ -500,7 +500,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                         :allow-clear="true" />
                 </div>
 
-                <div class="col-span-4 md:col-span-2">
+                <div class="col-span-12 sm:col-span-4 md:col-span-2">
                     <label for="quantidade_carrinho_adicionar" class="block text-sm mb-1">Quantidade <span
                             class="text-red-500">*</span></label>
                     <NumberField v-model="addItemForm.quantidade" class="bg-card dark:bg-card-dark"
@@ -513,14 +513,14 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                     </NumberField>
                 </div>
 
-                <div class="col-span-8 md:col-span-2">
+                <div class="col-span-12 sm:col-span-8 md:col-span-2">
                     <label class="block text-sm mb-1">Preço <span class="text-red-500">*</span></label>
                     <Input inputmode="decimal" v-model="(addItemForm.preco as number)" :disabled="!ableAdd" type="text"
                         placeholder="R$ 0,00" v-maska="moneyMaskOptions" id="input_preco_venda_formulario"
                         class="w-full p-2 rounded-md border bg-card dark:bg-card-dark border-border dark:border-border-dark" />
                 </div>
 
-                <div class="col-span-4 md:col-span-2">
+                <div class="col-span-12 sm:col-span-4 md:col-span-2">
                     <Button type="button" :disabled="!ableAdd" @click="addToCartVendas" class="text-white w-full">
                         <i class="fa-solid fa-cart-plus"></i>
                         Adicionar
@@ -530,7 +530,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
 
             <!-- Tabela de itens -->
             <div>
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-lg font-medium mb-2">Itens da Venda</h3>
                     <div class="flex gap-2">
                         <button :disabled="store.carrinho.length === 0" @click="store.openModalPropor = true"
@@ -599,7 +599,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                     </div>
                 </div>
             </div>
-            <div class="flex justify-end gap-2">
+            <div class="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="secondary" @click="store.openModal = false">
                     Fechar
                 </Button>

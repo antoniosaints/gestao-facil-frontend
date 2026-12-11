@@ -835,7 +835,7 @@ async function submit() {
 
       <Separator />
 
-      <div class="flex justify-end gap-2 pb-1">
+      <div class="flex flex-wrap justify-end gap-2 pb-1">
         <Button type="button" variant="secondary" :disabled="loading" @click="open = false"
           >Fechar</Button
         >

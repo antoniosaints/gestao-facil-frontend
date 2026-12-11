@@ -406,8 +406,9 @@ export class NotasFiscaisRepository {
     return data.data as FiscalReportSummary
   }
 
-  static async getDashboard(inicio: string, fim: string) {
+  static async getDashboard(inicio: string, fim: string, signal?: AbortSignal) {
     const { data } = await http.get('/v1/notas-fiscais/documentos/painel', {
+      signal,
       params: { inicio, fim },
     })
     return data.data as FiscalDashboard

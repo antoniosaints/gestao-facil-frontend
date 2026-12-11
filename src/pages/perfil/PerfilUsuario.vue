@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { phoneMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
@@ -284,7 +285,7 @@ async function saveProfile() {
 </script>
 
 <template>
-  <div class="space-y-6 pb-24 md:pb-6">
+  <div class="space-y-6 md:pb-6">
     <div class="flex items-start justify-between flex-col md:flex-row md:items-center">
       <div>
         <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
@@ -551,8 +552,7 @@ async function saveProfile() {
       </TabsContent>
     </Tabs>
 
-    <nav v-if="storeUi.isMobile"
-      class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark flex justify-around pt-4 h-20 shadow-lg z-20">
+    <MobileBottomBar v-if="storeUi.isMobile">
       <button type="button" @click="storeUi.openSidebar = true"
         class="flex flex-col items-center text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
         <Menu />
@@ -563,6 +563,6 @@ async function saveProfile() {
         <Undo2 />
         <span class="text-xs">Voltar</span>
       </button>
-    </nav>
+    </MobileBottomBar>
   </div>
 </template>

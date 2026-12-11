@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useViewRequest } from '@/composables/useViewRequest'
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import {
@@ -44,7 +47,7 @@ function copiarLinkReserva() {
 
 type Periodo = 'hoje' | 'semana' | 'mes'
 
-const loading = ref(false)
+const { loading, initialLoading, error: refreshError, hasLoaded, run } = useViewRequest()
 const periodo = ref<Periodo>('mes')
 const reservas = ref<ArenaAgendamentos[]>([])
 const quadras = ref<ArenaQuadras[]>([])
@@ -73,21 +76,20 @@ function asArray<T>(payload: any): T[] {
 }
 
 async function carregar() {
-  try {
-    loading.value = true
-    const { inicio, fim } = intervaloAtual()
-    const [reservasResp, quadrasResp] = await Promise.all([
-      ArenaReservasRepository.get(undefined, undefined, inicio.toISOString(), fim.toISOString()),
-      ArenaQuadrasRepository.get(),
-    ])
-    reservas.value = asArray<ArenaAgendamentos>(reservasResp)
-    quadras.value = asArray<ArenaQuadras>(quadrasResp)
-  } catch (error) {
-    console.error(error)
-    toast.error('Erro ao carregar o painel de reservas.')
-  } finally {
-    loading.value = false
-  }
+  const success = await run(
+    async () => {
+      const { inicio, fim } = intervaloAtual()
+      return Promise.all([
+        ArenaReservasRepository.get(undefined, undefined, inicio.toISOString(), fim.toISOString()),
+        ArenaQuadrasRepository.get(),
+      ])
+    },
+    ([reservasResp, quadrasResp]) => {
+      reservas.value = asArray<ArenaAgendamentos>(reservasResp)
+      quadras.value = asArray<ArenaQuadras>(quadrasResp)
+    },
+  )
+
 }
 
 function selecionarPeriodo(value: Periodo) {
@@ -249,6 +251,8 @@ onMounted(carregar)
         <button
           type="button"
           class="flex items-center gap-2 rounded-lg border border-border/70 bg-card/80 px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
+          aria-label="Atualizar painel"
+          :disabled="loading"
           @click="carregar"
         >
           <RefreshCcw class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
@@ -280,7 +284,10 @@ onMounted(carregar)
     </div>
 
     <!-- KPIs -->
-    <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="refreshError" :has-data="hasLoaded" @retry="carregar()" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <div v-if="hasLoaded" class="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <div class="rounded-2xl border border-border/70 bg-card/70 p-4">
         <div class="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
           <TicketCheck class="h-4 w-4" /> Reservas
@@ -314,9 +321,7 @@ onMounted(carregar)
       </div>
     </div>
 
-    <div v-if="loading" class="flex items-center justify-center rounded-2xl border border-border/70 p-10">
-      <LoaderCircle class="h-6 w-6 animate-spin text-primary" />
-    </div>
+    <ListLoadingState v-if="initialLoading" />
 
     <div v-else class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <!-- Próximas reservas -->
@@ -408,5 +413,8 @@ onMounted(carregar)
         </section>
       </div>
     </div>
+    </template>
+    </div>
+
   </div>
 </template>

@@ -18,8 +18,9 @@ const maisVendas = ref<string | number | null>(null)
 function syncFromStore() {
   status.value = store.filters.status || null
   categoriaId.value = store.filters.categoriaId || null
-  estoqueBaixo.value = store.filters.estoqueBaixo || null
-  maisVendas.value = store.filters.maisVendas || null
+  // TODOS significa ausência de restrição; não é um ID das opções do Select2.
+  estoqueBaixo.value = store.filters.estoqueBaixo === 'TODOS' ? null : store.filters.estoqueBaixo || null
+  maisVendas.value = store.filters.maisVendas === 'TODOS' ? null : store.filters.maisVendas || null
 }
 
 watch(
@@ -52,7 +53,7 @@ function limparFiltro() {
 </script>
 
 <template>
-  <ModalView
+  <ModalView content-class="products-dialog"
     v-model:open="open"
     title="Filtrar produtos"
     size="lg"
@@ -108,7 +109,7 @@ function limparFiltro() {
           />
         </div>
 
-        <div class="md:col-span-12 flex justify-end gap-2 text-end">
+        <div class="md:col-span-12 flex flex-wrap justify-end gap-2 text-end">
           <Button variant="outline" @click="limparFiltro">
             Limpar
           </Button>

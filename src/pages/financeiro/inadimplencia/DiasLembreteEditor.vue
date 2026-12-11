@@ -56,7 +56,7 @@ function addCustomDia(sinal: -1 | 1) {
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="operations-workspace space-y-3">
     <div class="flex flex-wrap gap-2">
       <Button
         v-for="preset in PRESETS"

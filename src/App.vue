@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, provide } from 'vue'
+import { operationsUiKey } from '@/composables/useOperationsUi'
 import { useRoute } from 'vue-router'
 import Main from './layouts/Main.vue'
 import Default from './layouts/Default.vue'
@@ -28,6 +29,9 @@ const layout = computed(() => {
   return layouts[name]
 })
 
+const operationsUi = computed(() => !route.meta.isPublic && ['main', 'admin'].includes(String(route.meta.layout)))
+provide(operationsUiKey, operationsUi)
+
 const disableRouteTransition = computed(() => route.path.startsWith('/lojas/'))
 const usesAnimatedRouteLoading = computed(
   () => store.usaCarregamentoAnimado && !route.meta.isPublic && route.meta.layout !== 'admin',
@@ -35,7 +39,7 @@ const usesAnimatedRouteLoading = computed(
 </script>
 
 <template>
-  <component :is="layout">
+  <component :is="layout" :class="{ 'operations-workspace': operationsUi }">
     <AppAccessReturn />
     <RouteLoadingViewport :loading="isRouteLoading && route.meta.layout !== 'default'">
       <router-view v-slot="{ Component }">
@@ -67,8 +71,10 @@ const usesAnimatedRouteLoading = computed(
 
 .slide-enter-active,
 .slide-leave-active {
-  transition: all 0.1s ease;
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
 }
+
+.slide-leave-active { transition-duration: 100ms; }
 
 .slide-enter-from {
   opacity: 0;
@@ -78,5 +84,9 @@ const usesAnimatedRouteLoading = computed(
 .slide-leave-to {
   opacity: 0;
   transform: translateX(-20px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active, .fade-leave-active,
+  .slide-enter-active, .slide-leave-active { transition: none !important; }
 }
 </style>

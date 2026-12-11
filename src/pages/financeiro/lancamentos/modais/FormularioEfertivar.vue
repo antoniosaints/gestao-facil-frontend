@@ -182,7 +182,7 @@ function closeModal() {
             </SelectContent>
           </Select>
         </div>
-        <div class="flex gap-2 justify-end mt-4">
+        <div class="flex flex-wrap gap-2 justify-end mt-4">
           <Button type="button" @click="closeModal" variant="secondary"> Fechar </Button>
           <Button class="bg-blue-500 dark:bg-blue-900 hover:bg-blue-700 dark:text-white">
             Registrar

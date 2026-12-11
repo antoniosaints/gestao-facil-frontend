@@ -144,7 +144,7 @@ watch(refreshKey, refreshAll)
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 md:pb-0">
+  <div class="space-y-4 md:pb-0">
     <header class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <h1 class="flex items-center gap-2 text-2xl font-bold text-foreground">

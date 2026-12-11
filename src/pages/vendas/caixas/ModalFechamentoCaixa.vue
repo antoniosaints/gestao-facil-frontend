@@ -101,7 +101,7 @@ function submit() {
 </script>
 
 <template>
-  <ModalView v-model:open="open" title="Fechar caixa"
+  <ModalView content-class="operations-dialog" v-model:open="open" title="Fechar caixa"
     description="Informe os valores contados para concluir o caixa." size="sm">
     <form class="grid gap-3 px-4" @submit.prevent="submit">
       <div v-if="caixa" class="rounded-md border bg-muted/30 p-3 text-sm">
@@ -172,7 +172,7 @@ function submit() {
         <Input id="fechamento-observacao" v-model="descricao" :placeholder="observacaoPlaceholder" />
       </div>
 
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" :disabled="loading" @click="open = false">Cancelar</Button>
         <Button type="submit" :disabled="loading">
           <Lock class="h-4 w-4" />

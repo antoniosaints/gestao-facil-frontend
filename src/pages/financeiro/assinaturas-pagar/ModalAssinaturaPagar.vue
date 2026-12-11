@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ModalView v-model:open="store.openModal" :title="modalTitle" :description="modalDescription" size="4xl">
+  <ModalView content-class="operations-dialog" v-model:open="store.openModal" :title="modalTitle" :description="modalDescription" size="4xl">
     <div v-if="loading" class="flex items-center justify-center px-6 py-16 text-muted-foreground">
       <LoaderCircle class="mr-2 h-5 w-5 animate-spin" />
       Preparando assinatura...

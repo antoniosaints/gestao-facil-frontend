@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
+import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useElementBounding, useSessionStorage } from '@vueuse/core'
 import http from '@/utils/axios'
 import { Button } from '@/components/ui/button'
@@ -35,7 +36,7 @@ const { top: barTop } = useElementBounding(bottomBar)
 const listMaxHeight = computed(() => `${Math.max(0, barTop.value - listTop.value - 8)}px`)
 const store = useClientesStore()
 const toast = useToast()
-const mobileData = ref<ClientesFornecedores[]>([])
+const mobileData = shallowRef<ClientesFornecedores[]>([])
 const savedState = useSessionStorage('gestaofacil:clientes:mobile', { search: '', page: 1 })
 const searchQuery = ref(savedState.value.search)
 const appliedSearch = ref(savedState.value.search)
@@ -46,14 +47,19 @@ const loading = ref(false)
 const error = ref('')
 const deleting = ref<number | null>(null)
 let requestId = 0
+let controller: AbortController | undefined
 
 async function renderMobile(page = currentPage.value) {
   requestedPage.value = page
   const id = ++requestId
+  controller?.abort()
+  const activeController = new AbortController()
+  controller = activeController
   loading.value = true
   error.value = ''
   try {
     const response = await http.get('/clientes/mobile', {
+      signal: activeController.signal,
       params: { search: appliedSearch.value, limit: 10, page },
     })
     if (id !== requestId) return
@@ -132,6 +138,7 @@ watch(
 onMounted(() => void renderMobile())
 onUnmounted(() => {
   requestId++
+  controller?.abort()
 })
 </script>
 
@@ -160,7 +167,8 @@ onUnmounted(() => {
           >Tentar novamente</Button
         >
       </div>
-      <p v-if="loading" role="status" class="py-8 text-center text-muted-foreground">
+      <ListLoadingState v-if="loading && !mobileData.length" />
+      <p v-else-if="loading" role="status" class="py-8 text-center text-muted-foreground">
         Carregando cadastros…
       </p>
       <div
@@ -181,11 +189,11 @@ onUnmounted(() => {
           appliedSearch ? 'Limpar busca' : 'Novo cliente'
         }}</Button>
       </div>
-      <div v-if="!loading && !error" class="flex flex-col gap-2 pb-2">
+      <div v-if="mobileData.length" class="flex flex-col gap-2 pb-2">
         <article
           v-for="row in mobileData"
           :key="row.id"
-          class="rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
+          class="operation-card rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
         >
           <div class="flex items-start justify-between gap-3">
             <h3 class="min-w-0 break-words text-sm font-semibold"><EntityLink kind="cliente" :record-id="row.id" :label="row.nome" /></h3>

@@ -9,14 +9,14 @@
       aria-label="Abrir menu de navegação"
       :aria-expanded="store.openSidebar"
       @click="store.toggleSidebar"
-      class="md:hidden fixed flex items-center right-0 w-10 h-14 pl-3 pr-0 bottom-16 transform -translate-y-1/2 z-30 bg-primary/70 text-gray-200 dark:text-gray-300 px-2 py-3 rounded-l-full shadow-lg"
+      class="mobile-navigation-launcher md:hidden fixed flex items-center right-0 w-10 h-14 pl-3 pr-0 z-30 bg-primary/70 text-gray-200 dark:text-gray-300 px-2 py-3 rounded-l-full shadow-lg"
     >
       <PanelRightClose />
     </button>
     <RouterLink
       v-else-if="!store.kdsImersivo && store.usaNavegacaoPorCards"
       to="/"
-      class="md:hidden fixed right-4 bottom-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg"
+      class="mobile-navigation-launcher md:hidden fixed right-0 z-30 flex h-14 w-10 items-center rounded-l-full bg-primary/70 pl-3 text-primary-foreground shadow-lg"
     >
       <LayoutGrid class="h-5 w-5" />
       <span class="sr-only">Abrir módulos</span>
@@ -60,11 +60,11 @@
           !store.usaNavegacaoSideV2,
         'md:ml-72': !store.kdsImersivo && store.openSidebar && store.usaNavegacaoSideV2,
         'p-0': isFullscreenContent,
-        'p-6': !isFullscreenContent,
+        'p-6 mobile-page-content': !isFullscreenContent,
       }"
     >
       <div
-        :class="isFullscreenContent ? 'h-full max-w-none' : 'mx-auto max-w-8xl pb-16 md:pb-0'"
+        :class="isFullscreenContent ? 'h-full max-w-none' : 'mx-auto max-w-8xl'"
         id="content"
       >
         <!-- O header é hidden md:flex, então no mobile o badge de suporte

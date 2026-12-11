@@ -159,7 +159,7 @@ function insertVariable(token: string) {
         </p>
       </div>
 
-      <div class="flex justify-end gap-2 border-t pt-4">
+      <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button type="button" variant="outline" @click="emit('update:open', false)">Cancelar</Button>
         <Button type="button" :disabled="saving || loading" @click="salvar">Salvar</Button>
       </div>

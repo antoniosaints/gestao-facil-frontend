@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { useViewRequest } from '@/composables/useViewRequest'
+import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
+const reducedMotion = usePreferredReducedMotion()
+
+import { computed, onMounted, shallowRef, ref, watch } from 'vue'
 import {
   endOfDay,
   endOfMonth,
@@ -61,10 +67,10 @@ import GerarCobranca from '@/pages/financeiro/lancamentos/modais/GerarCobranca.v
 const toast = useToast()
 const osStore = useOrdemServicoStore()
 const uiStore = useUiStore()
-const loading = ref(true)
-const loadingCalendar = ref(true)
+const { loading, initialLoading, error: loadError, hasLoaded, run } = useViewRequest()
+const { loading: loadingCalendar, error: calendarError, hasLoaded: calendarLoaded, run: runCalendar } = useViewRequest()
 const openModalFiltros = ref(false)
-const painel = ref<PainelOrdensServico | null>(null)
+const painel = shallowRef<PainelOrdensServico | null>(null)
 const eventos = ref<OrdensServico[]>([])
 const dataSelecionada = ref(new Date())
 const filtroPeriodo = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
@@ -180,7 +186,8 @@ const lineData = computed(() => ({
   ],
 }))
 
-const lineOptions = {
+const lineOptions = computed(() => ({
+  animation: reducedMotion.value === 'reduce' ? false : { duration: 180 },
   responsive: true,
   maintainAspectRatio: false,
   interaction: { mode: 'index', intersect: false },
@@ -195,7 +202,7 @@ const lineOptions = {
     },
     x: { grid: { display: false } },
   },
-} as any
+} as any))
 
 const statusData = computed(() => ({
   labels: painel.value?.distribuicaoStatus.map((item) => statusLabel[item.status]) || [],
@@ -206,12 +213,13 @@ const statusData = computed(() => ({
   }],
 }))
 
-const pieOptions = {
+const pieOptions = computed(() => ({
+  animation: reducedMotion.value === 'reduce' ? false : { duration: 180 },
   responsive: true,
   maintainAspectRatio: false,
   cutout: '62%',
   plugins: { legend: { display: false } },
-} as any
+} as any))
 
 const hasStatus = computed(() =>
   (painel.value?.distribuicaoStatus || []).some((item) => item.total > 0),
@@ -222,30 +230,22 @@ function maxValue(items: Array<{ valor: number }>) {
 }
 
 async function carregarPainel() {
-  loading.value = true
-  try {
-    const [inicio, fim] = filtroPeriodo.value
-    painel.value = await OrdensServicoRepository.getPainel(inicio.toISOString(), fim.toISOString())
-  } catch (error: any) {
-    toast.error(error?.response?.data?.message || 'Não foi possível carregar o painel de serviços.')
-  } finally {
-    loading.value = false
-  }
+  const [inicio, fim] = filtroPeriodo.value
+  await run(
+    (signal) => OrdensServicoRepository.getPainel(inicio.toISOString(), fim.toISOString(), signal),
+    (value) => { painel.value = value },
+  )
 }
 
 async function carregarEventos() {
-  loadingCalendar.value = true
-  try {
-    const response = await OrdensServicoRepository.getEventos(
+  await runCalendar(
+    (signal) => OrdensServicoRepository.getEventos(
       startOfMonth(dataSelecionada.value).toISOString(),
       endOfMonth(dataSelecionada.value).toISOString(),
-    )
-    eventos.value = response.data
-  } catch (error: any) {
-    toast.error(error?.response?.data?.message || 'Não foi possível carregar o calendário de serviços.')
-  } finally {
-    loadingCalendar.value = false
-  }
+      signal,
+    ),
+    (response) => { eventos.value = response.data },
+  )
 }
 
 function applyPreset(preset: string) {
@@ -288,7 +288,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-24 md:pb-4">
+  <div class="operations-workspace space-y-4 md:pb-4">
     <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -318,7 +318,7 @@ onMounted(() => {
         <Button variant="outline" size="sm" @click="openModalFiltros = true">
           <Filter class="h-4 w-4" /> Período
         </Button>
-        <Button variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="carregarPainel">
+        <Button variant="outline" size="icon" aria-label="Atualizar painel" class="h-9 w-9" :disabled="loading" @click="carregarPainel">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
         <Button class="hidden md:flex" @click="abrirCriacao()">
@@ -327,12 +327,16 @@ onMounted(() => {
       </div>
     </header>
 
-    <section v-if="loading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Skeleton v-for="item in 4" :key="item" class="h-[132px] rounded-xl" />
+    <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="carregarPainel" />
+    <div class="space-y-4" :aria-busy="loading">
+    <template v-if="hasLoaded || loading">
+    <section v-if="initialLoading" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Skeleton style="animation: none" v-for="item in 4" :key="item" class="h-[132px] rounded-xl" />
     </section>
     <section v-else class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card v-for="card in cards" :key="card.titulo" class="rounded-xl transition hover:shadow-md">
-        <CardContent class="p-4">
+      <Card v-for="card in cards" :key="card.titulo" class="operation-surface rounded-xl transition hover:shadow-md">
+
+    <CardContent class="p-4">
           <div class="flex items-center justify-between">
             <span class="rounded-lg p-2" :class="card.color">
               <component :is="card.icon" class="h-5 w-5" aria-hidden="true" />
@@ -340,7 +344,7 @@ onMounted(() => {
             <AjudaIndicador :titulo="card.titulo" :texto="card.ajuda" class="-my-1 -mr-2" />
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ card.titulo }}</p>
-          <p class="break-words text-2xl font-bold tracking-tight">{{ card.valor }}</p>
+          <p class="break-words text-lg tabular-nums font-bold sm:text-2xl tracking-tight">{{ card.valor }}</p>
           <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="deltaInfo(card.delta).class">
               <component :is="deltaInfo(card.delta).icon" class="h-3 w-3" />
@@ -352,7 +356,7 @@ onMounted(() => {
       </Card>
     </section>
 
-    <section v-if="!loading && painel" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <section v-if="painel" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <div class="grid min-w-0 content-start gap-1 rounded-xl border bg-card p-4">
         <div class="flex items-center justify-between">
           <span class="rounded-lg bg-cyan-500/10 p-2 text-cyan-600"><Clock3 class="h-5 w-5" aria-hidden="true" /></span>
@@ -407,7 +411,7 @@ onMounted(() => {
       <div class="rounded-xl border bg-card p-4 xl:col-span-2">
         <CabecalhoCartaoPainel titulo="Evolução das ordens" :icone="TrendingUp"
           texto="Compara, por data da ordem, o valor das ordens válidas com a parcela desse valor já faturada. Ambas as séries consideram descontos." />
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="painel?.serie.length" class="h-72">
           <LineChart :data="lineData" :options="lineOptions" />
         </div>
@@ -417,7 +421,7 @@ onMounted(() => {
       <div class="rounded-xl border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Distribuição por status" :icone="ClipboardList"
           texto="Quantidade de ordens do período em cada status, incluindo as canceladas." />
-        <Skeleton v-if="loading" class="h-72 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <template v-else-if="hasStatus">
           <div class="h-52"><PieChart :data="statusData" :options="pieOptions" /></div>
           <div class="mt-3 grid grid-cols-2 gap-2">
@@ -435,7 +439,7 @@ onMounted(() => {
       <div class="rounded-xl border bg-card p-4 xl:col-span-2">
         <CabecalhoCartaoPainel titulo="Ordens que pedem atenção" :icone="Clock3" classe-icone="text-amber-500"
           texto="Até seis ordens abertas, em orçamento, aprovadas ou em andamento no período. A lista começa pelas mais antigas." />
-        <Skeleton v-if="loading" class="h-64 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-64 w-full rounded-lg" />
         <div v-else-if="!painel?.pendentes.length" class="flex h-48 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
           <CheckCircle2 class="h-9 w-9 opacity-40" />
           Nenhuma ordem pendente no período
@@ -464,7 +468,7 @@ onMounted(() => {
       <div class="rounded-xl border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Top serviços" :icone="Wrench"
           texto="Até cinco serviços com maior valor em itens das ordens válidas do período. O ranking calcula o valor unitário vezes a quantidade, antes dos descontos da ordem." />
-        <Skeleton v-if="loading" class="h-64 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-64 w-full rounded-lg" />
         <div v-else-if="!painel?.topServicos.length" class="flex h-48 items-center justify-center text-sm text-muted-foreground">Sem serviços no período</div>
         <ul v-else class="space-y-3">
           <li v-for="(item, index) in painel.topServicos" :key="item.nome" class="space-y-1">
@@ -486,11 +490,14 @@ onMounted(() => {
       </div>
     </section>
 
+    </template>
+    </div>
+    <RefreshFeedback :reserve-space="false" :loading="loadingCalendar" :error="calendarError" :has-data="calendarLoaded" @retry="carregarEventos" />
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div class="rounded-xl border bg-card p-4">
+      <div v-if="hasLoaded || loading" class="operation-surface rounded-xl border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Equipe em destaque" :icone="UserRoundCheck"
           texto="Até cinco operadores com maior valor nas ordens válidas do período. O ranking usa o total das ordens após os descontos." />
-        <Skeleton v-if="loading" class="h-56 w-full rounded-lg" />
+        <Skeleton style="animation: none" v-if="initialLoading" class="h-56 w-full rounded-lg" />
         <div v-else-if="!painel?.topOperadores.length" class="flex h-44 items-center justify-center text-sm text-muted-foreground">Sem técnicos no período</div>
         <ul v-else class="space-y-3">
           <li v-for="(item, index) in painel.topOperadores" :key="item.nome" class="flex items-center gap-3">
@@ -504,7 +511,7 @@ onMounted(() => {
         </ul>
       </div>
 
-      <div class="xl:col-span-2">
+      <div :class="hasLoaded || loading ? 'xl:col-span-2' : 'xl:col-span-3'">
         <Calendario
           v-model:selected-date="dataSelecionada"
           :eventos="eventos"
@@ -524,7 +531,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Período personalizado" size="lg">
       <div class="grid gap-4 p-4">
         <div class="space-y-2">
           <label class="text-sm font-medium">Atalhos rápidos</label>
@@ -545,16 +552,15 @@ onMounted(() => {
           <label class="text-sm font-medium">Intervalo de datas</label>
           <Calendarpicker v-model="filtroPeriodo" class="w-full" :range="true" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openModalFiltros = false">Cancelar</Button>
           <Button @click="aplicarCustom"><Filter class="h-4 w-4" /> Aplicar</Button>
         </div>
       </div>
     </ModalView>
 
-    <nav
+    <MobileBottomBar
       v-if="uiStore.isMobile"
-      class="fixed bottom-0 left-0 z-20 flex h-20 w-full justify-around border-t bg-card pt-4 shadow-lg"
     >
       <button type="button" class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300" @click="goTo('/servicos/os')">
         <ClipboardList />
@@ -568,7 +574,7 @@ onMounted(() => {
         <Undo2 />
         <span class="text-xs">Voltar</span>
       </button>
-    </nav>
+    </MobileBottomBar>
 
     <OrdemServicoModal />
     <ModalDetalhesOrdem />

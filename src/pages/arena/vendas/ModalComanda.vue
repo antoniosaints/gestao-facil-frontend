@@ -88,7 +88,7 @@ async function submit() {
           <Textarea v-model="store.form.observacao" rows="4" placeholder="Observações internas da comanda" />
         </div>
 
-        <div class="md:col-span-2 flex justify-end gap-2">
+        <div class="md:col-span-2 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" @click="store.openModal = false">Fechar</Button>
           <Button :disabled="saving" class="bg-primary text-white hover:bg-primary/90">
             {{ saving ? 'Salvando...' : 'Salvar comanda' }}

@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ModalView v-model:open="open" :title="title" :description="description" :size="somenteCalculos ? 'lg' : 'xl'">
+  <ModalView content-class="operations-dialog" v-model:open="open" :title="title" :description="description" :size="somenteCalculos ? 'lg' : 'xl'">
     <form id="edicaoContaFinanceira" class="space-y-5 px-4" @submit.prevent="submit">
       <fieldset v-if="!somenteCalculos" class="grid min-w-0 gap-4 sm:grid-cols-3" :disabled="saving">
         <div class="space-y-2 sm:col-span-2">
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
     </form>
 
     <template #footer>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" class="flex-1 sm:flex-none" :disabled="saving" @click="open = false">
           Cancelar
         </Button>

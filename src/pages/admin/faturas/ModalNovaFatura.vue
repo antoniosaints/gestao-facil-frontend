@@ -146,7 +146,7 @@ async function salvar() {
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 border-t pt-4">
+      <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
         <Button variant="outline" @click="emit('update:open', false)">Cancelar</Button>
         <Button :disabled="!podeSalvar || saving" @click="salvar">Lançar fatura</Button>
       </div>

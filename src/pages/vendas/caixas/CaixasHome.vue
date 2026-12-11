@@ -348,7 +348,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-24 md:pb-0">
+  <div class="operations-workspace space-y-4 md:pb-0">
     <div class="flex flex-col">
       <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
@@ -518,7 +518,7 @@ onMounted(() => {
             </tbody>
           </table>
         </div>
-        <div v-if="(relatorio?.pagination?.totalPages || 1) > 1" class="mt-3 flex items-center justify-end gap-2">
+        <div v-if="(relatorio?.pagination?.totalPages || 1) > 1" class="mt-3 flex flex-wrap items-center justify-end gap-2">
           <span class="flex-1 text-xs text-muted-foreground">
             Página {{ relatorio?.pagination?.page || 1 }} de {{ relatorio?.pagination?.totalPages || 1 }}
           </span>
@@ -535,7 +535,7 @@ onMounted(() => {
       </section>
     </div>
 
-    <ModalView v-model:open="openModalFiltros" title="Filtros de caixas" size="lg" desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros de caixas" size="lg" desktop-variant="sheet">
       <div class="grid gap-4 p-4">
         <div class="space-y-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>
@@ -560,7 +560,7 @@ onMounted(() => {
             <option value="CANCELADO">Cancelado</option>
           </select>
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" @click="openModalFiltros = false">Cancelar</Button>
           <Button @click="aplicarCustom">
             <Filter class="h-4 w-4" /> Aplicar
@@ -582,7 +582,7 @@ onMounted(() => {
       observacao-placeholder="Ex.: Fechamento gerencial pelo painel"
       @confirmar="confirmarFecharCaixa" />
 
-    <ModalView v-model:open="openModalReenvio" title="Reenviar resumo via WhatsApp" size="md">
+    <ModalView content-class="operations-dialog" v-model:open="openModalReenvio" title="Reenviar resumo via WhatsApp" size="md">
       <div class="grid gap-4 p-4">
         <p class="text-sm text-muted-foreground">
           O resumo completo do caixa <strong>{{ caixaSelecionado?.caixa.codigo }}</strong> será enviado
@@ -596,7 +596,7 @@ onMounted(() => {
             </option>
           </select>
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button variant="outline" :disabled="reenviandoWhatsapp" @click="openModalReenvio = false">Cancelar</Button>
           <Button class="text-white" :disabled="reenviandoWhatsapp || !instanciaReenvioId" @click="reenviarWhatsapp">
             <MessageCircleMore class="h-4 w-4" />

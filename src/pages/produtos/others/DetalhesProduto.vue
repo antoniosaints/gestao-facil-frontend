@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, type Component } from 'vue'
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch, type Component } from 'vue'
+import ProductLoadingState from '../partials/ProductLoadingState.vue'
+import '../products.css'
 import { useRoute } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { useConfirm } from '@/composables/useConfirm'
@@ -104,10 +107,21 @@ const store = useProdutoStore()
 const uiStore = useUiStore()
 const toast = useToast()
 
-const produto = ref<ProdutoBase | null>(null)
+const produto = shallowRef<ProdutoBase | null>(null)
 const resumoVariante = ref<ResumoVariante | null>(null)
-const loading = ref(false)
+const loading = ref(true)
 const loadingResumoVariante = ref(false)
+const loadError = ref('')
+const summaryError = ref('')
+let productRequest = 0
+let summaryRequest = 0
+let summaryVariant = ''
+let productController: AbortController | undefined
+let summaryController: AbortController | undefined
+onScopeDispose(() => {
+  productRequest++; summaryRequest++
+  productController?.abort(); summaryController?.abort()
+})
 const activeTab = ref<ActiveTab>('variante')
 const selectedVariantId = ref<string>('')
 
@@ -253,15 +267,22 @@ function getRuleBadges(
 }
 
 async function loadProduto() {
+  const requestId = ++productRequest
+  productController?.abort()
+  const controller = new AbortController()
+  productController = controller
   const id = Number(route.query.id)
   if (!id || Number.isNaN(id)) {
-    toast.error('ID de produto inválido')
+    loadError.value = 'ID de produto inválido. Volte à listagem e selecione um produto.'
+    loading.value = false
     return
   }
 
   try {
     loading.value = true
-    const response = await ProdutoRepository.get(id)
+    loadError.value = ''
+    const response = await ProdutoRepository.get(id, controller.signal)
+    if (requestId !== productRequest) return
     produto.value = response.data
 
     const variantFromQuery = Number(route.query.varianteId)
@@ -282,33 +303,43 @@ async function loadProduto() {
 
     selectedVariantId.value = nextVariantId
   } catch (error) {
-    console.log(error)
-    toast.error('Erro ao buscar o produto')
+    if (requestId === productRequest && !controller.signal.aborted) loadError.value = 'Não foi possível carregar o produto. Tente novamente.'
   } finally {
-    loading.value = false
+    if (requestId === productRequest) loading.value = false
   }
 }
 
 async function loadResumoVariante() {
+  const requestId = ++summaryRequest
+  summaryController?.abort()
+  const controller = new AbortController()
+  summaryController = controller
+  const variantId = selectedVariantId.value
+  if (summaryVariant !== variantId) resumoVariante.value = null
+  summaryVariant = variantId
+  summaryError.value = ''
   if (!selectedVariantId.value) {
     resumoVariante.value = null
+    loadingResumoVariante.value = false
     return
   }
 
   try {
     loadingResumoVariante.value = true
-    resumoVariante.value = await ProdutoVarianteRepository.resumo(Number(selectedVariantId.value))
+    const result = await ProdutoVarianteRepository.resumo(Number(variantId), controller.signal)
+    if (requestId === summaryRequest && selectedVariantId.value === variantId) resumoVariante.value = result
   } catch (error) {
-    console.log(error)
-    toast.error('Erro ao buscar o resumo da variante')
+    if (requestId === summaryRequest && !controller.signal.aborted) summaryError.value = 'Não foi possível atualizar o resumo desta variante.'
   } finally {
-    loadingResumoVariante.value = false
+    if (requestId === summaryRequest) loadingResumoVariante.value = false
   }
 }
 
 async function reloadDetalhes() {
+  const previousVariant = selectedVariantId.value
   await loadProduto()
-  await loadResumoVariante()
+  // A seleção nova já dispara o watcher; não consultar o mesmo resumo duas vezes.
+  if (previousVariant === selectedVariantId.value) await loadResumoVariante()
 }
 
 function syncVariantQueryParam() {
@@ -438,15 +469,16 @@ watch(
   },
 )
 
-onMounted(async () => {
-  await loadProduto()
-  await loadResumoVariante()
-})
+onMounted(loadProduto)
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="rounded-2xl border border-border bg-card p-4 shadow-sm">
+  <div class="products-workspace space-y-3">
+    <div v-if="loadError" role="alert" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 p-4 text-sm"><p>{{ loadError }}</p><Button variant="outline" size="sm" @click="loadProduto">Tentar novamente</Button></div>
+    <ProductLoadingState v-if="loading && !produto" />
+    <template v-else-if="produto">
+    <div class="sr-only" role="status" aria-live="polite"><span v-if="loading">Atualizando detalhes…</span></div>
+    <div class="product-surface rounded-2xl border border-border bg-card p-4 shadow-sm" :aria-busy="loading">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div class="min-w-0 space-y-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -732,9 +764,9 @@ onMounted(async () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div v-if="loadingResumoVariante" class="text-sm text-muted-foreground">
-                Carregando resumo da variante...
-              </div>
+              <div class="sr-only" role="status" aria-live="polite"><span v-if="loadingResumoVariante">Atualizando resumo da variante…</span></div>
+              <div v-if="summaryError" role="alert" class="mb-3 space-y-2 text-sm"><p>{{ summaryError }}</p><Button variant="outline" size="sm" @click="loadResumoVariante">Tentar novamente</Button></div>
+              <ProductLoadingState v-if="loadingResumoVariante && !resumoVariante" compact label="Carregando resumo da variante…" />
               <div v-else-if="resumoVariante" class="grid grid-cols-2 gap-3">
                 <div class="rounded-xl border border-border bg-background px-3 py-2">
                   <div class="text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -855,8 +887,7 @@ onMounted(async () => {
             </Button>
           </CardHeader>
           <CardContent>
-            <div v-if="loading" class="text-sm text-muted-foreground">Carregando variantes...</div>
-            <div v-else>
+            <div :aria-busy="loading">
               <div v-if="!variants.length" class="py-6">
                 <Empty>
                   <EmptyHeader>
@@ -1053,9 +1084,8 @@ onMounted(async () => {
       </Button>
     </div>
 
-    <nav
+    <MobileBottomBar
       v-if="uiStore.isMobile"
-      class="fixed bottom-0 left-0 z-20 flex h-20 w-full justify-around border-t border-border bg-card pt-4 shadow-lg"
     >
       <button
         type="button"
@@ -1089,7 +1119,7 @@ onMounted(async () => {
         <Undo2 />
         <span class="text-xs">Voltar</span>
       </button>
-    </nav>
+    </MobileBottomBar>
 
     <ModalProdutos />
     <ModalVariante />
@@ -1121,5 +1151,6 @@ onMounted(async () => {
         </button>
       </div>
     </Teleport>
+    </template>
   </div>
 </template>

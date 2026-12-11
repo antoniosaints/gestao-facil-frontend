@@ -71,7 +71,7 @@
                     Apenas produtos com código de barras cadastrado são impressos.</p>
             </template>
 
-            <div class="flex justify-end gap-2 mt-2">
+            <div class="flex flex-wrap justify-end gap-2 mt-2">
                 <Button type="button" variant="secondary" @click="store.openModalEtiquetas = false">
                     Fechar
                 </Button>

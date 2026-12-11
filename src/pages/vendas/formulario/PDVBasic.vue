@@ -573,7 +573,7 @@
             <span>{{ formatCurrencyBR(valorParcelaCrediario) }}</span>
           </div>
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" @click="openModalCrediario = false">
             Cancelar
           </Button>
@@ -1120,7 +1120,7 @@
           <label class="text-xs text-muted-foreground">Descricao</label>
           <Input v-model="movimentoForm.descricao" placeholder="Motivo da movimentacao" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" @click="caixaStore.openModalMovimento = false">
             Cancelar
           </Button>
@@ -1140,8 +1140,7 @@
 
     <ClientesModal />
     <!-- <ModalFechamento v-model:open="openModalFechamento" /> -->
-    <nav
-      class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20"
+    <MobileBottomBar
     >
       <button
         type="button"
@@ -1151,11 +1150,12 @@
         <i class="fa-solid fa-bars text-lg"></i>
         <span class="text-xs">Menu</span>
       </button>
-    </nav>
+    </MobileBottomBar>
   </div>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import {
   Select,
   SelectContent,

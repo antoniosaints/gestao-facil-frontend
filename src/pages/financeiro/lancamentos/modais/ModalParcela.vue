@@ -90,7 +90,7 @@ async function registrarAlteracao() {
           A data será deslocada mantendo o intervalo das parcelas selecionadas. O valor informado será aplicado a todas elas.
         </p>
       </div>
-      <div class="mt-3 flex justify-end gap-2">
+      <div class="mt-3 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" @click="store.openModalParcela = false; store.resetFormParcela()">Cancelar</Button>
         <Button variant="default" class="text-white">Registrar</Button>
       </div>

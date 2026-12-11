@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
         <ZoomIn class="h-4 w-4 shrink-0 text-muted-foreground" />
       </div>
 
-      <div class="flex w-full justify-end gap-2 border-t border-border/70 pt-4">
+      <div class="flex flex-wrap w-full justify-end gap-2 border-t border-border/70 pt-4">
         <Button type="button" variant="secondary" :disabled="processing" @click="isOpen = false">Cancelar</Button>
         <Button type="button" class="text-white" :disabled="!loaded || processing" @click="confirm">
           <LoaderCircle v-if="processing" class="mr-2 h-4 w-4 animate-spin" />

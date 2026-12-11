@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../products.css'
 import { useRoute } from 'vue-router'
 import { linkedRecordId } from '@/components/navigation/linkedRecord'
 import { onMounted, ref, watch, computed } from 'vue'
@@ -112,7 +113,7 @@ onMounted(() => store.resetSelectedCategoriaIds())
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="products-workspace space-y-4">
     <div class="flex flex-col justify-between gap-2 md:flex-row md:items-center">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -151,7 +152,7 @@ onMounted(() => store.resetSelectedCategoriaIds())
         </Empty>
       </div>
 
-      <div v-else class="flex flex-col gap-2 pb-20">
+      <div v-else class="flex flex-col gap-2">
         <div v-if="!categoriasFiltradas.length" class="rounded-2xl border border-border p-8">
           <Empty>
             <EmptyHeader>

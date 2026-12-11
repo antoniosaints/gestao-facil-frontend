@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue'
+import { getCurrentScope, onScopeDispose, ref, watch } from 'vue'
 import type { ColumnDef, SortingState, VisibilityState } from '@tanstack/vue-table'
 import { getCoreRowModel, useVueTable } from '@tanstack/vue-table'
 import { valueUpdater } from '@/lib/utils'
@@ -13,6 +13,7 @@ export function useServerTable<T>(
   columns: ColumnDef<T>[],
   externalFilters: Record<string, any> = {}, // 🔑 filtros vindos do componente pai
   stateKey?: string,
+  initialSearch?: string,
 ) {
   const data = ref<T[] | any>([])
   const pageIndex = ref(0)
@@ -28,6 +29,7 @@ export function useServerTable<T>(
   let correctingPage = false
   let searchTimer: ReturnType<typeof setTimeout> | null = null
   let latestRequestId = 0
+  let requestController: AbortController | undefined
 
   const savedState = loadServerTableState(stateKey)
   if (savedState) {
@@ -38,10 +40,12 @@ export function useServerTable<T>(
     columnVisibility.value = savedState.columnVisibility
     restoreServerTableFilters(externalFilters, savedState.filters)
   }
+  if (initialSearch !== undefined) search.value = initialSearch
 
-  const requestPage = (requestedPageIndex: number) => {
+  const requestPage = (requestedPageIndex: number, signal: AbortSignal) => {
     const sort = sorting.value[0]
     return http.get(url, {
+      signal,
       params: {
         ...externalFilters,
         page: requestedPageIndex + 1,
@@ -56,12 +60,15 @@ export function useServerTable<T>(
   async function fetchData(options: { background?: boolean } = {}) {
     if (options.background && (refreshing.value || searchTimer)) return
     const requestId = ++latestRequestId
+    requestController?.abort()
+    const controller = new AbortController()
+    requestController = controller
     refreshing.value = true
     if (!options.background) loading.value = true
     error.value = ''
     try {
       const requestedPageIndex = pageIndex.value
-      let res = await requestPage(requestedPageIndex)
+      let res = await requestPage(requestedPageIndex, controller.signal)
       if (requestId !== latestRequestId) return
 
       // Alguns módulos legados ainda respondem no contrato paginado
@@ -83,7 +90,7 @@ export function useServerTable<T>(
       if (requestedPageIndex > lastAvailablePageIndex && returnedTotal > 0) {
         correctingPage = true
         pageIndex.value = lastAvailablePageIndex
-        res = await requestPage(lastAvailablePageIndex)
+        res = await requestPage(lastAvailablePageIndex, controller.signal)
         if (requestId !== latestRequestId) return
 
         payload = res.data?.data
@@ -102,7 +109,7 @@ export function useServerTable<T>(
       totalPages.value = availablePages
       pageIndex.value = Math.min(Math.max(0, returnedPage - 1), availablePages - 1)
     } catch (cause: any) {
-      if (requestId === latestRequestId) error.value = cause?.response?.data?.error?.message || cause?.response?.data?.message || 'Não foi possível carregar os registros.'
+      if (requestId === latestRequestId && !controller.signal.aborted) error.value = cause?.response?.data?.error?.message || cause?.response?.data?.message || 'Não foi possível carregar os registros.'
     } finally {
       if (requestId === latestRequestId) {
         correctingPage = false
@@ -111,6 +118,12 @@ export function useServerTable<T>(
       }
     }
   }
+
+  if (getCurrentScope()) onScopeDispose(() => {
+    latestRequestId++
+    requestController?.abort()
+    if (searchTimer) clearTimeout(searchTimer)
+  })
 
   function scheduleFetch(delay = 0) {
     if (searchTimer) clearTimeout(searchTimer)

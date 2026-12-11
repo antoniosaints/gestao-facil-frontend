@@ -25,9 +25,10 @@ onMounted(carregarTiposFiscais)
 watch(fiscalAtivo, carregarTiposFiscais)
 
 const columns = computed(() => getColumnsVendas(fiscalAtivo.value, fiscalTypes))
+const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
 </script>
 <template>
-  <DataTable :columns="columns" :filters="store.filters" api="/vendas">
+  <DataTable @loading-change="emit('loading-change', $event)" feedback="subtle" :columns="columns" :filters="store.filters" api="/vendas">
     <template #toolbar="{ table }">
       <BulkActionsVendas :table="(table as Table<Vendas>)" />
     </template>

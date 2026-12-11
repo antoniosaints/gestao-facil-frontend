@@ -178,8 +178,8 @@ export interface ProdutoAnalytics {
 }
 
 export class ProdutoRepository {
-  static async get(id: number) {
-    const res = await http.get(`/produtos/${id}`)
+  static async get(id: number, signal?: AbortSignal) {
+    const res = await http.get(`/produtos/${id}`, { signal })
     return res.data
   }
 
@@ -377,8 +377,9 @@ export class ProdutoRepository {
     return data
   }
 
-  static async getPainel(inicio?: string, fim?: string) {
+  static async getPainel(inicio?: string, fim?: string, signal?: AbortSignal) {
     const { data } = await http.get(`/produtos/graficos/painel`, {
+      signal,
       params: {
         ...(inicio ? { inicio } : {}),
         ...(fim ? { fim } : {}),
@@ -534,8 +535,8 @@ export class ProdutoVarianteRepository {
     return null
   }
 
-  static async resumo(id: number) {
-    const { data } = await http.get(`/produtos/variantes/${id}/resumo`)
+  static async resumo(id: number, signal?: AbortSignal) {
+    const { data } = await http.get(`/produtos/variantes/${id}/resumo`, { signal })
     return data.data
   }
 

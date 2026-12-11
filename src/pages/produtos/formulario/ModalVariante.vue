@@ -254,7 +254,7 @@ async function submit() {
 </script>
 
 <template>
-  <ModalView
+  <ModalView content-class="products-dialog"
     v-model:open="store.openModalVariante"
     :title="title"
     :description="description"
@@ -291,7 +291,7 @@ async function submit() {
             placeholder="Ex: Azul G, Caixa 12un, 1L"
             :class="['bg-background dark:bg-background/60', errors.nomeVariante && 'border-danger']"
             @update:model-value="clearError('nomeVariante')"
-          />
+           aria-label="Nome da variante" />
           <p v-if="errors.nomeVariante" class="mt-1 text-xs text-danger">
             {{ errors.nomeVariante }}
           </p>
@@ -307,7 +307,7 @@ async function submit() {
               type="text"
               placeholder="Gerado automaticamente se vazio"
               class="bg-background dark:bg-background/60"
-            />
+             aria-label="SKU / Código" />
             <Button
               type="button"
               variant="outline"
@@ -374,7 +374,7 @@ async function submit() {
             placeholder="0,00"
             :class="['bg-background dark:bg-background/70', errors.preco && 'border-danger']"
             @update:model-value="clearError('preco')"
-          />
+           aria-label="Preço de venda" />
           <p v-if="errors.preco" class="mt-1 text-xs text-danger">{{ errors.preco }}</p>
         </div>
 
@@ -395,7 +395,7 @@ async function submit() {
               errors.estoque && 'border-danger',
             ]"
             @update:model-value="clearError('estoque')"
-          />
+           aria-label="Estoque inicial" />
           <p v-if="errors.estoque" class="mt-1 text-xs text-danger">{{ errors.estoque }}</p>
         </div>
 
@@ -416,7 +416,7 @@ async function submit() {
               errors.minimo && 'border-danger',
             ]"
             @update:model-value="clearError('minimo')"
-          />
+           aria-label="Estoque mínimo" />
           <p v-if="errors.minimo" class="mt-1 text-xs text-danger">{{ errors.minimo }}</p>
         </div>
       </div>
@@ -435,7 +435,7 @@ async function submit() {
               type="text"
               placeholder="0,00"
               class="bg-background dark:bg-background/70"
-            />
+             aria-label="Preço de compra" />
           </div>
           <div class="md:col-span-4">
             <label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-foreground">
@@ -455,7 +455,7 @@ async function submit() {
                 errors.precoPromocional && 'border-danger',
               ]"
               @update:model-value="clearError('precoPromocional')"
-            />
+             aria-label="Preço promocional" />
             <p v-if="errors.precoPromocional" class="mt-1 text-xs text-danger">
               {{ errors.precoPromocional }}
             </p>
@@ -474,7 +474,7 @@ async function submit() {
               inputmode="decimal"
               placeholder="0,00"
               class="bg-background dark:bg-background/70"
-            />
+             aria-label="Custo médio de produção" />
           </div>
         </div>
       </CollapsibleSection>
@@ -498,7 +498,7 @@ async function submit() {
               rows="4"
               placeholder="Descreva esta variante: detalhes, medidas, composição, diferenciais"
               class="bg-background dark:bg-background/60"
-            />
+             aria-label="Descrição" />
           </div>
           <div>
             <label class="mb-1.5 block text-sm font-medium text-foreground"

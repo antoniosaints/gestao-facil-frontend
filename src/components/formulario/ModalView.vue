@@ -22,7 +22,7 @@ import {
     SheetTitle,
 } from "@/components/ui/sheet"
 import { computed, inject, provide, ref, watch, type CSSProperties } from "vue";
-import { type LucideIcon } from "lucide-vue-next";
+import { X, type LucideIcon } from "lucide-vue-next";
 import { allocateModalLayer, modalLayerKey } from "./modal-layer";
 
 // Reativo vindo de fora (pode ter vários na mesma página)
@@ -95,16 +95,16 @@ const contentStyle = computed(() => ({
 </script>
 
 <template>
-    <div>
+    <div class="contents">
         <!-- Desktop: painel lateral opcional -->
         <Sheet v-if="isDesktop && desktopVariant === 'sheet'" v-model:open="isOpen">
             <SheetContent :overlay-style="overlayStyle" :content-style="contentStyle"
-                :class="[sizeModal, 'p-0', contentClass]">
+                :class="[sizeModal, 'modal-form-content min-w-0 p-0', contentClass]">
                 <SheetHeader :class="headerClass || 'p-6 pb-0'">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <SheetTitle class="font-normal text-xl -mb-1 flex items-center gap-1">
-                                <component v-if="icon" :is="icon" class="h-5 w-5 inline-flex" />
+                            <SheetTitle class="font-normal text-xl -mb-1 flex items-center gap-1 break-words">
+                                <component v-if="icon" :is="icon" class="h-5 w-5 shrink-0 inline-flex" />
                                 <slot name="title">{{ title }}</slot>
                             </SheetTitle>
                             <SheetDescription v-if="description || $slots.description">
@@ -114,10 +114,10 @@ const contentStyle = computed(() => ({
                         <slot name="header-actions" />
                     </div>
                 </SheetHeader>
-                <div :key="bodyKey" :class="bodyClass || 'grid min-h-0 flex-1 gap-4 overflow-y-auto px-2 py-4'">
+                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'grid min-h-0 flex-1 gap-4 overflow-y-auto px-2 py-4'">
                     <slot />
                 </div>
-                <div v-if="$slots.footer" class="shrink-0 border-t bg-background px-6 py-4"><slot name="footer" /></div>
+                <div v-if="$slots.footer" class="modal-form-footer min-w-0 shrink-0 border-t bg-background px-4 sm:px-6 py-4"><slot name="footer" /></div>
             </SheetContent>
         </Sheet>
 
@@ -126,12 +126,12 @@ const contentStyle = computed(() => ({
             <DialogContent class="p-0 max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto]"
                 @interact-outside="onInteractOutside"
                 :overlay-style="overlayStyle" :content-style="contentStyle"
-                :class="[sizeModal, 'mx-auto', contentClass]">
+                :class="[sizeModal, 'modal-form-content min-w-0 mx-auto overflow-hidden', contentClass]">
                 <DialogHeader :class="headerClass || 'p-6 pb-0'">
                     <div class="flex items-start justify-between gap-3 pr-8">
                         <div class="min-w-0">
-                            <DialogTitle class="font-normal text-xl -mb-1 flex items-center gap-1">
-                                <component v-if="icon" :is="icon" class="h-5 w-5 inline-flex" />
+                            <DialogTitle class="font-normal text-xl -mb-1 flex items-center gap-1 break-words">
+                                <component v-if="icon" :is="icon" class="h-5 w-5 shrink-0 inline-flex" />
                                 <slot name="title">{{ title }}</slot>
                             </DialogTitle>
                             <DialogDescription v-if="description || $slots.description">
@@ -141,32 +141,47 @@ const contentStyle = computed(() => ({
                         <slot name="header-actions" />
                     </div>
                 </DialogHeader>
-                <div :key="bodyKey" :class="bodyClass || 'grid gap-4 py-4 overflow-y-auto px-2'">
+                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'grid gap-4 py-4 overflow-y-auto px-2'">
                     <slot />
                 </div>
-                <div v-if="$slots.footer" class="shrink-0 border-t bg-background px-6 py-4"><slot name="footer" /></div>
+                <div v-if="$slots.footer" class="modal-form-footer min-w-0 shrink-0 border-t bg-background px-4 sm:px-6 py-4"><slot name="footer" /></div>
             </DialogContent>
         </Dialog>
 
         <!-- Mobile: Drawer -->
         <Drawer v-else v-model:open="isOpen">
-            <DrawerContent :overlay-style="overlayStyle" :content-style="contentStyle" :class="contentClass">
-                <DrawerHeader :class="headerClass || 'text-left'">
-                    <div class="flex items-start justify-between gap-3">
+            <DrawerContent :overlay-style="overlayStyle" :content-style="contentStyle" :class="['modal-form-content min-w-0 max-h-[calc(100dvh-1rem)] overflow-hidden', contentClass]">
+                <DrawerHeader :class="headerClass || 'shrink-0 text-left'">
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
                         <div class="min-w-0">
-                            <DrawerTitle><slot name="title">{{ title }}</slot></DrawerTitle>
+                            <DrawerTitle class="break-words"><slot name="title">{{ title }}</slot></DrawerTitle>
                             <DrawerDescription v-if="description || $slots.description">
                                 <slot name="description">{{ description }}</slot>
                             </DrawerDescription>
                         </div>
-                        <slot name="header-actions" />
+                        <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Fechar" @click="isOpen = false"><X class="h-4 w-4" aria-hidden="true" /></button>
+                        <div v-if="$slots['header-actions']" class="col-span-2 flex min-w-0 flex-wrap items-center gap-2">
+                            <slot name="header-actions" />
+                        </div>
                     </div>
                 </DrawerHeader>
-                <div :key="bodyKey" :class="bodyClass || 'overflow-y-auto max-h-[calc(100vh-6rem)] pb-6'">
+                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
                     <slot />
                 </div>
-                <div v-if="$slots.footer" class="shrink-0 border-t bg-background px-6 py-4"><slot name="footer" /></div>
+                <div v-if="$slots.footer" class="modal-form-footer min-w-0 shrink-0 border-t bg-background px-4 sm:px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><slot name="footer" /></div>
             </DrawerContent>
         </Drawer>
     </div>
 </template>
+
+<style>
+/* Apenas limites de largura; a disposição de cada formulário continua local. */
+.modal-form-content { overflow: clip; }
+.modal-form-body :where(form, fieldset, .grid > *, .flex > *) { min-width: 0; }
+.modal-form-content :where(h2, p) { overflow-wrap: break-word; }
+.modal-form-body { scroll-padding-block: 1rem; }
+@media (max-width: 767px) {
+  .modal-form-footer > .flex { flex-wrap: wrap; gap: .5rem; }
+  .modal-form-footer :where(button, a) { max-width: 100%; white-space: normal; height: auto; min-height: 2.25rem; }
+}
+</style>

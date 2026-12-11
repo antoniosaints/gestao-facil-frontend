@@ -34,11 +34,11 @@ async function submit() {
 </script>
 
 <template>
-    <ModalView v-model:open="store.openModal" size="lg" title="Formulario de servicos"
+    <ModalView content-class="operations-dialog" v-model:open="store.openModal" size="lg" title="Formulario de servicos"
         description="Preencha os campos abaixo">
         <form @submit.prevent="submit" class="flex flex-col px-4">
-            <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-2 gap-4">
-                <div class="w-full gap-2 flex flex-col col-span-2">
+            <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="w-full gap-2 flex flex-col sm:col-span-2">
                     <Label for="nome">Nome</Label>
                     <Input id="nome" required v-model="store.form.nome" placeholder="Nome" />
                 </div>
@@ -67,12 +67,12 @@ async function submit() {
                         </div>
                     </div>
                 </div>
-                <div class="w-full gap-2 flex flex-col col-span-2">
+                <div class="w-full gap-2 flex flex-col sm:col-span-2">
                     <Label for="descricao">Descrição</Label>
                     <Textarea id="descricao" v-model="store.form.descricao" placeholder="Descrição"></Textarea>
                 </div>
             </div>
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="store.openModal = false">
                     Fechar
                 </Button>

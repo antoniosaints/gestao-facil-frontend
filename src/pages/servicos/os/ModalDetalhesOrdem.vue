@@ -704,7 +704,7 @@ watch(
       </Empty>
     </div>
 
-    <div class="flex justify-end gap-2 px-3 pb-2 md:px-4">
+    <div class="flex flex-wrap justify-end gap-2 px-3 pb-2 md:px-4">
       <Button type="button" variant="secondary" @click="store.openModalDetalheOs = false">
         <OctagonX class="h-4 w-4" />
         Fechar

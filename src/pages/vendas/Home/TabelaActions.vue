@@ -22,7 +22,7 @@ async function printCupom(id: number) {
 </script>
 
 <template>
-    <div>
+    <div class="operations-workspace">
         <DropdownMenu>
             <DropdownMenuTrigger as-child>
                 <Button variant="default" class="w-8 h-8 p-0 text-white" v-tooltip="'Opções'">

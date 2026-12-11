@@ -46,7 +46,7 @@
         </ul>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
         <Button type="button" variant="secondary" @click="store.openModalLote = false">Fechar</Button>
         <Button class="text-white" :disabled="loading" type="submit">
           <Upload class="h-4 w-4" /> {{ loading ? 'Importando...' : 'Importar CSV' }}

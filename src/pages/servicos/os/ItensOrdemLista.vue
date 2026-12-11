@@ -38,7 +38,7 @@ function buildItemKey(item: ItensOrdensServico, index: number) {
 </script>
 
 <template>
-  <section class="rounded-xl border bg-card p-4">
+  <section class="operations-workspace rounded-xl border bg-card p-4">
     <div class="mb-3 flex items-center gap-2">
       <component :is="icone" class="h-4 w-4 shrink-0" :class="corIcone" />
       <div class="min-w-0">

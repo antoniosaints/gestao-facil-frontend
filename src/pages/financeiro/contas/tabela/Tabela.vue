@@ -7,5 +7,5 @@ const store = useContasFinanceirasStore()
 </script>
 
 <template>
-  <DataTable :columns="columnsContasFinanceiras" api="/lancamentos/contas/getDataTable" :filters="store.filters" />
+  <DataTable feedback="subtle" :columns="columnsContasFinanceiras" api="/lancamentos/contas/getDataTable" :filters="store.filters" />
 </template>

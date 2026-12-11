@@ -407,7 +407,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="w-full min-w-0 space-y-4 overflow-x-hidden pb-6">
+  <div class="operations-workspace w-full min-w-0 space-y-4 overflow-x-hidden pb-6">
     <!-- Cabeçalho e período -->
     <div class="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div class="min-w-0 flex-1">
@@ -631,7 +631,7 @@ onMounted(async () => {
     </section>
 
     <!-- Filtros -->
-    <ModalView v-model:open="openModalFiltros" title="Filtros do demonstrativo" size="lg" desktop-variant="sheet"
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do demonstrativo" size="lg" desktop-variant="sheet"
       description="Recorte o demonstrativo por período, conta, categoria e cliente.">
       <div class="grid gap-4 p-4 md:grid-cols-2">
         <div class="space-y-2 md:col-span-2">
@@ -681,7 +681,7 @@ onMounted(async () => {
             class="w-full" />
         </div>
 
-        <div class="flex justify-end gap-2 md:col-span-2">
+        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button variant="outline" @click="limparFiltros">
             <X class="h-4 w-4" /> Limpar
           </Button>

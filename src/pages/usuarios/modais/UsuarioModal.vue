@@ -40,8 +40,8 @@ async function submit() {
     <ModalView v-model:open="store.openModal" description="Preencha dos dados do usuário" title="Formulário de usuários"
         size="2xl">
         <form @submit.prevent="submit" class="flex flex-col px-4">
-            <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-2 gap-4">
-                <div class="w-full gap-2 flex flex-col col-span-2">
+            <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="w-full gap-2 flex flex-col sm:col-span-2">
                     <Label for="nome">Nome</Label>
                     <Input id="nome" required v-model="store.form.nome" placeholder="Nome" />
                 </div>
@@ -90,7 +90,7 @@ async function submit() {
                         </SelectContent>
                     </Select>
                 </div>
-                <div class="w-full gap-2 flex flex-col col-span-2">
+                <div class="w-full gap-2 flex flex-col sm:col-span-2">
                     <label for="entrada" class="block text-sm font-medium mb-0 md:col-span-12">
                         Notificações
                     </label>
@@ -122,12 +122,12 @@ async function submit() {
                         </div>
                     </div>
                 </div>
-                <div class="w-full gap-2 flex flex-col col-span-2">
+                <div class="w-full gap-2 flex flex-col sm:col-span-2">
                     <Label for="biografia">Biografia</Label>
                     <Textarea id="biografia" rows="4" v-model="store.form.biografia" placeholder="Biografia"></Textarea>
                 </div>
             </div>
-            <div class="flex justify-end gap-2 mt-4">
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
                 <Button type="button" variant="secondary" @click="store.openModal = false">
                     Fechar
                 </Button>

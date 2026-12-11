@@ -123,8 +123,9 @@ export class OrdensServicoRepository {
     const data = await http.get(`/servicos/ordens`)
     return data.data
   }
-  static async getEventos(inicio?: string, fim?: string) {
+  static async getEventos(inicio?: string, fim?: string, signal?: AbortSignal) {
     const data = await http.get(`/servicos/ordens/dashboard/eventos`, {
+      signal,
       params: {
         inicio,
         fim,
@@ -136,8 +137,9 @@ export class OrdensServicoRepository {
     const data = await http.get(`/servicos/ordens/dashboard/resumo`)
     return data.data
   }
-  static async getPainel(inicio: string, fim: string) {
+  static async getPainel(inicio: string, fim: string, signal?: AbortSignal) {
     const { data } = await http.get(`/servicos/ordens/dashboard/painel`, {
+      signal,
       params: { inicio, fim },
     })
     return data.data as PainelOrdensServico

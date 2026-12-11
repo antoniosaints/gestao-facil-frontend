@@ -36,9 +36,9 @@
                     <p class="text-gray-500 dark:text-gray-300">Nenhuma quadra encontrada.</p>
                 </div>
             </div>
-            <div v-for="row in quadrasFiltered" :key="row.id" class="rounded-xl border bg-card p-4">
-                <div class="flex justify-between">
-                    <div class="text-md font-semibold dark:text-white">
+            <div v-for="row in quadrasFiltered" :key="row.id" class="operation-card rounded-xl border bg-card p-4">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <div class="min-w-0 truncate text-md font-semibold dark:text-white">
                         {{ row.name || 'SEM NOME' }}
                     </div>
                     <div class="text-sm text-green-600 dark:text-green-400">
@@ -57,15 +57,15 @@
                 <div class="text-xs text-gray-500 dark:text-gray-400">
                     {{ row.description || '-' }}
                 </div>
-                <div class="mt-2 flex justify-between gap-2">
-                    <div class="flex gap-1">
+                <div class="mt-2 flex flex-wrap justify-between gap-2">
+                    <div class="flex flex-wrap gap-1">
                         <button @click="store.openUpdate(row.id!)"
                             class="bg-gray-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800 px-2 py-1 flex items-center gap-2 rounded-md text-sm">
                             <Pen class="w-5 h-5" />
                             <span class="hidden md:flex">Editar</span>
                         </button>
                     </div>
-                    <div class="flex gap-1">
+                    <div class="flex flex-wrap gap-1">
                         <button @click="store.openUpdate(row.id!)"
                             class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm">
                             <Trash class="w-5 h-5" />
@@ -77,9 +77,9 @@
     </div>
 
     <ModalView v-model:open="showDrawer" title="Quadras" description="Ações das quadras">
-        <div class="grid grid-cols-3 gap-4 p-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
             <div @click="openSaveVenda"
-                class="p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
+                class="p-3 sm:p-4 rounded-lg cursor-pointer border-2 bg-gray-50 hover:bg-gray-200 dark:hover:bg-gray-600 dark:bg-gray-700">
                 <div
                     class="flex justify-center items-center p-1 mx-auto mb-2 rounded-full w-[30px] h-[30px] max-w-[30px] max-h-[30px]">
                     <BadgePlus class="w-10 h-10 text-gray-500 dark:text-gray-400" />
@@ -95,8 +95,7 @@
     </ModalView>
 
     <!-- Navegação Mobile -->
-    <nav
-        class="fixed bottom-0 left-0 w-full bg-card dark:bg-card-dark border-t border-border dark:border-border-dark md:hidden flex justify-around pt-4 h-20 shadow-lg z-20">
+    <MobileBottomBar>
         <button type="button" @click="previousPage" :disabled="currentPage <= 1"
             class="flex flex-col items-center disabled:text-gray-300 disabled:dark:text-gray-600 text-gray-700 dark:text-gray-300 cursor-pointer hover:text-primary transition">
             <i class="fa-solid fa-arrow-left text-lg"></i>
@@ -112,10 +111,11 @@
             <i class="fa-solid fa-arrow-right text-lg"></i>
             <span class="text-xs">Próximo</span>
         </button>
-    </nav>
+    </MobileBottomBar>
 </template>
 
 <script setup lang="ts">
+import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ref, onMounted, watch, computed } from "vue";
 import type { ArenaQuadras } from "@/types/schemas";
 import ModalView from "@/components/formulario/ModalView.vue";

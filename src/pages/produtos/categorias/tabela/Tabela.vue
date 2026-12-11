@@ -23,6 +23,7 @@ function mostrarTodas() {
 
 <template>
   <DataTable
+    feedback="subtle"
     :key="categoria ?? 'todas'"
     :state-key="categoria ? `produtos-categorias:${categoria}` : undefined"
     :columns="columnsCategoriasProduto"

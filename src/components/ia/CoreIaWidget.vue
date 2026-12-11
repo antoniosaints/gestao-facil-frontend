@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button'
 import { useRoute } from 'vue-router'
 import { Bot, X } from 'lucide-vue-next'
 import { useUiStore } from '@/stores/ui/uiStore'
+import { useChatViewport } from '@/composables/useChatViewport'
 import { useCoreIaWidget } from '@/composables/useCoreIaWidget'
 import ChatPage from '@/pages/agente/ChatPage.vue'
 
 const ui = useUiStore()
 const route = useRoute()
 const open = ref(false)
+const viewport = useChatViewport()
 const launcher = ref<ComponentPublicInstance | null>(null)
 function focusLauncher() {
   ;(launcher.value?.$el as HTMLButtonElement | undefined)?.focus()
@@ -31,8 +33,9 @@ async function toggle() {
     )?.focus()
   else focusLauncher()
 }
-function close() {
+async function close() {
   open.value = false
+  await nextTick()
   focusLauncher()
 }
 watch(visible, (value) => {
@@ -68,13 +71,15 @@ function trapFocus(event: KeyboardEvent) {
       v-show="open"
       id="core-ia-panel"
       ref="panel"
+      :style="{ '--chat-keyboard-inset': `${viewport.bottomInset}px` }"
       role="dialog"
       aria-label="Conversa com Core IA"
-      class="fixed inset-x-2 bottom-[max(5.5rem,env(safe-area-inset-bottom))] top-16 z-[80] flex min-h-0 flex-col overflow-hidden rounded-lg border bg-card shadow-lg md:inset-x-auto md:bottom-24 md:right-6 md:top-auto md:h-[min(78dvh,760px)] md:w-[440px] xl:w-[520px]"
+      class="core-ia-panel fixed inset-x-2 top-2 z-[45] flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg md:inset-x-auto md:bottom-24 md:right-6 md:top-auto md:h-[min(78dvh,760px,calc(100dvh-7rem))] md:w-[440px] xl:w-[520px]"
       @keydown="trapFocus"
     >
       <ChatPage embedded :active="open" @close="close" />
     </div>
+    <!-- Mesmo encaixe da navegação, separado por 8 px e abaixo dos modais. -->
     <Button
       ref="launcher"
       type="button"
@@ -83,10 +88,25 @@ function trapFocus(event: KeyboardEvent) {
       aria-controls="core-ia-panel"
       aria-haspopup="dialog"
       size="icon"
-      class="fixed bottom-6 right-4 z-[90] h-14 w-14 rounded-full text-white shadow-lg md:right-6 [&_svg]:size-6"
+      class="core-ia-launcher fixed right-0 z-30 h-14 w-10 justify-start rounded-l-full rounded-r-none bg-primary/70 pl-3 pr-0 text-gray-200 shadow-lg hover:bg-primary/80 dark:text-gray-300 md:bottom-6 md:right-6 md:w-14 md:justify-center md:rounded-full md:bg-primary md:p-0 md:text-white md:dark:text-white md:hover:bg-primary/90 [&_svg]:size-6"
+      :class="{ 'invisible pointer-events-none md:visible md:pointer-events-auto': open }"
       @click="toggle"
     >
       <X v-if="open" class="h-6 w-6" /><Bot v-else class="h-6 w-6" />
     </Button>
   </template>
 </template>
+
+<style scoped>
+@media (max-width: 767px) {
+  .core-ia-launcher {
+    bottom: calc(var(--mobile-dock-bottom, 5.75rem) + 4rem);
+  }
+  .core-ia-panel {
+    bottom: max(
+      calc(var(--mobile-nav-height, 5rem) + 0.5rem),
+      calc(var(--chat-keyboard-inset, 0px) + 0.5rem)
+    );
+  }
+}
+</style>

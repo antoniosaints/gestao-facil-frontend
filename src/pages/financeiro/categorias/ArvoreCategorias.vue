@@ -237,7 +237,7 @@ watch(
 </script>
 
 <template>
-  <div class="rounded-lg border border-border bg-card">
+  <div class="operations-workspace rounded-lg border border-border bg-card">
     <div
       class="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground"
     >

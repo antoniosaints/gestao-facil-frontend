@@ -171,7 +171,7 @@ const colDataFimRecorrencia = computed(() =>
   intervaloRecorrenciaAtivo.value ? 'col-span-8 md:col-span-5' : 'col-span-12 md:col-span-6',
 )
 const colLimiteRecorrencia = computed(() =>
-  recorrencia.value.geracaoAutomatica ? 'col-span-4 md:col-span-2' : 'col-span-6 md:col-span-3',
+  recorrencia.value.geracaoAutomatica ? 'col-span-4 md:col-span-2' : 'col-span-12 sm:col-span-6 md:col-span-3',
 )
 const colAutomacaoRecorrencia = 'col-span-12 md:col-span-6'
 
@@ -533,8 +533,8 @@ watch(
           <div>
             <label for="clienteIdLancamentoEdicao" class="mb-1 block text-sm font-medium">
               {{ store.form.tipo === 'RECEITA' ? 'Cliente' : 'Fornecedor' }}
-              <a @click="abrirCadastroClienteLancamento" class="cursor-pointer px-2 text-blue-500"
-                >+ Novo</a
+              <button type="button" @click="abrirCadastroClienteLancamento" class="cursor-pointer px-2 text-blue-500"
+                >+ Novo</button
               >
             </label>
             <Select2Ajax
@@ -615,7 +615,7 @@ watch(
               />
               <p v-if="erros.descricao" class="text-sm text-red-600">{{ erros.descricao }}</p>
             </div>
-            <div class="col-span-6 md:col-span-4">
+            <div class="col-span-12 sm:col-span-6 md:col-span-4">
               <label for="dataFinanceiroLancamento" class="mb-1 block text-sm font-medium">
                 {{ labelDataPrincipal }} *
               </label>
@@ -631,7 +631,7 @@ watch(
               </p>
             </div>
 
-            <div class="col-span-6 md:col-span-4">
+            <div class="col-span-12 sm:col-span-6 md:col-span-4">
               <label for="tipoLancamentoFinanceiro" class="mb-1 block text-sm font-medium"
                 >Tipo/Natureza *</label
               >
@@ -649,7 +649,7 @@ watch(
               </Select>
             </div>
 
-            <div class="col-span-6 md:col-span-4">
+            <div class="col-span-12 sm:col-span-6 md:col-span-4">
               <label for="valorTotalLancamento" class="mb-1 block text-sm font-medium">{{
                 valorInputLabel
               }}</label>
@@ -667,7 +667,7 @@ watch(
               />
             </div>
 
-            <div class="col-span-6 md:col-span-4">
+            <div class="col-span-12 sm:col-span-6 md:col-span-4">
               <label for="descontoFormularioLancamento" class="mb-1 block text-sm font-medium">
                 Desconto
                 <span v-if="descontoDesabilitado" class="text-xs text-muted-foreground">
@@ -691,8 +691,8 @@ watch(
             <div
               :class="[
                 params.metodo === 'PARCELADO'
-                  ? 'col-span-6 md:col-span-3'
-                  : 'col-span-6 md:col-span-6',
+                  ? 'col-span-12 sm:col-span-6 md:col-span-3'
+                  : 'col-span-12 sm:col-span-6 md:col-span-6',
               ]"
             >
               <label for="metodoLancamentoModoLancamento" class="mb-1 block text-sm font-medium"
@@ -710,7 +710,7 @@ watch(
               </Select>
             </div>
 
-            <div v-if="params.metodo === 'PARCELADO'" class="col-span-6 md:col-span-3">
+            <div v-if="params.metodo === 'PARCELADO'" class="col-span-12 sm:col-span-6 md:col-span-3">
               <label for="parcelas" class="mb-1 block text-sm font-medium">Parcelas *</label>
               <Input
                 :icon-label-title="'Parcelas'"
@@ -728,7 +728,7 @@ watch(
             <div
               :class="[
                 'mb-1 block text-sm font-medium',
-                params.metodo === 'PARCELADO' ? 'col-span-6 md:col-span-3' : 'col-span-6',
+                params.metodo === 'PARCELADO' ? 'col-span-12 sm:col-span-6 md:col-span-3' : 'col-span-12 sm:col-span-6',
               ]"
             >
               <span class="mb-0 block text-sm font-medium">Efetivado</span>
@@ -749,7 +749,7 @@ watch(
               </div>
             </div>
 
-            <div v-if="params.metodo === 'PARCELADO'" class="col-span-6 md:col-span-3">
+            <div v-if="params.metodo === 'PARCELADO'" class="col-span-12 sm:col-span-6 md:col-span-3">
               <span class="mb-0 block text-sm font-medium">Entrada</span>
               <div class="mt-1 items-center gap-2">
                 <label
@@ -963,7 +963,7 @@ watch(
               </div>
             </div>
 
-            <div class="col-span-6">
+            <div class="col-span-12 sm:col-span-6">
               <label for="formaPagamentoLancamento" class="mb-1 block text-sm font-medium"
                 >Forma de Pagamento *</label
               >
@@ -982,11 +982,11 @@ watch(
               </Select>
             </div>
 
-            <div class="col-span-6">
+            <div class="col-span-12 sm:col-span-6">
               <label for="clienteIdLancamento" class="mb-1 block text-sm font-medium">
                 {{ criarContrapartida ? 'Cliente / fornecedor' : store.form.tipo === 'RECEITA' ? 'Cliente' : 'Fornecedor' }}
-                <a @click="abrirCadastroClienteLancamento" class="cursor-pointer px-2 text-blue-500"
-                  >+ Novo</a
+                <button type="button" @click="abrirCadastroClienteLancamento" class="cursor-pointer px-2 text-blue-500"
+                  >+ Novo</button
                 >
               </label>
               <Select2Ajax
@@ -997,7 +997,7 @@ watch(
               />
             </div>
 
-            <div class="col-span-6">
+            <div class="col-span-12 sm:col-span-6">
               <label for="categoriaIdLancamento" class="mb-1 block text-sm font-medium">
                 Categoria *
                 <FormularioCategorias class="cursor-pointer px-2 text-blue-500" @created="aplicarCategoriaCriada"
@@ -1023,7 +1023,7 @@ watch(
               </button>
             </div>
 
-            <div class="col-span-6">
+            <div class="col-span-12 sm:col-span-6">
               <label for="contasFinanceiroId" class="mb-1 block text-sm font-medium">
                 Conta *
                 <FormularioContas class="cursor-pointer px-2 text-blue-500" @created="aplicarContaCriada"
@@ -1131,7 +1131,7 @@ watch(
             />
           </label>
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" :disabled="salvando" @click="store.openModal = false">Fechar</Button>
           <Button class="gap-2 text-white" type="submit" :disabled="salvando">
             <LoaderCircle v-if="salvando" class="size-4 animate-spin" aria-hidden="true" />
