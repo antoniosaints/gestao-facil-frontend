@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlanejamentoResumoCard from '@/components/financeiro/PlanejamentoResumoCard.vue'
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 
@@ -158,7 +159,7 @@ type DashboardWidgetLayout = {
 
 type DashboardWidget = {
   id: string
-  kind: 'kpi' | 'alerts' | 'trend' | 'summary' | 'chart' | 'metas' | 'financial-subscriptions' | 'financial-accounts'
+  kind: 'kpi' | 'alerts' | 'trend' | 'summary' | 'chart' | 'metas' | 'financial-subscriptions' | 'financial-accounts' | 'financial-planning'
   titulo: string
   descricao: string
   defaultSpan: number
@@ -745,6 +746,8 @@ const DEFAULT_WIDGET_LAYOUT: DashboardWidgetLayout[] = [
   { id: 'chart:financeiro-evolucao-saldo', visible: false, order: 23, span: 3 },
   { id: 'financeiro:assinaturas-a-pagar', visible: false, order: 24, span: 3 },
   { id: 'financeiro:resumo-contas', visible: false, order: 25, span: 6 },
+  { id: 'financeiro:caixinhas', visible: false, order: 26, span: 3 },
+  { id: 'financeiro:cartoes', visible: false, order: 27, span: 3 },
 ]
 
 const dashboardLayout = ref<DashboardWidgetLayout[]>(DEFAULT_WIDGET_LAYOUT.map((item) => ({ ...item })))
@@ -786,6 +789,8 @@ const widgetCatalog = computed<DashboardWidget[]>(() => [
           descricao: 'Vencimentos de assinaturas e serviços recorrentes.',
           defaultSpan: 3,
         },
+        { id: 'financeiro:caixinhas', kind: 'financial-planning' as const, titulo: 'Caixinhas', descricao: 'Dinheiro guardado, metas e depósitos agendados.', defaultSpan: 3 },
+        { id: 'financeiro:cartoes', kind: 'financial-planning' as const, titulo: 'Cartões de crédito', descricao: 'Faturas e lembretes de vencimento dos cartões.', defaultSpan: 3 },
         {
           id: 'financeiro:resumo-contas',
           kind: 'financial-accounts' as const,
@@ -1249,6 +1254,7 @@ onMounted(async () => {
           <CardContent class="flex flex-col gap-2"><div><p class="text-3xl font-semibold text-foreground">{{ dashboardResumo?.data?.percentageByLastMonth?.toFixed?.(1) || 0 }}%</p><p class="text-sm text-muted-foreground">Comparação do faturamento com o mês anterior.</p></div><div class="space-y-2 rounded-xl border border-border/70 bg-muted/10 p-3"><div class="flex items-center justify-between text-sm"><span class="text-muted-foreground">Vendas totais</span><span class="font-medium text-foreground">{{ vendasResumo?.totalVendas || 0 }}</span></div><div class="flex items-center justify-between text-sm"><span class="text-muted-foreground">Vendas em aberto</span><span class="font-medium text-foreground">{{ vendasResumo?.totalAberto || 0 }}</span></div><div class="flex items-center justify-between text-sm"><span class="text-muted-foreground">Orçamentos</span><span class="font-medium text-foreground">{{ vendasResumo?.totalOrcamento || 0 }}</span></div></div><RouterLink to="/vendas/dashboard"><Button variant="outline" class="w-full">Abrir painel de vendas</Button></RouterLink></CardContent>
         </Card>
 
+        <PlanejamentoResumoCard v-else-if="widget.kind === 'financial-planning'" :tipo="widget.id === 'financeiro:caixinhas' ? 'caixinhas' : 'cartoes'" />
         <Card v-else-if="widget.kind === 'financial-subscriptions'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14">
             <CardTitle class="flex items-center gap-2 text-lg"><CalendarClock class="h-5 w-5 text-violet-600" />Assinaturas a pagar</CardTitle>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlanejamentoResumoCard from '@/components/financeiro/PlanejamentoResumoCard.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
@@ -577,6 +578,8 @@ onMounted(async () => {
     <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="carregarDashboard()" />
     <div class="space-y-4" :aria-busy="loading">
     <template v-if="hasLoaded || loading">
+    <section class="grid min-w-0 gap-4 lg:grid-cols-2" aria-label="Caixinhas e cartões"><PlanejamentoResumoCard tipo="caixinhas" /><PlanejamentoResumoCard tipo="cartoes" /></section>
+
     <section v-if="initialLoading" class="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <Skeleton style="animation: none" v-for="item in 8" :key="item" class="h-[140px] w-full rounded-2xl" />
     </section>

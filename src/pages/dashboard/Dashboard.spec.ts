@@ -104,7 +104,7 @@ beforeAll(async () => { setActivePinia(createPinia()); Dashboard = (await import
 
 async function montarDashboard() {
   const wrapper = mount(Dashboard, {
-    global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, Badge: true, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, ModalView: { template: '<div><slot /></div>' } } },
+    global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, Badge: true, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, PlanejamentoResumoCard: { props: ['tipo'], template: '<div data-planejamento>{{tipo}}</div>' }, ModalView: { template: '<div><slot /></div>' } } },
   })
   await new Promise((r) => setTimeout(r, 30))
   await nextTick()
@@ -241,6 +241,31 @@ describe('Continuidade da dashboard geral', () => {
     expect(wrapper.text()).toContain('Não foi possível carregar os dados')
     expect(wrapper.find('.dashboard-widget').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Nenhum card visível')
+    wrapper.unmount()
+  })
+})
+
+
+describe('Cards opcionais do planejamento financeiro', () => {
+  beforeEach(() => { setActivePinia(createPinia()); uiStoreMock = montarUiStore() })
+  it('mantém caixinhas e cartões desligados no layout padrão', async () => {
+    const wrapper = await montarDashboard()
+    expect(wrapper.findAll('[data-planejamento]')).toHaveLength(0)
+    wrapper.unmount()
+  })
+  it('mostra os cards quando o usuário os ativa na personalização', async () => {
+    const { DashboardRepository } = await import('@/repositories/dashboard-repository')
+    vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout: [{ id: 'financeiro:caixinhas', visible: true, order: 26, span: 3 }, { id: 'financeiro:cartoes', visible: true, order: 27, span: 3 }], source: 'USER', canCustomize: true })
+    const wrapper = await montarDashboard()
+    expect(wrapper.findAll('[data-planejamento]').map(w => w.text())).toEqual(['caixinhas', 'cartoes'])
+    wrapper.unmount()
+  })
+  it('a personalização não contorna a permissão do painel financeiro', async () => {
+    uiStoreMock = montarUiStore({ financeiroPainel: false })
+    const { DashboardRepository } = await import('@/repositories/dashboard-repository')
+    vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout: [{ id: 'financeiro:caixinhas', visible: true, order: 26, span: 3 }], source: 'USER', canCustomize: true })
+    const wrapper = await montarDashboard()
+    expect(wrapper.findAll('[data-planejamento]')).toHaveLength(0)
     wrapper.unmount()
   })
 })

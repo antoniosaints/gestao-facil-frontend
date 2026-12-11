@@ -785,6 +785,8 @@ const routes: RouteInterface[] = [
     name: 'financeiro',
     redirect: { name: 'lancamentos-financeiro' },
     children: [
+      { path: 'caixinhas', name: 'financeiro-caixinhas', component: () => import('@/pages/financeiro/planejamento/Caixinhas.vue'), meta: { layout: 'main', permissao: 3, title: 'Caixinhas' } },
+      { path: 'cartoes', name: 'financeiro-cartoes', component: () => import('@/pages/financeiro/planejamento/Cartoes.vue'), meta: { layout: 'main', permissao: 3, title: 'Cartões de crédito' } },
       {
         path: 'lancamentos',
         name: 'lancamentos-financeiro',

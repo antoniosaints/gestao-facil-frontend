@@ -142,3 +142,23 @@ describe('Opção de receita e despesa no formulário financeiro', () => {
     expect(LancamentosRepository.saveComContrapartida).not.toHaveBeenCalled()
   })
 })
+
+
+describe('Lançamentos vinculados ao cartão', () => {
+  it('envia o cartão junto da despesa, sem entrada ou baixa antecipada', async () => {
+    const { wrapper, store } = setup()
+    store.form.tipo = 'DESPESA'
+    store.form.formaPagamento = 'CREDITO'
+    await flushPromises()
+    const card = wrapper.findAllComponents({ name: 'Select2Ajax' }).find(c => c.attributes('placeholder') === 'Vincular a um cartão (opcional)')!
+    expect(card).toBeTruthy()
+    await card.vm.$emit('update:modelValue', 17)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Data da compra')
+    expect(wrapper.find('#criarReceitaDespesa').exists()).toBe(false)
+    expect(wrapper.get('#lancamentoEfetivadoTotal').attributes('disabled')).toBeDefined()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(LancamentosRepository.save).toHaveBeenCalledWith(expect.objectContaining({cartaoCreditoId:17,tipo:'DESPESA',lancamentoEfetivado:false,valorEntrada:0,periodoParcelamento:'MENSAL'}))
+  })
+})

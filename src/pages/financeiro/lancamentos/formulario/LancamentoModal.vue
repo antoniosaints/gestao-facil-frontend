@@ -107,6 +107,9 @@ const params = ref<{
 
 const isEditMode = computed(() => Boolean(store.form.id))
 const criarContrapartida = ref(false)
+const cartaoCreditoId = ref<string | number | null>(null)
+watch([() => store.form.formaPagamento, () => store.form.tipo, () => params.value.metodo], () => { if (store.form.formaPagamento !== 'CREDITO' || store.form.tipo !== 'DESPESA' || params.value.metodo === 'RECORRENTE') cartaoCreditoId.value = null })
+watch(cartaoCreditoId, id => { if (id) { params.value.lancamentoEfetivado = false; params.value.hasEntrada = false; store.form.valorEntrada = ''; store.form.periodoParcelamento = 'MENSAL'; criarContrapartida.value = false; store.form.ignorado = false } })
 const salvando = ref(false)
 let tentativaPar: { assinatura: string; chave: string } | null = null
 const modalOpen = computed({
@@ -176,6 +179,7 @@ const colLimiteRecorrencia = computed(() =>
 const colAutomacaoRecorrencia = 'col-span-12 md:col-span-6'
 
 const labelDataPrincipal = computed(() => {
+  if (cartaoCreditoId.value) return 'Data da compra'
   if (isRecorrente.value) return 'Data de início'
   return params.value.metodo === 'AVISTA' ? 'Data vencimento' : 'Data primeira parcela'
 })
@@ -327,6 +331,9 @@ async function submitFormulario() {
     tipoLancamentoModo: 'AVISTA' | 'PARCELADO' | 'RECORRENTE'
   }
 
+  if (cartaoCreditoId.value) {
+    Object.assign(data, { cartaoCreditoId: Number(cartaoCreditoId.value), lancamentoEfetivado: false, valorEntrada: 0, ignorado: false, periodoParcelamento: 'MENSAL' })
+  }
   const lancouPar = criarContrapartida.value
   if (lancouPar) {
     const assinatura = JSON.stringify(data)
@@ -449,6 +456,7 @@ watch(
   (open) => {
     if (!open) {
       criarContrapartida.value = false
+      cartaoCreditoId.value = null
       tentativaPar = null
       erros.value = {}
       params.value = { metodo: 'AVISTA', lancamentoEfetivado: false, hasEntrada: false }
@@ -465,7 +473,7 @@ watch(
         for="ignorarLancamentoCalculos"
         class="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium dark:bg-card-dark"
       >
-        <Switch id="ignorarLancamentoCalculos" v-model="store.form.ignorado" :disabled="salvando" aria-label="Ignorar nos cálculos" />
+        <Switch id="ignorarLancamentoCalculos" v-model="store.form.ignorado" :disabled="salvando || Boolean(cartaoCreditoId)" aria-label="Ignorar nos cálculos" />
         <span class="whitespace-nowrap sm:hidden">Ignorar</span>
         <span class="hidden whitespace-nowrap sm:inline">Ignorar nos cálculos</span>
       </label>
@@ -591,7 +599,12 @@ watch(
       </template>
 
       <template v-else>
-        <label for="criarReceitaDespesa" class="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-4">
+        <div v-if="store.form.tipo === 'DESPESA' && store.form.formaPagamento === 'CREDITO' && !isRecorrente" class="space-y-2 rounded-lg border bg-muted/20 p-3">
+          <label class="block text-sm font-medium">Cartão de crédito</label>
+          <Select2Ajax v-model="cartaoCreditoId" url="/lancamentos/cartoes/select2" placeholder="Vincular a um cartão (opcional)" allow-clear />
+          <p class="text-xs text-muted-foreground">Ao vincular, as parcelas ficam pendentes nas faturas do cartão, com vencimentos mensais. O pagamento será registrado pela fatura.</p>
+        </div>
+        <label v-if="!cartaoCreditoId" for="criarReceitaDespesa" class="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-4">
           <ArrowLeftRight class="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium">Criar receita e despesa juntas</span>
@@ -739,7 +752,7 @@ watch(
                 >
                   <div class="flex items-center">
                     <label class="relative inline-flex cursor-pointer items-center">
-                      <Switch id="lancamentoEfetivadoTotal" v-model="params.lancamentoEfetivado" />
+                      <Switch id="lancamentoEfetivadoTotal" v-model="params.lancamentoEfetivado" :disabled="Boolean(cartaoCreditoId)" />
                       <span class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300"
                         >{{ criarContrapartida ? 'Efetivar ambos' : 'Efetivado' }}</span
                       >
@@ -758,7 +771,7 @@ watch(
                 >
                   <div class="flex items-center">
                     <label class="relative inline-flex cursor-pointer items-center">
-                      <Switch id="temEntradaLancamento" v-model="params.hasEntrada" />
+                      <Switch id="temEntradaLancamento" v-model="params.hasEntrada" :disabled="Boolean(cartaoCreditoId)" />
                       <span class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                         {{ params.hasEntrada ? 'Sim' : 'Não' }}
                       </span>
@@ -787,7 +800,7 @@ watch(
 
               <div class="col-span-12 md:col-span-6">
                 <label class="mb-1 block text-sm font-medium">Período de parcelamento</label>
-                <Select v-model="store.form.periodoParcelamento">
+                <Select v-model="store.form.periodoParcelamento" :disabled="Boolean(cartaoCreditoId)">
                   <SelectTrigger>
                     <SelectValue placeholder="Período" />
                   </SelectTrigger>

@@ -872,7 +872,7 @@ export interface LancamentoFinanceiro {
   ignorado?: boolean
   notificarVencimento?: boolean
   notificarClienteVencimento?: boolean
-  origemSistema?: 'MANUAL' | 'ASSINATURA_PAGAR'
+  origemSistema?: 'MANUAL' | 'ASSINATURA_PAGAR' | 'EMPRESTIMO' | 'CAIXINHA' | 'CARTAO'
   referenciaRecorrencia?: string | null
   dataLancamento: Date
   dataEntrada?: Date
