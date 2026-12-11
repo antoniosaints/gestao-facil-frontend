@@ -47,6 +47,7 @@ import {
   ExternalLink,
   FileCheck2,
   Headset,
+  KeyRound,
   LoaderCircle,
   MessageCircle,
   PackagePlus,
@@ -102,6 +103,7 @@ const formAbacatePay = reactive<UpdateParametrosConta>({
 })
 
 const iconMap = {
+  api: KeyRound,
   'core-ia': Bot,
   assinaturas: Sparkles,
   whatsapp: MessageCircle,

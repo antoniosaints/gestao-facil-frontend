@@ -23,6 +23,16 @@ function permissoes(nivel: number): Permissoes {
 }
 
 describe('MAIN_MENU_VISIBILITY_OPTIONS', () => {
+  it('mostra o app API somente para administradores com o app ativo', () => {
+    const permissions = (admin: boolean) => new Proxy({} as Permissoes, {
+      get: (_target, key) => key === 'admin' ? admin : { visualizar: true },
+    })
+    expect(sidebarMenuOptions(permissions(true), { api: true }).find(item => item.key === 'api')?.show).toBe(true)
+    expect(sidebarMenuOptions(permissions(false), { api: true }).find(item => item.key === 'api')?.show).toBe(false)
+    expect(sidebarMenuOptions(permissions(true), {}).find(item => item.key === 'api')?.show).toBe(false)
+    expect(getMainMenuVisibilityOptions({ api: true }).some(item => item.key === 'api')).toBe(true)
+    expect(getMainMenuVisibilityOptions({}).some(item => item.key === 'api')).toBe(false)
+  })
   // A tela de configurações renderiza esta lista: estar aqui é o que permite ocultar/mostrar
   // o menu. A Loja Virtual ficava de fora e por isso não aparecia lá.
   it('permite configurar a visibilidade da Loja Virtual', () => {

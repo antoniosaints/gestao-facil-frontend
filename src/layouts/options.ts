@@ -25,6 +25,7 @@ import {
   GitBranchPlus,
   HandCoins,
   Headset,
+  KeyRound,
   Layers3,
   MapPinned,
   MessageCircle,
@@ -121,6 +122,7 @@ export const MAIN_MENU_VISIBILITY_OPTIONS = [
     descricao: 'Ordens de joalheria, peças sob custódia, produção e comissões.',
     icon: Gem,
   },
+  { key: 'api', nome: 'API', descricao: 'Tokens, permissões e documentação para integrações.', icon: KeyRound },
   {
     key: 'notas-fiscais',
     nome: 'Notas fiscais',
@@ -171,6 +173,7 @@ export const APP_MENU_MODULE_KEYS: Partial<Record<MainMenuVisibilityKey, string>
   reservas: 'reservas',
   restaurante: 'restaurante-delivery',
   ourive: 'ourives',
+  api: 'api',
   'notas-fiscais': 'notas-fiscais',
   'core-ia': 'core-ia',
   whatsapp: 'whatsapp',
@@ -347,6 +350,7 @@ export const sidebarMenuOptions = (
   const hasOuriveAccess = ouriveCapabilities.length > 0
   const hasCombosApp = Boolean(appModules.combos)
   const hasVisibleAppsSection =
+    (permissions.admin && Boolean(appModules.api)) ||
     (permissions.financeiro.visualizar && hasAssinaturasApp) ||
     (permissions.vendas.visualizar && hasCoreIaApp) ||
     (permissions.configuracoes.visualizar && hasWhatsappApp) ||
@@ -982,6 +986,10 @@ export const sidebarMenuOptions = (
       nome: 'Apps',
       divisor: true,
       show: hasVisibleAppsSection,
+    },
+    {
+      key: 'api', nome: 'API', icone: KeyRound, color: 'blue',
+      link: '/integracoes/api', show: permissions.admin && Boolean(appModules.api),
     },
     {
       key: 'assinaturas',

@@ -5,6 +5,7 @@ export function isAppAvailable(code: string): boolean {
 }
 
 export const appAccessCatalog: Record<string, { name: string; setup?: string; configuration?: RouteLocationRaw; open: RouteLocationRaw; permission?: number }> = {
+  api: { name: 'API', setup: 'Crie tokens com validade e permissões para suas integrações.', configuration: { name: 'api-integracoes' }, open: { name: 'api-integracoes' }, permission: 4 },
   'core-ia': { name: 'CORE IA', open: { name: 'ia' } },
   whatsapp: { name: 'WhatsApp', setup: 'Cadastre ou conecte uma instância para enviar mensagens.', configuration: { name: 'whatsapp' }, open: { name: 'whatsapp' }, permission: 5 },
   atendimento: { name: 'Atendimento', setup: 'Conecte uma instância WhatsApp para iniciar as conversas.', configuration: { name: 'whatsapp' }, open: { name: 'atendimento' }, permission: 5 },
@@ -54,6 +55,7 @@ export function gatewayAppCode(gateway: string) {
 }
 
 const inactiveErrors: Record<string, string> = {
+  api_module_inactive: 'api',
   whatsapp_module_inactive: 'whatsapp', 'atendimento_app-inativo': 'atendimento',
   core_ia_module_inactive: 'core-ia', combos_module_inactive: 'combos',
   reservas_module_inactive: 'reservas', restaurante_module_inactive: 'restaurante-delivery',

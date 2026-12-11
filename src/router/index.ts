@@ -22,6 +22,12 @@ type RouteMeta = {
 type RouteInterface = RouteRecordRaw & RouteMeta
 
 const routes: RouteInterface[] = [
+  {
+    path: '/integracoes/api',
+    name: 'api-integracoes',
+    component: () => import('@/pages/api/ApiPage.vue'),
+    meta: { layout: 'main', permissao: 4, modulo: 'api' },
+  },
   ...modoFacilRoutes,
   {
     path: '/apps/acesso',
