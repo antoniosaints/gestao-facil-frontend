@@ -1,5 +1,5 @@
 <template>
-    <div class="container mx-auto px-4 py-8">
+    <div class="container mx-auto">
         <h1 class="text-2xl font-bold text-center">
             <Binoculars class="h-6 w-6 inline-flex" /> Atualizações e Novidades
         </h1>

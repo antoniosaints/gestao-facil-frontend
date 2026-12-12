@@ -27,7 +27,7 @@ watch(() => route.query.apps, refresh)
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
+  <main class="mx-auto max-w-3xl space-y-6">
     <header class="space-y-2"><p class="text-sm font-medium text-muted-foreground">Apps necessários</p><h1 class="text-2xl font-semibold">Prepare seu acesso</h1><p class="text-sm text-muted-foreground">Este recurso depende dos apps abaixo. Ative o que estiver faltando e conclua a configuração indicada antes de usar.</p></header>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">Verificando os apps da conta…</p>
     <div v-else-if="failed" role="alert" class="rounded-xl border p-4"><p>Não foi possível verificar os apps. Tente novamente para conferir seu acesso.</p></div>
