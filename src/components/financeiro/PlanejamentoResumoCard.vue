@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { isFinancialPlanningActive } from '@/layouts/moduleAccess'
+import { useUiStore } from '@/stores/ui/uiStore'
+import { computed, onMounted, ref, watch } from 'vue'
 import { PiggyBank, CreditCard, CalendarClock, ArrowUpRight } from 'lucide-vue-next'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -15,6 +17,8 @@ import { formatCurrencyBR } from '@/utils/formatters'
 import { formatFinancialDate } from '@/utils/financialDate'
 import { resolveFileUrl } from '@/utils/fileUrl'
 const props = defineProps<{ tipo: 'caixinhas' | 'cartoes' }>()
+const uiStore = useUiStore()
+const visivel = computed(() => isFinancialPlanningActive(props.tipo, uiStore))
 const caixinhas = ref<Caixinha[]>([]),
   cartoes = ref<CartaoCredito[]>([])
 const { initialLoading, error, run } = useViewRequest()
@@ -24,6 +28,7 @@ const total = computed(() =>
     : cartoes.value.reduce((n, c) => n + c.utilizado, 0),
 )
 async function carregar() {
+  if (!visivel.value) return
   await run(
     async (signal) => (props.tipo === 'caixinhas' ? repo.caixinhas(signal) : repo.cartoes(signal)),
     (data) => {
@@ -33,23 +38,32 @@ async function carregar() {
   )
 }
 onMounted(carregar)
+watch(visivel, (value) => {
+  if (value) carregar()
+})
 useSocketEvent('financeiro:updated', carregar)
 </script>
 <template>
-  <Card class="operation-surface h-full min-w-0 border-border/70 shadow-sm"
-    ><CardHeader class="space-y-0 px-4 pb-2 pt-3"
-      ><div class="flex flex-wrap items-start justify-between gap-2">
-        <CardTitle class="flex items-center gap-2 text-sm"
-          ><component
-            :is="tipo === 'caixinhas' ? PiggyBank : CreditCard"
-            class="size-4 shrink-0 text-primary"
-          />{{ tipo === 'caixinhas' ? 'Caixinhas' : 'Cartões de crédito' }}</CardTitle
+  <Card v-if="visivel" class="operation-surface h-full min-w-0 border-border/70 shadow-sm"
+    ><CardHeader class="space-y-0 px-4 pb-2 pt-3 sm:px-6"
+      ><div class="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle class="flex min-w-0 items-center gap-3 text-base"
+          ><span
+            class="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+            ><component
+              :is="tipo === 'caixinhas' ? PiggyBank : CreditCard"
+              class="size-4"
+              aria-hidden="true" /></span
+          ><span class="min-w-0 break-words leading-5">{{
+            tipo === 'caixinhas' ? 'Caixinhas' : 'Cartões de crédito'
+          }}</span></CardTitle
         ><Button as-child variant="ghost" size="sm"
           ><RouterLink :to="`/financeiro/${tipo}`"
-            >Ver todas <ArrowUpRight class="size-4" /></RouterLink
+            >{{ tipo === 'caixinhas' ? 'Ver todas' : 'Ver todos' }}
+            <ArrowUpRight class="size-4" /></RouterLink
         ></Button>
       </div> </CardHeader
-    ><CardContent class="space-y-2 px-4 pb-3"
+    ><CardContent class="space-y-2 px-4 pb-3 sm:px-6"
       ><Skeleton v-if="initialLoading" class="h-16 w-full" />
       <div v-else-if="error" role="alert" class="space-y-2 text-sm text-destructive">
         <p>Não foi possível carregar este acompanhamento.</p>

@@ -7,6 +7,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const env = loadEnv('development', process.cwd())
 export default defineConfig({
+  server: {
+    // Mantém o HMR sincronizado mesmo quando o editor não emite eventos de arquivo.
+    watch: {
+      usePolling: process.env.CHOKIDAR_USEPOLLING !== '0',
+      interval: Number(process.env.CHOKIDAR_INTERVAL) || 300,
+    },
+  },
   plugins: [
     vue(),
     vueDevTools(),

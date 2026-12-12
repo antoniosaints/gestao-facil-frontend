@@ -1,11 +1,11 @@
 import { ajudaFinanceira } from '@/components/dashboard/ajudaFinanceira'
 
-const saldoHistorico = 'Diferença entre receitas recebidas e despesas pagas em todo o histórico. Saldos iniciais, parcelas em aberto e contas ignoradas ficam fora deste total.'
+const saldoHistorico = 'Saldo inicial das contas operacionais somado às receitas recebidas e descontado das despesas pagas no histórico. Reservas de caixinhas, controles de cartões e contas ignoradas ficam fora deste saldo.'
 
 export const ajudaDashboard: Readonly<Record<string, string>> = {
   'kpi:faturamento': 'Soma o valor das vendas faturadas ou finalizadas no período selecionado.',
   'kpi:ticket-medio': 'Divide o faturamento pela quantidade de vendas faturadas ou finalizadas no período selecionado.',
-  'kpi:saldo-financeiro': saldoHistorico,
+  'kpi:saldo-financeiro': 'Saldo inicial das contas operacionais mais as entradas e saídas efetivadas no histórico. Exclui caixinhas, controles de cartão e contas ignoradas. A previsão soma receitas pendentes e desconta despesas pendentes com vencimento até o fim do mês atual, incluindo atrasadas.',
   'kpi:clientes': 'Quantidade total de clientes cadastrados na empresa, considerando toda a base.',
   'kpi:catalogo': 'Mostra quantos produtos base, variantes e categorias existem no catálogo atual.',
   'kpi:estoque-critico': 'Conta itens com controle de estoque que estão abaixo ou no limite mínimo cadastrado. O detalhe abaixo separa os itens sem estoque.',

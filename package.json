@@ -16,6 +16,7 @@
     "type-check": "vue-tsc --build",
     "format": "prettier --write src/",
     "audit:inputs": "node scripts/audit-inputs.mjs --check",
+    "audit:dates": "node scripts/audit-inputs.mjs --check-dates",
     "qa:inputs": "vite --config vite.input-qa.config.ts",
     "qa:inputs:persistence": "vite --config vite.input-persistence-qa.config.ts"
   },

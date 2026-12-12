@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   BadgePlus,
@@ -52,7 +54,7 @@ const cardsFiltrados = computed(() => {
       .join(' ')
       .toLowerCase()
 
-    return haystack.includes(term)
+    return includesSearchText(haystack, term)
   })
 })
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { vMaska } from '@/lib/maska'
@@ -282,7 +284,7 @@ const filtrados = computed(() => {
   if (!term) return pedidos.value
   return pedidos.value.filter((pedido) =>
     [pedido.codigo, pedido.clienteNomeSnapshot, pedido.clienteTelefone, pedido.Mesa?.nome].some(
-      (value) => value?.toLocaleLowerCase('pt-BR').includes(term),
+      (value) => includesSearchText(value, term),
     ),
   )
 })

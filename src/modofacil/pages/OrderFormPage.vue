@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import FormBack from '../components/FormBack.vue'
 import { useFormDestination } from '../application/formReturn'
 import { Input } from '@/components/ui/input'
@@ -170,7 +172,7 @@ const formDestination = useFormDestination()
         </ul>
         <div class="mf-grid grid grid-cols-1 gap-4 md:grid-cols-2">
           <label
-            >Data de abertura<Input placeholder="dd/mm/aaaa" v-model="date" type="date" /></label
+            >Data de abertura<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="date" model-type="yyyy-MM-dd" /></label
           ><label>Desconto<Input placeholder="0,00" v-model="discount" inputmode="decimal" /></label
           ><label
             >Garantia em dias<Input

@@ -56,7 +56,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PALETTE, useChartTheme } from '@/composables/useChartTheme'
-import { isModuleActive, type ModuleKey } from '@/layouts/moduleAccess'
+import { isModuleActive, isFinancialPlanningActive, type ModuleKey } from '@/layouts/moduleAccess'
 import { AssinaturaRepository, type AssinaturaDashboardResponse } from '@/repositories/assinatura-repository'
 import { CaixaRepository, type ResumoCaixas } from '@/repositories/caixa-repository'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
@@ -83,6 +83,7 @@ type KpiCard = {
   titulo: string
   valor: string | any
   detalhe: string
+  previsao?: string
   icone: any
   colorClass: string
   link?: string
@@ -301,6 +302,7 @@ const todosKpis = computed<KpiCard[]>(() => {
       titulo: 'Saldo financeiro',
       valor: uiStore.permissoes.financeiro.painel ? (financeiro?.saldo || 'R$ 0,00') : EyeClosed,
       detalhe: uiStore.permissoes.financeiro.painel ? `Histórico • Receitas ${financeiro?.receitas || 'R$ 0,00'} • Despesas ${financeiro?.despesas || 'R$ 0,00'}` : 'Sem acesso à essa informação.',
+      previsao: uiStore.permissoes.financeiro.painel && financeiro?.saldoPrevistoMes ? `Previsão para o fim do mês: ${financeiro.saldoPrevistoMes}` : undefined,
       icone: Wallet,
       colorClass: 'text-emerald-600 bg-emerald-500/10',
       link: '/financeiro/painel',
@@ -789,8 +791,8 @@ const widgetCatalog = computed<DashboardWidget[]>(() => [
           descricao: 'Vencimentos de assinaturas e serviços recorrentes.',
           defaultSpan: 3,
         },
-        { id: 'financeiro:caixinhas', kind: 'financial-planning' as const, titulo: 'Caixinhas', descricao: 'Dinheiro guardado, metas e depósitos agendados.', defaultSpan: 3 },
-        { id: 'financeiro:cartoes', kind: 'financial-planning' as const, titulo: 'Cartões de crédito', descricao: 'Faturas e lembretes de vencimento dos cartões.', defaultSpan: 3 },
+        ...(isFinancialPlanningActive('caixinhas', uiStore) ? [{ id: 'financeiro:caixinhas', kind: 'financial-planning' as const, titulo: 'Caixinhas', descricao: 'Dinheiro guardado, metas e depósitos agendados.', defaultSpan: 3 }] : []),
+        ...(isFinancialPlanningActive('cartoes', uiStore) ? [{ id: 'financeiro:cartoes', kind: 'financial-planning' as const, titulo: 'Cartões de crédito', descricao: 'Faturas e lembretes de vencimento dos cartões.', defaultSpan: 3 }] : []),
         {
           id: 'financeiro:resumo-contas',
           kind: 'financial-accounts' as const,
@@ -1219,6 +1221,7 @@ onMounted(async () => {
                 <span v-else>{{ widget.item.valor }}</span>
               </p>
               <p class="text-xs leading-relaxed text-muted-foreground">{{ widget.item.detalhe }}</p>
+              <p v-if="widget.item.previsao" class="border-t border-border/60 pt-2 text-xs text-muted-foreground">{{ widget.item.previsao }}</p>
             </CardContent>
           </Card>
         </RouterLink>

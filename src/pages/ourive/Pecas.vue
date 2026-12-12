@@ -86,6 +86,8 @@
   </section>
 </template>
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, ref } from 'vue'
 import { ArrowUpRight, Gem, ImageOff, RefreshCw, Search } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
@@ -102,9 +104,7 @@ const filteredPieces = computed(() => {
   return !term
     ? pieces.value
     : pieces.value.filter((piece) =>
-        `${piece.descricao} ${piece.codigoRastreio} ${piece.cliente} ${piece.metal || ''}`
-          .toLowerCase()
-          .includes(term),
+        includesSearchText(`${piece.descricao} ${piece.codigoRastreio} ${piece.cliente} ${piece.metal || ''}`, term),
       )
 })
 async function load() {

@@ -355,6 +355,7 @@
                             <CardDescription>Escolha quais atalhos aparecem na sidebar do sistema. Em cada menu você
                                 pode
                                 ocultar também os submenus, deixando visíveis apenas as funções que você realmente usa.
+                                Caixinhas e cartões começam ocultos; seus cards nos painéis acompanham essa escolha.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -440,6 +441,7 @@
 </template>
 
 <script setup lang="ts">
+import { isConfiguredSubmenuVisible, setConfiguredSubmenuVisible } from '@/layouts/submenuVisibility'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import ExperienceSettings from '@/modofacil/components/ExperienceSettings.vue'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
@@ -596,16 +598,13 @@ function submenusVisiveisCount(key: MainMenuVisibilityKey) {
 }
 
 // Submenu visível quando sua key NÃO está na lista (as keys de submenu funcionam como
-// blacklist em menusVisiveis; ausência = visível, mantendo compatibilidade retroativa).
+// blacklist, exceto caixinhas/cartões, que exigem ativação explícita).
 function isSubmenuVisible(subKey: string) {
-    return !(formularioMenus.menusVisiveis ?? []).includes(subKey)
+    return isConfiguredSubmenuVisible(subKey, formularioMenus.menusVisiveis)
 }
 
 function toggleSubmenu(subKey: string, visible: boolean) {
-    const selected = new Set(formularioMenus.menusVisiveis ?? [])
-    if (visible) selected.delete(subKey)
-    else selected.add(subKey)
-    formularioMenus.menusVisiveis = Array.from(selected)
+    formularioMenus.menusVisiveis = setConfiguredSubmenuVisible(formularioMenus.menusVisiveis, subKey, visible)
 }
 
 async function submit(data: UpdateParametrosConta) {

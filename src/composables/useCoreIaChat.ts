@@ -6,6 +6,7 @@ import {
   type CoreIaAttachment,
   type CoreIaAction,
   type CoreIaSource,
+  type CoreIaReportFile,
   type GeminiChatImage,
 } from '@/repositories/gemini-repository'
 
@@ -18,6 +19,7 @@ export type CoreIaMessage = {
   audioName?: string
   actions?: CoreIaAction[]
   sources?: CoreIaSource[]
+  files?: CoreIaReportFile[]
 }
 const messages = ref<CoreIaMessage[]>([])
 const history = ref<any[]>([])
@@ -37,6 +39,37 @@ let retry: {
   messageId: string
 } | null = null
 let retryDecision: { id: string; decision: 'confirm' | 'cancel' } | null = null
+function reportFiles(value: unknown): CoreIaReportFile[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .slice(0, 3)
+    .filter(
+      (f) =>
+        f &&
+        f.mimeType === 'application/pdf' &&
+        typeof f.id === 'string' &&
+        typeof f.name === 'string' &&
+        /^[a-z0-9._-]+\.pdf$/i.test(f.name) &&
+        typeof f.title === 'string' &&
+        typeof f.data === 'string' &&
+        f.data.startsWith('JVBERi0') &&
+        Number.isInteger(f.size) &&
+        f.size > 0 &&
+        f.size <= 2 * 1024 * 1024 &&
+        f.data.length <= 2800000,
+    )
+}
+function trimReportMemory() {
+  const files = messages.value.flatMap((m) => m.files ?? [])
+  let total = files.reduce((sum, f) => sum + (f.data ? f.size : 0), 0)
+  for (const file of files) {
+    if (total <= 8 * 1024 * 1024) break
+    if (file.data) {
+      file.data = undefined
+      total -= file.size
+    }
+  }
+}
 function add(text: string, isUser = false, extra: Partial<CoreIaMessage> = {}) {
   const message = { id: crypto.randomUUID(), text, isUser, ...extra }
   messages.value.push(message)
@@ -98,7 +131,12 @@ export function useCoreIaChat() {
       const data = response.data
       history.value = data.history || []
       message.transcript = data.transcript
-      add(data.reply, false, { actions: data.pendingActions, sources: data.sources })
+      add(data.reply, false, {
+        actions: data.pendingActions,
+        sources: data.sources,
+        files: reportFiles(data.attachments),
+      })
+      trimReportMemory()
       retry = null
       return true
     } catch (err: any) {

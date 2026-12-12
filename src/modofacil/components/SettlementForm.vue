@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { useLookupOptions } from '../adapters/lookups'
 import FormSwitch from './FormSwitch.vue'
 import FormSelect from './FormSelect.vue'
@@ -111,10 +113,10 @@ function confirm() {
       <fieldset :disabled="busy || uncertain" class="mf-stack grid gap-4">
         <section v-if="!review" class="mf-stack grid gap-4">
           <label
-            >Data do recebimento<Input
+            >Data do recebimento<Calendarpicker
               placeholder="dd/mm/aaaa"
               v-model="date"
-              type="date"
+              model-type="yyyy-MM-dd"
               required /></label
           ><PaymentComposer
             :total="total"

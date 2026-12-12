@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { AlertTriangle, BadgeCheck, CalendarDays, Clock3, CreditCard, LoaderCircle, XCircle } from 'lucide-vue-next'
@@ -171,7 +173,7 @@ onMounted(async () => {
           >
             <h2 class="text-2xl">Precisa de outro horário?</h2>
             <div class="mt-4 flex flex-col gap-3 sm:flex-row">
-              <Input v-model="date" type="date" class="h-11" />
+              <Calendarpicker :required="false" v-model="date" model-type="yyyy-MM-dd" class="h-11" />
               <Button variant="outline" @click="loadSlots">Ver horários</Button>
             </div>
             <div v-if="slots.length" class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">

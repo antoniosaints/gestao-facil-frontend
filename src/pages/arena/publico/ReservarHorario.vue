@@ -581,7 +581,7 @@ const novaReserva = () => {
                 </span>
               </p>
               <p class="text-sm text-muted-foreground flex items-center">
-                {{ item.date.toLocaleDateString() }}
+                {{ item.date.toLocaleDateString('pt-BR') }}
                 |
                 {{ formatCurrencyBR(item.price) }}
               </p>

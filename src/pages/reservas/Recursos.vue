@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useConfirm } from '@/composables/useConfirm'
@@ -199,8 +201,8 @@ onMounted(load)
       <DialogContent>
         <DialogHeader><DialogTitle>Adicionar folga ou bloqueio</DialogTitle><p class="text-sm text-muted-foreground">O período ficará indisponível para novas reservas.</p></DialogHeader>
         <form class="space-y-4" @submit.prevent="saveBlock">
-          <div class="space-y-1.5"><Label for="bloqueio-inicio">Início</Label><Input id="bloqueio-inicio" v-model="block.startAt" name="inicio" type="datetime-local" required /></div>
-          <div class="space-y-1.5"><Label for="bloqueio-fim">Fim</Label><Input id="bloqueio-fim" v-model="block.endAt" name="fim" type="datetime-local" required /></div>
+          <div class="space-y-1.5"><Label for="dp-input-bloqueio-inicio">Início</Label><Calendarpicker id="bloqueio-inicio" v-model="block.startAt" name="inicio" model-type="yyyy-MM-dd'T'HH:mm" mode="datetime" required /></div>
+          <div class="space-y-1.5"><Label for="dp-input-bloqueio-fim">Fim</Label><Calendarpicker id="bloqueio-fim" v-model="block.endAt" name="fim" model-type="yyyy-MM-dd'T'HH:mm" mode="datetime" required /></div>
           <div class="space-y-1.5"><Label for="bloqueio-motivo">Motivo</Label><Input id="bloqueio-motivo" v-model="block.reason" name="motivo" autocomplete="off" placeholder="Ex.: férias, manutenção ou evento interno…" /></div>
           <div class="flex justify-end gap-2"><Button type="button" variant="outline" @click="blockOpen = false">Cancelar</Button><Button type="submit" :disabled="saving">Adicionar bloqueio</Button></div>
         </form>

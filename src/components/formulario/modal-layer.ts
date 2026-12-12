@@ -1,4 +1,4 @@
-import { computed, inject, type InjectionKey, type Ref } from 'vue'
+import { computed, inject, normalizeStyle, provide, type InjectionKey, type Ref, type StyleValue } from 'vue'
 
 export const modalLayerKey: InjectionKey<Ref<number>> = Symbol('modal-layer')
 
@@ -20,4 +20,17 @@ export function usePortalLayer(offset: number, fallback = 50) {
   return computed(() => {
     return (currentLayer?.value ?? fallback) + offset
   })
+}
+
+/** Slotted controls must inherit the surface layer, including explicit ModalView styles. */
+export function provideModalContentLayer(fallback: Ref<number>, contentStyle?: () => StyleValue | undefined) {
+  const layer = computed(() => {
+    // An array also normalizes CSS strings and nested style arrays into an object.
+    const style = normalizeStyle([contentStyle?.()])
+    const value = style && typeof style === 'object' ? style.zIndex ?? style['z-index'] : undefined
+    const explicit = value == null || value === '' ? NaN : Number(value)
+    return Number.isFinite(explicit) ? explicit : fallback.value
+  })
+  provide(modalLayerKey, layer)
+  return layer
 }

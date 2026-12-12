@@ -61,6 +61,7 @@ let request = 0,
   selectionRequest = 0
 
 async function options(query: SelectAjaxQuery): Promise<SelectAjaxResult> {
+  query = { ...query, search: query.search.normalize('NFC').trim() }
   let result: SelectAjaxResult
   if (props.loadOptions) result = await props.loadOptions(query)
   else {

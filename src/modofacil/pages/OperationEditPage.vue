@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import FormSelect from '../components/FormSelect.vue'
 import FormBack from '../components/FormBack.vue'
 import { Textarea } from '@/components/ui/textarea'
@@ -233,7 +235,7 @@ async function reload() {
                   :options="[
                     ...statuses.map((status) => ({ value: status, label: status })),
                   ]" /></label
-              ><label>Data<Input placeholder="dd/mm/aaaa" v-model="form.data" type="date" /></label
+              ><label>Data<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="form.data" model-type="yyyy-MM-dd" /></label
               ><label
                 >{{ os ? 'Descrição interna' : 'Observações'
                 }}<Textarea

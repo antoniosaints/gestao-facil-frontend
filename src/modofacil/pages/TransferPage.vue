@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { useLookupOptions } from '../adapters/lookups'
 import FormSelect from '../components/FormSelect.vue'
 import FormBack from '../components/FormBack.vue'
@@ -159,7 +161,7 @@ const formDestination = useFormDestination()
             ><label
               >Valor<Input placeholder="0,00" v-model="value" inputmode="decimal" required /></label
             ><label
-              >Data<Input placeholder="dd/mm/aaaa" v-model="date" type="date" required /></label
+              >Data<Calendarpicker placeholder="dd/mm/aaaa" v-model="date" model-type="yyyy-MM-dd" required /></label
             ><label
               >Descrição<Input
                 placeholder="Ex.: Transferência para a conta principal"
@@ -167,8 +169,8 @@ const formDestination = useFormDestination()
                 required /></label></template
           ><template v-else
             ><label
-              >Vencimentos de<Input placeholder="dd/mm/aaaa" v-model="start" type="date" /></label
-            ><label>Até<Input placeholder="dd/mm/aaaa" v-model="end" type="date" /></label
+              >Vencimentos de<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="start" model-type="yyyy-MM-dd" /></label
+            ><label>Até<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="end" model-type="yyyy-MM-dd" /></label
             ><label
               >Situação<FormSelect
                 v-model="status"

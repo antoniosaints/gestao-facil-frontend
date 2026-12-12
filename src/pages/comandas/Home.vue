@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
@@ -846,7 +848,7 @@ onMounted(loadComandas)
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium">Data</label>
-          <Input v-model="store.faturarForm.dataPagamento" type="date" />
+          <Calendarpicker :required="false" v-model="store.faturarForm.dataPagamento" model-type="yyyy-MM-dd" />
         </div>
         <div class="flex items-center justify-between rounded-lg border border-border bg-card p-3 md:col-span-2">
           <div>

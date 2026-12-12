@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { financialDateKey, formatFinancialDate as dateLabel } from '@/utils/financialDate'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
@@ -358,8 +360,8 @@ onMounted(() => Promise.all([load(), loadSummary()]))
               { value: 'PARCIAL', label: 'Parcial' },
             ]"
         /></label>
-        <label>De<Input placeholder="dd/mm/aaaa" v-model="startInput" type="date" /></label>
-        <label>Até<Input placeholder="dd/mm/aaaa" v-model="endInput" type="date" /></label>
+        <label>De<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="startInput" model-type="yyyy-MM-dd" /></label>
+        <label>Até<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="endInput" model-type="yyyy-MM-dd" /></label>
         <div class="col-span-2 flex items-end justify-end gap-1 md:col-span-1">
           <button :disabled="loading" title="Aplicar filtros" class="!h-10 !min-h-10 !px-3">
             <Search :size="15" /><span class="md:sr-only">Aplicar filtros</span>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, inject, nextTick, onMounted, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
@@ -256,7 +258,7 @@ watch(
 )
 const searchLinks = computed(() =>
   links.value.filter((link) =>
-    link.label.toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')),
+    includesSearchText(link.label, search.value.toLocaleLowerCase('pt-BR')),
   ),
 )
 const searchDomains = computed(() =>

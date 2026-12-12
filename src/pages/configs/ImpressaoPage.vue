@@ -205,6 +205,8 @@
 </template>
 
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -343,7 +345,7 @@ function selectPrinter(p: string) {
 function filterPrinters() {
   const q = filter.value.trim().toLowerCase()
   filtered.value = q
-    ? printers.value.filter((p) => p.toLowerCase().includes(q))
+    ? printers.value.filter((p) => includesSearchText(p, q))
     : [...printers.value]
 }
 

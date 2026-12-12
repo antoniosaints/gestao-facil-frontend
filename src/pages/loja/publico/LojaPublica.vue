@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { LojaRepository, type CheckoutPayload, type PublicStore, type StoreCustomerAccount, type StoreProduct } from '@/repositories/loja-repository'
@@ -43,7 +45,7 @@ const categories = computed(() => [...new Set(products.value.map((p) => p.catego
 const visibleProducts = computed(() => products.value.filter((product) => {
   if (store.value?.capabilities.hideSoldOut && product.available === 0) return false
   const term = search.value.trim().toLowerCase()
-  return (!category.value || product.category === category.value) && (!term || `${product.name} ${product.variant} ${product.category || ''}`.toLowerCase().includes(term))
+  return (!category.value || product.category === category.value) && (!term || includesSearchText(`${product.name} ${product.variant} ${product.category || ''}`, term))
 }))
 const groupedProducts = computed<GroupedProduct[]>(() => groupStoreProducts(visibleProducts.value))
 const detailGroup = ref<GroupedProduct | null>(null)

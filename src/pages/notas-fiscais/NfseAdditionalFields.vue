@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { vMaska } from '@/lib/maska'
 import { computed } from 'vue'
 import { Input } from '@/components/ui/input'
@@ -51,11 +53,11 @@ function toggleIbs(enabled: boolean) {
 <template>
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="space-y-1.5">
-      <Label for="nfse-competencia">Data de competência</Label
-      ><Input
+      <Label for="dp-input-nfse-competencia">Data de competência</Label
+      ><Calendarpicker :required="false"
         id="nfse-competencia"
         v-model="form.dataCompetencia"
-        type="date"
+        model-type="yyyy-MM-dd"
         :disabled="disabled"
       />
       <p class="text-xs text-muted-foreground">Se não preencher, será usada a data atual.</p>

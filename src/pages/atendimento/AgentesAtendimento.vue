@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Button } from '@/components/ui/button'
@@ -59,7 +61,7 @@ const form = reactive<{
 const transferTrigger = computed(() => /(?:^|\s)\/transferir(?:\s+[^\n]*)?$/i.exec(form.prompt))
 const transferTargets = computed(() => {
   const query = transferTrigger.value?.[0].replace(/^\s*\/transferir\s*/i, '').trim().toLocaleLowerCase('pt-BR') || ''
-  return agents.value.filter((agent) => agent.ativo && agent.id !== dialog.editingId && (!query || agent.nome.toLocaleLowerCase('pt-BR').includes(query)))
+  return agents.value.filter((agent) => agent.ativo && agent.id !== dialog.editingId && (!query || includesSearchText(agent.nome, query)))
 })
 
 function insertTransfer(agent: WhatsAppAgent) {

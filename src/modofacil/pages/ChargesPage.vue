@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { Textarea } from '@/components/ui/textarea'
 
 import { Input } from '@/components/ui/input'
@@ -25,7 +27,7 @@ const rows = ref<Row[]>([]),
 const { busy, error, message, uncertain, run } = useDomainMutation()
 const matches = computed(() =>
     rows.value.filter((r) =>
-      `${r.Uid} ${r.status} ${r.valor}`.toLowerCase().includes(search.value.toLowerCase()),
+      includesSearchText(`${r.Uid} ${r.status} ${r.valor}`, search.value.toLowerCase()),
     ),
   ),
   pages = computed(() => Math.max(1, Math.ceil(matches.value.length / 12))),

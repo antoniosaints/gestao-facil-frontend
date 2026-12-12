@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { financialDateKey } from '@/utils/financialDate'
 import { financialPaymentOptions } from '../application/payments'
 import { useLookupOptions } from '../adapters/lookups'
@@ -121,10 +123,10 @@ async function save() {
                 required
                 maxlength="191" /></label
             ><label
-              >Data de lançamento<Input
+              >Data de lançamento<Calendarpicker
                 placeholder="dd/mm/aaaa"
                 v-model="form.data"
-                type="date"
+                model-type="yyyy-MM-dd"
                 required /></label
             ><label
               >Categoria<FormSelect

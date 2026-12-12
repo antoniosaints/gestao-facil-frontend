@@ -1,3 +1,4 @@
+import { formatFinancialDate } from '@/utils/financialDate'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
@@ -92,7 +93,7 @@ export const columnsCobrancas: ColumnDef<CobrancaFinanceira>[] = [
     cell: ({ row }) => {
       return render(BadgeCell, {
         label: row.original.dataVencimento
-          ? new Date(row.original.dataVencimento).toLocaleDateString()
+          ? formatFinancialDate(row.original.dataVencimento)
           : '-',
         color: 'gray',
         icon: Calendar,

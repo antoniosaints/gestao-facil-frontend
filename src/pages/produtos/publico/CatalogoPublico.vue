@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { HashGenerator } from '@/utils/generators'
@@ -68,8 +70,8 @@ const produtosFiltrados = computed(() => {
     const okCategoria = !categoriaAtiva.value || produto.categoria === categoriaAtiva.value
     const okBusca =
       !termo ||
-      produto.nome.toLowerCase().includes(termo) ||
-      (produto.categoria || '').toLowerCase().includes(termo)
+      includesSearchText(produto.nome, termo) ||
+      includesSearchText((produto.categoria || ''), termo)
     return okCategoria && okBusca
   })
 })

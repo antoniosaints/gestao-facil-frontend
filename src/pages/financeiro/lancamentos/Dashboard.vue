@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isFinancialPlanningActive } from '@/layouts/moduleAccess'
 import PlanejamentoResumoCard from '@/components/financeiro/PlanejamentoResumoCard.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { useViewRequest } from '@/composables/useViewRequest'
@@ -131,6 +132,8 @@ type FiltroTipo = 'TODOS' | 'RECEITA' | 'DESPESA'
 
 const toast = useToast()
 const uiStore = useUiStore()
+const caixinhasVisiveis = computed(() => isFinancialPlanningActive('caixinhas', uiStore))
+const cartoesVisiveis = computed(() => isFinancialPlanningActive('cartoes', uiStore))
 const contasFinanceirasStore = useContasFinanceirasStore()
 const lancamentosStore = useLancamentosStore()
 
@@ -510,6 +513,7 @@ async function executarAcaoAssinatura() {
       return
     }
     lancamentosStore.idMutation = parcela.id
+    lancamentosStore.cartaoParcelaEfetivar = parcela.cartaoVinculo?.fatura ?? null
     lancamentosStore.valorParcelaEfetivar = Number(parcela.valor || 0)
     lancamentosStore.contaFinanceiraParcelaEfetivar = parcela.contaFinanceira ?? lancamentoResponse.data?.contasFinanceiroId ?? null
     assinaturaActionOpen.value = false
@@ -604,7 +608,7 @@ onMounted(async () => {
       </Card>
     </section>
 
-    <section class="grid min-w-0 gap-4 lg:grid-cols-2" aria-label="Caixinhas e cartões"><PlanejamentoResumoCard tipo="caixinhas" /><PlanejamentoResumoCard tipo="cartoes" /></section>
+    <section v-if="caixinhasVisiveis || cartoesVisiveis" class="grid min-w-0 gap-4" :class="{ 'lg:grid-cols-2': caixinhasVisiveis && cartoesVisiveis }" aria-label="Caixinhas e cartões"><PlanejamentoResumoCard v-if="caixinhasVisiveis" tipo="caixinhas" /><PlanejamentoResumoCard v-if="cartoesVisiveis" tipo="cartoes" /></section>
 
     <div class="grid w-full min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]">
       <Card class="operation-surface w-full min-w-0 overflow-hidden shadow-sm">

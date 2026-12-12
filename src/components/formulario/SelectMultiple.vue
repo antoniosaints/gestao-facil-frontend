@@ -79,6 +79,8 @@
 </template>
 
 <script lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 
 export interface OptionItem {
@@ -116,7 +118,7 @@ export default defineComponent({
     const filteredOptions = computed(() => {
       const q = query.value.trim().toLowerCase()
       if (!q) return props.options
-      return props.options.filter(o => o.label.toLowerCase().includes(q) || (o.subtitle ?? '').toLowerCase().includes(q))
+      return props.options.filter(o => includesSearchText(o.label, q) || includesSearchText((o.subtitle ?? ''), q))
     })
 
     const selectedLabels = computed(() => {

@@ -1,7 +1,15 @@
 <script setup lang="ts">
+import { formatFinancialMonth } from '@/utils/financialDate'
+
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   CreditCard,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Pencil,
   ReceiptText,
@@ -46,7 +54,7 @@ const filtered = computed(() =>
   rows.value.filter(
     (c) =>
       (arquivados.value || c.ativo) &&
-      c.nome.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
+      includesSearchText(c.nome, search.value.toLocaleLowerCase()),
   ),
 )
 const total = computed(() => rows.value.reduce((n, c) => n + c.utilizado, 0))
@@ -287,9 +295,11 @@ async function vincular(lancamentoId: number) {
     linkBusy.value = false
   }
 }
+const saldoDaFatura = (f: FaturaCartao) => f.saldoDevedor ?? (f.paga ? 0 : f.valor)
 const estado = (f: FaturaCartao) =>
   f.paga
     ? 'Paga'
+    : (f.valorPago ?? 0) > 0 ? 'Parcialmente paga'
     : f.vencimento < today()
       ? 'Vencida'
       : f.fechamento <= today()
@@ -589,16 +599,19 @@ const estado = (f: FaturaCartao) =>
           <div v-for="f in invoices.items" :key="f.id" class="space-y-2 rounded-lg border p-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p class="text-sm font-medium">Fatura {{ f.referencia }} · {{ estado(f) }}</p>
+                <p class="text-sm font-medium">Fatura {{ formatFinancialMonth(f.referencia) }} · {{ estado(f) }}</p>
                 <p class="text-xs text-muted-foreground">
                   Vence {{ formatFinancialDate(f.vencimento) }} ·
                   {{ f._count?.parcelas ?? 0 }} parcela(s)
                 </p>
               </div>
               <span class="whitespace-nowrap text-sm font-semibold tabular-nums">{{
-                formatCurrencyBR(f.valor)
+                formatCurrencyBR(f.paga ? f.valor : saldoDaFatura(f))
               }}</span>
             </div>
+            <p v-if="!f.paga && (f.valorPago ?? 0) > 0" class="text-xs text-muted-foreground">
+              Total {{ formatCurrencyBR(f.valor) }} · Pago {{ formatCurrencyBR(f.valorPago ?? 0) }} · Restante {{ formatCurrencyBR(saldoDaFatura(f)) }}
+            </p>
             <div class="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" @click="detalhes(f.id)">Ver detalhes</Button
               ><Button v-if="!f.paga" size="sm" @click="selected && abrirPagamento(f, selected)"
@@ -625,7 +638,7 @@ const estado = (f: FaturaCartao) =>
     >
     <ModalView
       v-model:open="detailOpen"
-      :title="detail ? `Fatura ${detail.referencia} · ${detail.cartao.nome}` : 'Detalhes da fatura'"
+      :title="detail ? `Fatura ${formatFinancialMonth(detail.referencia)} · ${detail.cartao.nome}` : 'Detalhes da fatura'"
       description="Compras e parcelas vinculadas a esta fatura."
       size="2xl"
       ><div class="space-y-3 px-4">
@@ -635,7 +648,10 @@ const estado = (f: FaturaCartao) =>
         </p>
         <template v-else-if="detail"
           ><div class="space-y-1 rounded-lg border bg-muted/20 p-3">
-            <p class="text-xl font-semibold tabular-nums">{{ formatCurrencyBR(detail.valor) }}</p>
+            <p class="text-xl font-semibold tabular-nums">{{ formatCurrencyBR(detail.paga ? detail.valor : saldoDaFatura(detail)) }}</p>
+            <p class="text-xs text-muted-foreground">
+              Total {{ formatCurrencyBR(detail.valor) }} · Pago {{ formatCurrencyBR(detail.valorPago ?? 0) }} · Restante {{ formatCurrencyBR(saldoDaFatura(detail)) }}
+            </p>
             <p class="text-xs text-muted-foreground">
               Fecha {{ formatFinancialDate(detail.fechamento) }} · Vence
               {{ formatFinancialDate(detail.vencimento) }} · {{ estado(detail) }}
@@ -653,7 +669,7 @@ const estado = (f: FaturaCartao) =>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs text-muted-foreground">
-                Parcela {{ p.numero }} · {{ p.pago ? 'Efetivada' : 'Pendente' }}
+                Parcela {{ p.numero }} · {{ p.pagoIndividualmente ? 'Paga individualmente · abatida da fatura' : p.pago ? 'Efetivada' : 'Pendente' }}
               </p>
               <Button
                 v-if="!detail.paga && !p.pago"
@@ -694,9 +710,10 @@ const estado = (f: FaturaCartao) =>
       ><form class="space-y-4 px-4" @submit.prevent="pagar">
         <fieldset :disabled="paymentBusy" class="min-w-0 space-y-4">
           <div class="rounded-lg border bg-muted/20 p-3">
-            <p class="text-sm">{{ selected?.nome }} · {{ paymentInvoice?.referencia }}</p>
+            <p class="text-sm">{{ selected?.nome }} · {{ formatFinancialMonth(paymentInvoice?.referencia) }}</p>
+            <p class="mt-1 text-xs text-muted-foreground">Saldo restante da fatura</p>
             <p class="mt-1 text-xl font-semibold tabular-nums">
-              {{ formatCurrencyBR(paymentInvoice?.valor ?? 0) }}
+              {{ formatCurrencyBR(paymentInvoice ? saldoDaFatura(paymentInvoice) : 0) }}
             </p>
           </div>
           <div>
@@ -710,12 +727,12 @@ const estado = (f: FaturaCartao) =>
             />
           </div>
           <div>
-            <Label for="fatura-data-pagamento">Data do pagamento *</Label
-            ><Input
+            <Label for="dp-input-fatura-data-pagamento">Data do pagamento *</Label
+            ><Calendarpicker
               id="fatura-data-pagamento"
               v-model="payment.data"
-              type="date"
-              :max="today()"
+              model-type="yyyy-MM-dd"
+              :max-date="today()"
               required
             />
           </div>
@@ -754,61 +771,114 @@ const estado = (f: FaturaCartao) =>
           if (!linkBusy) linkOpen = v
         }
       "
-      :title="`Vincular a ${selected?.nome ?? 'cartão'}`"
-      description="Escolha uma despesa pendente para vincular ao cartão. Os vencimentos serão ajustados às faturas."
+      title="Vincular despesas"
+      :description="selected?.nome"
+      header-class="px-3 pt-3 pb-0 text-left sm:px-6 sm:pt-5"
       size="2xl"
-      ><div class="space-y-3 px-4">
-        <form class="flex flex-wrap gap-2" @submit.prevent="disponiveis()">
+      mobile-variant="dialog"
+      body-class="flex min-h-0 flex-col overflow-hidden p-0"
+    >
+      <div class="shrink-0 space-y-3 border-b px-3 pb-3 pt-3 sm:px-6">
+        <div
+          class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+        >
+          <span
+            >Fecha dia <strong class="text-foreground">{{ selected?.diaFechamento }}</strong></span
+          ><span
+            >Vence dia <strong class="text-foreground">{{ selected?.diaVencimento }}</strong></span
+          >
+        </div>
+        <form class="flex gap-2" @submit.prevent="disponiveis()">
           <Input
             v-model="linkSearch"
             aria-label="Buscar lançamento para vincular"
-            placeholder="Buscar por descrição ou código da despesa..."
+            placeholder="Buscar descrição ou código..."
             class="min-w-0 flex-1"
             :disabled="linkBusy"
-          /><Button type="submit" variant="outline" :disabled="linkLoading || linkBusy"
+          />
+          <Button type="submit" variant="outline" :disabled="linkLoading || linkBusy"
             >Buscar</Button
           >
         </form>
-        <p class="text-xs text-muted-foreground">
-          Mostramos despesas avulsas ou parceladas ainda não efetivadas e sem vínculo com outro
-          cartão, de qualquer período. {{ available.total }} despesa(s) encontrada(s).
-        </p>
+        <p class="text-xs text-muted-foreground">{{ available.total }} despesa(s) encontrada(s).</p>
         <p v-if="linkError" role="alert" class="text-sm text-destructive">{{ linkError }}</p>
-        <Skeleton v-if="linkLoading" class="h-24" /><template v-else
-          ><p v-if="!available.items.length" class="text-sm text-muted-foreground">
-            Nenhum lançamento disponível para vincular.
+      </div>
+      <div
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
+        :aria-busy="linkLoading"
+      >
+        <Skeleton v-if="linkLoading" class="h-36 w-full" />
+        <div v-else class="divide-y overflow-hidden rounded-xl border bg-card">
+          <p v-if="!available.items.length" class="p-6 text-center text-sm text-muted-foreground">
+            Nenhuma despesa encontrada. Tente outra busca.
           </p>
-          <div v-for="l in available.items" :key="l.id" class="space-y-2 rounded-lg border p-3">
-            <div class="flex flex-wrap justify-between gap-2">
-              <p class="min-w-0 flex-1 break-words text-sm font-medium">{{ l.descricao }}</p>
-              <span class="whitespace-nowrap text-sm tabular-nums">{{
+          <article
+            v-for="l in available.items"
+            :key="l.id"
+            class="space-y-2 p-3 transition-colors hover:bg-muted/20 sm:p-4"
+          >
+            <div class="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+              <p class="min-w-0 flex-[1_1_12rem] break-words text-sm font-semibold">
+                {{ l.descricao }}
+              </p>
+              <span class="ml-auto shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{{
                 formatCurrencyBR(l.valorTotal)
               }}</span>
             </div>
-            <p class="text-xs text-muted-foreground">
-              {{ l.Uid }} · {{ formatFinancialDate(l.dataLancamento) }} ·
-              {{ l._count.parcelas }} parcela(s)
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 space-y-1">
+                <span class="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{{
+                  l._count.parcelas === 1 ? 'Compra única' : `${l._count.parcelas} parcelas`
+                }}</span>
+                <p class="break-words text-xs text-muted-foreground">
+                  {{ formatFinancialDate(l.dataLancamento) }} · {{ l.Uid }}
+                </p>
+              </div>
+              <Button
+                v-if="l.podeVincular"
+                variant="outline"
+                size="sm"
+                class="min-h-9 shrink-0"
+                :disabled="linkBusy"
+                @click="vincular(l.id)"
+                ><Link2 class="size-3.5" aria-hidden="true" />Vincular</Button
+              >
+              <span v-else class="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
+                >Indisponível</span
+              >
+            </div>
+            <p v-if="!l.podeVincular" class="text-xs leading-relaxed text-muted-foreground">
+              {{ l.motivo }}
             </p>
-            <Button variant="outline" size="sm" :disabled="linkBusy" @click="vincular(l.id)"
-              ><Link2 class="size-3" />Vincular</Button
-            >
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              :disabled="available.page <= 1 || linkLoading || linkBusy"
-              @click="disponiveis(available.page - 1)"
-              >Anterior</Button
-            ><span class="text-xs">{{ available.page }} de {{ available.totalPages }}</span
-            ><Button
-              variant="outline"
-              :disabled="available.page >= available.totalPages || linkLoading || linkBusy"
-              @click="disponiveis(available.page + 1)"
-              >Próximo</Button
-            >
-          </div></template
-        >
-      </div></ModalView
-    >
+          </article>
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex items-center justify-between gap-2">
+          <Button
+            variant="outline"
+            aria-label="Anterior"
+            class="size-10 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-3"
+            :disabled="available.page <= 1 || linkLoading || linkBusy"
+            @click="disponiveis(available.page - 1)"
+            ><ChevronLeft class="size-4" aria-hidden="true" /><span class="hidden sm:inline"
+              >Anterior</span
+            ></Button
+          >
+          <span class="text-xs text-muted-foreground"
+            >{{ available.page }} de {{ available.totalPages }}</span
+          >
+          <Button
+            variant="outline"
+            aria-label="Próximo"
+            class="size-10 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-3"
+            :disabled="available.page >= available.totalPages || linkLoading || linkBusy"
+            @click="disponiveis(available.page + 1)"
+            ><span class="hidden sm:inline">Próximo</span
+            ><ChevronRight class="size-4" aria-hidden="true"
+          /></Button>
+        </div>
+      </template>
+    </ModalView>
   </div>
 </template>

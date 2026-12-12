@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { financialPaymentOptions } from '../application/payments'
 import { useLookupOptions } from '../adapters/lookups'
 import FormSelect from '../components/FormSelect.vue'
@@ -124,7 +126,7 @@ async function save() {
               inputmode="decimal"
               required /></label
           ><label
-            >Vencimento<Input placeholder="dd/mm/aaaa" v-model="date" type="date" required /></label
+            >Vencimento<Calendarpicker placeholder="dd/mm/aaaa" v-model="date" model-type="yyyy-MM-dd" required /></label
           ><label v-if="part"
             >Aplicar alteração a<FormSelect
               v-model="scope"

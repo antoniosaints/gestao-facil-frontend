@@ -42,6 +42,8 @@ const data = ref<pagarParcela>({
   criarSaldoPendente: false,
 })
 
+const vinculadoCartao = computed(() => Boolean(store.cartaoParcelaEfetivar))
+const enviando = ref(false)
 const valorOriginal = computed(() => Number(store.valorParcelaEfetivar || 0))
 const valorRecebido = computed(() => formatToNumberValue(data.value.valorRecebido || 0))
 const saldoPendente = computed(() => Math.max(0, valorOriginal.value - valorRecebido.value))
@@ -65,19 +67,22 @@ watch(
 const emit = defineEmits(['success'])
 
 async function submit() {
+  if (enviando.value) return
   try {
     if (!store.idMutation) return toast.error('Nenhuma parcela selecionada')
+    enviando.value = true
     await LancamentosRepository.pagarParcela(store.idMutation, {
       dataPagamento: financialDatePayload(data.value.dataPagamento),
       metodoPagamento: data.value.metodoPagamento,
       contaPagamento: data.value.contaPagamento,
       valorRecebido: valorRecebido.value,
-      criarSaldoPendente: data.value.criarSaldoPendente,
-      novoVencimento: data.value.criarSaldoPendente
+      criarSaldoPendente: vinculadoCartao.value ? pagamentoParcial.value : data.value.criarSaldoPendente,
+      novoVencimento: !vinculadoCartao.value && data.value.criarSaldoPendente
         ? data.value.novoVencimento ? financialDatePayload(data.value.novoVencimento) : undefined
         : undefined,
     })
     toast.success('Parcela efetivada com sucesso!')
+    store.cartaoParcelaEfetivar = null
     store.openModalEfetivar = false
     store.idMutation = null
     store.valorParcelaEfetivar = null
@@ -86,11 +91,15 @@ async function submit() {
     emit('success', true)
   } catch (error: any) {
     console.log(error)
-    toast.error(error.response.data.message || 'Erro ao efetivar a parcela')
+    toast.error(error?.response?.data?.message || 'Erro ao efetivar a parcela')
+  } finally {
+    enviando.value = false
   }
 }
 
 function closeModal() {
+  if (enviando.value) return
+  store.cartaoParcelaEfetivar = null
   store.idMutation = null
   store.valorParcelaEfetivar = null
   store.contaFinanceiraParcelaEfetivar = null
@@ -100,17 +109,20 @@ function closeModal() {
 
 <template>
   <ModalView
-    v-model:open="store.openModalEfetivar"
+    :open="store.openModalEfetivar"
+    @update:open="(open: boolean) => { if (!enviando) store.openModalEfetivar = open }"
     title="Efetivar parcela"
-    description="Registre o recebimento integral ou parcial da parcela"
+    :description="vinculadoCartao ? 'O valor pago será abatido da fatura do cartão.' : 'Registre o recebimento integral ou parcial da parcela'"
     size="md"
   >
     <form @submit.prevent="submit">
+      <fieldset :disabled="enviando" class="min-w-0">
       <div class="grid grid-cols-1 gap-2 px-4">
         <div>
-          <label class="block text-sm font-medium mb-1">Valor recebido</label>
+          <label class="block text-sm font-medium mb-1" for="efetivar-valor">{{ vinculadoCartao ? 'Valor pago' : 'Valor recebido' }}</label>
           <div class="flex gap-2">
             <Input
+              id="efetivar-valor"
               v-model="data.valorRecebido"
               v-maska="moneyMaskOptions"
               type="text"
@@ -118,7 +130,7 @@ function closeModal() {
               placeholder="0,00"
             />
             <Button
-              v-if="pagamentoParcial"
+              v-if="pagamentoParcial && !vinculadoCartao"
               type="button"
               variant="outline"
               class="shrink-0"
@@ -142,7 +154,7 @@ function closeModal() {
           </div>
         </div>
         <div
-          v-if="pagamentoParcial && data.criarSaldoPendente"
+          v-if="pagamentoParcial && data.criarSaldoPendente && !vinculadoCartao"
           class="rounded-lg border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900 dark:bg-amber-950/20"
         >
           <label class="block text-sm font-medium mb-1">Vencimento do saldo pendente</label>
@@ -151,12 +163,15 @@ function closeModal() {
             Será criada uma nova parcela de {{ formatCurrencyBR(saldoPendente) }}.
           </p>
         </div>
+        <p v-if="vinculadoCartao" class="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground" role="status">
+          {{ store.cartaoParcelaEfetivar?.paga ? 'Esta fatura já foi paga. A efetivação não gera outra saída de dinheiro.' : pagamentoParcial ? 'O restante continuará vinculado à mesma fatura, com o vencimento original. A conta da compra será preservada.' : 'Este pagamento reduz o saldo da fatura. A conta da compra será preservada.' }}
+        </p>
         <div>
-          <label class="block text-sm font-medium mb-1"> Data efetivação </label>
-          <Calendarpicker :required="true" :teleport="true" v-model="data.dataPagamento" />
+          <label class="block text-sm font-medium mb-1" for="efetivar-data"> Data efetivação </label>
+          <Calendarpicker id="efetivar-data" :required="true" :teleport="true" v-model="data.dataPagamento" />
         </div>
         <div>
-          <label class="block text-sm font-medium mb-1"> Conta </label>
+          <label class="block text-sm font-medium mb-1" for="contasFinanceiroId">{{ vinculadoCartao ? 'Conta de saída do pagamento' : 'Conta' }}</label>
           <Select2Ajax
             id="contasFinanceiroId"
             v-model="data.contaPagamento"
@@ -164,9 +179,9 @@ function closeModal() {
           />
         </div>
         <div>
-          <label class="block text-sm font-medium mb-1"> Método de pagamento </label>
+          <label class="block text-sm font-medium mb-1" for="efetivar-metodo"> Método de pagamento </label>
           <Select v-model="data.metodoPagamento">
-            <SelectTrigger>
+            <SelectTrigger id="efetivar-metodo">
               <SelectValue placeholder="Selecione o metodo" />
             </SelectTrigger>
             <SelectContent>
@@ -185,10 +200,11 @@ function closeModal() {
         <div class="flex flex-wrap gap-2 justify-end mt-4">
           <Button type="button" @click="closeModal" variant="secondary"> Fechar </Button>
           <Button class="bg-blue-500 dark:bg-blue-900 hover:bg-blue-700 dark:text-white">
-            Registrar
+            {{ enviando ? 'Registrando…' : 'Registrar' }}
           </Button>
         </div>
       </div>
+      </fieldset>
     </form>
   </ModalView>
 </template>

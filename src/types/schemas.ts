@@ -935,6 +935,15 @@ export interface ParcelaFinanceiro {
   formaPagamento?: MetodoPagamento
   dataPagamento?: Date
   lancamentoId: number
+  cartaoVinculo?: {
+    fatura: {
+      id: number
+      referencia: string
+      vencimento: string
+      paga: boolean
+      cartao: { id: number; nome: string; final: string | null; cor: string }
+    }
+  } | null
   CobrancasFinanceiras?: CobrancaFinanceira[]
 }
 

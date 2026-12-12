@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { computed, ref, watch } from 'vue'
 import { CirclePlus } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
@@ -115,7 +117,7 @@ async function salvar() {
         </div>
         <div class="space-y-1.5">
           <Label>Data do pagamento / vencimento</Label>
-          <Input v-model="vencimento" type="date" />
+          <Calendarpicker :required="false" v-model="vencimento" model-type="yyyy-MM-dd" />
         </div>
       </div>
 

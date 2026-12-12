@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { financialDateKey as today } from '@/utils/financialDate'
 import { financialPaymentOptions } from '../application/payments'
 import { useLookupOptions } from '../adapters/lookups'
@@ -184,10 +186,10 @@ const formDestination = useFormDestination()
                 : 'Valor'
             }}<Input placeholder="0,00" v-model="value" inputmode="decimal" required /></label
           ><label
-            >Data de lançamento / vencimento<Input
+            >Data de lançamento / vencimento<Calendarpicker
               placeholder="dd/mm/aaaa"
               v-model="date"
-              type="date"
+              model-type="yyyy-MM-dd"
               required /></label
         ></FormSection>
         <FormSection
@@ -249,10 +251,10 @@ const formDestination = useFormDestination()
           ><label
             >Entrada<Input placeholder="0,00" v-model="entry" inputmode="decimal" required /></label
           ><label
-            >Data da entrada<Input
+            >Data da entrada<Calendarpicker
               placeholder="dd/mm/aaaa"
               v-model="entryDate"
-              type="date"
+              model-type="yyyy-MM-dd"
               required /></label
           ><label
             >Desconto<Input placeholder="0,00" v-model="discount" inputmode="decimal" required

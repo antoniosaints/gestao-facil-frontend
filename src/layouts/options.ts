@@ -1,3 +1,4 @@
+import { OPT_IN_SUBMENU_KEYS } from './submenuVisibility'
 import { type Permissoes } from '@/stores/ui/uiStore'
 import type { RestauranteCapability } from '@/repositories/restaurante-repository'
 import type { OuriveCapability } from '@/repositories/ourive-repository'
@@ -307,9 +308,9 @@ export function filterSidebarMenuByVisibility(
   menu: SidebarMenuType[],
   visibleMenuKeys: string[] | null | undefined,
   isRoot = false,
-  hiddenSubmenuKeys: string[] | null | undefined = [],
+  hiddenSubmenuKeys: string[] | null | undefined = [...OPT_IN_SUBMENU_KEYS],
 ): SidebarMenuType[] {
-  const hiddenSubmenus = new Set(hiddenSubmenuKeys ?? [])
+  const hiddenSubmenus = new Set(hiddenSubmenuKeys ?? OPT_IN_SUBMENU_KEYS)
 
   const applyHiddenSubmenus = (item: SidebarMenuType): SidebarMenuType => {
     if (!item.children || hiddenSubmenus.size === 0) return item

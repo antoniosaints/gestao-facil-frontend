@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -61,9 +63,7 @@ const filteredOrders = computed(() => {
   const term = search.value.trim().toLowerCase()
   return term
     ? orders.value.filter((order) =>
-        `${order.codigoRastreio} ${order.ordemServico?.Cliente?.nome || ''} ${order.ordemServico?.descricao || ''}`
-          .toLowerCase()
-          .includes(term),
+        includesSearchText(`${order.codigoRastreio} ${order.ordemServico?.Cliente?.nome || ''} ${order.ordemServico?.descricao || ''}`, term),
       )
     : orders.value
 })

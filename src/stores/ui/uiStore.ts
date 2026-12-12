@@ -1,3 +1,4 @@
+import { resolveHiddenSubmenuKeys } from '@/layouts/submenuVisibility'
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ContaRepository } from '@/repositories/conta-repository'
@@ -83,9 +84,9 @@ export const useUiStore = defineStore('uiStore', () => {
   const ouriveAccess = ref<OuriveAccess>({ papeis: [], capabilities: [], usuarioId: 0 })
   const ouriveAccessLoaded = ref(false)
   const visibleMenuKeys = ref<string[] | null>(null)
-  // Submenus ocultos (keys no formato "pai:filho"). Separado de visibleMenuKeys porque
-  // no payload `menusVisiveis` as keys de topo são whitelist e as de submenu são blacklist.
-  const hiddenSubmenuKeys = ref<string[]>([])
+  // Blacklist efetiva dos submenus, separada da whitelist dos menus principais.
+  // A política converte as ativações explícitas de caixinhas/cartões em visibilidade efetiva.
+  const hiddenSubmenuKeys = ref<string[]>(resolveHiddenSubmenuKeys(null))
   const estiloUi = ref<UiNavigationStyle>('PADRAO')
   const estiloCarregamento = ref<EstiloCarregamento>('ATUAL')
   const usaCarregamentoAnimado = computed(() => estiloCarregamento.value === 'ANIMADO')
@@ -335,12 +336,12 @@ export const useUiStore = defineStore('uiStore', () => {
       }
       if (Array.isArray(response.data?.menusVisiveis)) {
         const keys = response.data.menusVisiveis as string[]
-        // Keys com ":" são submenus ocultos (blacklist); as demais são menus de topo visíveis.
+        // A política resolve submenus legados e as ativações explícitas dos recursos opcionais.
         visibleMenuKeys.value = keys.filter((key) => !key.includes(':'))
-        hiddenSubmenuKeys.value = keys.filter((key) => key.includes(':'))
+        hiddenSubmenuKeys.value = resolveHiddenSubmenuKeys(keys)
       } else {
         visibleMenuKeys.value = null
-        hiddenSubmenuKeys.value = []
+        hiddenSubmenuKeys.value = resolveHiddenSubmenuKeys(null)
       }
       const estiloSalvo = response.data?.estiloUi
       estiloUi.value = ['CARDS', 'SITE', 'SIDEV2'].includes(estiloSalvo)
@@ -361,7 +362,7 @@ export const useUiStore = defineStore('uiStore', () => {
         osLancamentoAutomatico: false,
       }
       visibleMenuKeys.value = null
-      hiddenSubmenuKeys.value = []
+      hiddenSubmenuKeys.value = resolveHiddenSubmenuKeys(null)
       estiloUi.value = 'PADRAO'
       estiloCarregamento.value = 'ATUAL'
       setThemeCustomization(null)

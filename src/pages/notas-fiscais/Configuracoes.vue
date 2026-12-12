@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -209,7 +211,7 @@ onMounted(load)
           <CardContent class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-1.5"><Label for="serie-rps">Série RPS</Label><Input placeholder="Ex.: 1" id="serie-rps" v-model.number="config.serieRps" type="number" min="1" /></div><div class="space-y-1.5"><Label for="codigo-servico">Item da lista de serviços</Label><Input id="codigo-servico" v-model="config.codigoServicoPadrao" inputmode="numeric" placeholder="Ex.: 01.07 — conforme prefeitura" /></div>
             <div class="space-y-1.5"><Label for="codigo-servico-nacional">Código nacional</Label><Input id="codigo-servico-nacional" v-model="config.nfse.codigoServicoNacional" inputmode="numeric" placeholder="Ex.: 010701" /></div><div class="space-y-1.5"><Label for="codigo-tributacao-municipio">Tributação municipal</Label><Input id="codigo-tributacao-municipio" v-model="config.nfse.codigoTributacaoMunicipio" placeholder="Conforme prefeitura" /></div>
-            <div class="space-y-1.5"><Label for="codigo-cnae-nfse">CNAE</Label><Input id="codigo-cnae-nfse" v-model="config.nfse.codigoCnae" inputmode="numeric" placeholder="Opcional" /></div><div class="space-y-1.5"><Label for="data-opcao-simples">Opção pelo Simples</Label><Input id="data-opcao-simples" v-model="config.nfse.dataOpcaoSimples" type="date" /></div>
+            <div class="space-y-1.5"><Label for="codigo-cnae-nfse">CNAE</Label><Input id="codigo-cnae-nfse" v-model="config.nfse.codigoCnae" inputmode="numeric" placeholder="Opcional" /></div><div class="space-y-1.5"><Label for="dp-input-data-opcao-simples">Opção pelo Simples</Label><Calendarpicker :required="false" id="data-opcao-simples" v-model="config.nfse.dataOpcaoSimples" model-type="yyyy-MM-dd" /></div>
             <div class="space-y-1.5"><Label for="regime-especial-nfse">Regime especial NFS-e</Label><Input id="regime-especial-nfse" v-model="config.nfse.regimeEspecialTributacao" maxlength="2" placeholder="1 - conforme município" /></div>
             <div v-for="setting in nfseSettings" :key="setting.key" class="space-y-1.5"><Label :for="`nfse-${setting.key}`">{{ setting.label }}</Label><Select v-model="config.nfse[setting.key]"><SelectTrigger :id="`nfse-${setting.key}`"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="[value, label] in setting.options" :key="value" :value="value">{{ label }}</SelectItem></SelectContent></Select></div>
             <div class="space-y-1.5"><Label for="natureza-operacao-nfse">Natureza da operação NFS-e</Label><Input id="natureza-operacao-nfse" v-model="config.nfse.naturezaOperacao" inputmode="numeric" maxlength="1" placeholder="Código da prefeitura" /></div>

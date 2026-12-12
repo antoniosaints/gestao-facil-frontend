@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import { computed, ref } from 'vue'
 import { ArrowLeftRight, EyeOff, FileDown, Menu, Pencil, Settings2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -79,7 +80,8 @@ async function alternarIgnorado() {
 </script>
 
 <template>
-    <div class="operations-workspace">
+    <div class="operations-workspace inline-flex flex-wrap items-center justify-end gap-2">
+        <VinculoCartaoLancamento :lancamento="data" @updated="store.updateTable()" />
         <DropdownMenu>
             <DropdownMenuTrigger as-child>
                 <Button variant="default" class="w-8 h-8 p-0 text-white">

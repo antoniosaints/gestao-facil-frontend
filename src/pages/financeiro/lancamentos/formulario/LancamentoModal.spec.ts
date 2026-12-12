@@ -12,7 +12,7 @@ vi.mock('@/repositories/lancamento-repository', () => ({
     atualizarLancamento: vi.fn(),
   },
 }))
-vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => ({ hasActiveModule: () => false }) }))
+vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => ({ hasActiveModule: () => false, permissoes: { financeiro: { visualizar: true, painel: true } }, visibleMenuKeys: null, hiddenSubmenuKeys: [], appModules: {} }) }))
 vi.mock('@/stores/clientes/useClientes', () => ({
   useClientesStore: () => ({ openSave: vi.fn() }),
 }))
@@ -54,6 +54,7 @@ function setup(edit = false) {
         ModalView: modal,
         Calendarpicker: true,
         Select2Ajax: true,
+        VinculoCartaoLancamento: true,
         FormularioContas: true,
         FormularioCategorias: true,
         Switch: switchStub,
@@ -148,17 +149,50 @@ describe('Lançamentos vinculados ao cartão', () => {
   it('envia o cartão junto da despesa, sem entrada ou baixa antecipada', async () => {
     const { wrapper, store } = setup()
     store.form.tipo = 'DESPESA'
-    store.form.formaPagamento = 'CREDITO'
+    store.form.formaPagamento = 'DINHEIRO'
     await flushPromises()
-    const card = wrapper.findAllComponents({ name: 'Select2Ajax' }).find(c => c.attributes('placeholder') === 'Vincular a um cartão (opcional)')!
+    const card = wrapper.findAllComponents({ name: 'Select2Ajax' }).find(c => c.attributes('id') === 'cartaoCreditoLancamento')!
     expect(card).toBeTruthy()
     await card.vm.$emit('update:modelValue', 17)
     await flushPromises()
+    expect(store.form.formaPagamento).toBe('CREDITO')
     expect(wrapper.text()).toContain('Data da compra')
     expect(wrapper.find('#criarReceitaDespesa').exists()).toBe(false)
     expect(wrapper.get('#lancamentoEfetivadoTotal').attributes('disabled')).toBeDefined()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(LancamentosRepository.save).toHaveBeenCalledWith(expect.objectContaining({cartaoCreditoId:17,tipo:'DESPESA',lancamentoEfetivado:false,valorEntrada:0,periodoParcelamento:'MENSAL'}))
+    expect(LancamentosRepository.save).toHaveBeenCalledWith(expect.objectContaining({contasFinanceiroId:9,cartaoCreditoId:17,tipo:'DESPESA',lancamentoEfetivado:false,valorEntrada:0,periodoParcelamento:'MENSAL'}))
+  })
+  it('trocar e remover o cartão preserva a conta; despesa a crédito pode ser salva sem cartão', async () => {
+    const { wrapper, store } = setup()
+    store.form.tipo = 'DESPESA'
+    await flushPromises()
+    const card = wrapper.findAllComponents({ name: 'Select2Ajax' }).find(c => c.attributes('id') === 'cartaoCreditoLancamento')!
+    for (const id of [17, 18, null]) {
+      card.vm.$emit('update:modelValue', id)
+      await flushPromises()
+      expect(store.form.contasFinanceiroId).toBe(9)
+    }
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const payload = vi.mocked(LancamentosRepository.save).mock.calls[0][0]
+    expect(payload).toMatchObject({ contasFinanceiroId: 9, tipo: 'DESPESA', formaPagamento: 'CREDITO' })
+    expect(payload).not.toHaveProperty('cartaoCreditoId')
+  })
+  it('continua exigindo conta mesmo com cartão e não oferece vínculo para receitas', async () => {
+    const { wrapper, store } = setup()
+    store.form.tipo = 'DESPESA'
+    await flushPromises()
+    const card = wrapper.findAllComponents({ name: 'Select2Ajax' }).find(c => c.attributes('id') === 'cartaoCreditoLancamento')!
+    card.vm.$emit('update:modelValue', 17)
+    await flushPromises()
+    store.form.contasFinanceiroId = null
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(LancamentosRepository.save).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('A conta financeira é obrigatória.')
+    store.form.tipo = 'RECEITA'
+    await flushPromises()
+    expect(wrapper.findAllComponents({ name: 'Select2Ajax' }).some(c => c.attributes('id') === 'cartaoCreditoLancamento')).toBe(false)
   })
 })

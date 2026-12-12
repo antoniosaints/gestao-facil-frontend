@@ -30,3 +30,14 @@ describe('datas financeiras em Brasília', () => {
     expect(formatFinancialDate('inválida')).toBe('Data inválida')
   })
 })
+
+import { formatFinancialMonth } from './financialDate'
+describe('referências mensais em português', () => {
+  it('exibe ano-mês como mês português sem converter a referência em instante', () => {
+    expect(formatFinancialMonth('2026-08')).toBe('agosto de 2026')
+    expect(formatFinancialMonth('2026-01-01T00:00:00Z')).toBe('janeiro de 2026')
+    expect(formatFinancialMonth('2027-12', 'numeric')).toBe('12/2027')
+    expect(formatFinancialMonth('2026-13')).toBe('Período inválido')
+    expect(formatFinancialMonth(null)).toBe('Período inválido')
+  })
+})

@@ -14,7 +14,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@/lib/utils"
-import { usePortalLayer } from "@/components/formulario/modal-layer"
+import { provideModalContentLayer, usePortalLayer } from "@/components/formulario/modal-layer"
 
 const props = defineProps<
   DialogContentProps & {
@@ -30,7 +30,7 @@ const delegatedProps = reactiveOmit(props, "class", "overlayClass", "overlayStyl
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 const overlayZIndex = usePortalLayer(5, 50)
-const contentZIndex = usePortalLayer(6, 50)
+const contentZIndex = provideModalContentLayer(usePortalLayer(6, 50), () => props.contentStyle)
 </script>
 
 <template>

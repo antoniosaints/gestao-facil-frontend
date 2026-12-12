@@ -95,6 +95,12 @@ walk(path.join(root, 'src'), (file) => {
   if (sfc.template)
     visit(parseTemplate(sfc.template.content), [], content, sfc.template.loc.start.offset, file)
 })
+const nativeDateFields = fields.filter(
+  (f) => ['Input', 'input'].includes(f.tag) && ['date', 'month', 'datetime-local'].includes(f.type),
+)
+const rawDatePickers = fields.filter(
+  (f) => f.tag === 'DatePicker' && f.file !== 'src/components/formulario/calendarpicker.vue',
+)
 const textFields = fields.filter((f) => inputTags.has(f.tag) && !nativeTypes.has(f.type))
 const isEditableConsumer = (f) =>
   !f.readonly && !f.disabled && !f.file.startsWith('src/components/ui/')
@@ -153,6 +159,8 @@ const legacyUnmasked = legacy.filter(
 const report = {
   summary: {
     allFields: fields.length,
+    nativeDateFields: nativeDateFields.length,
+    rawDatePickers: rawDatePickers.length,
     textFields: textFields.length,
     missingPlaceholders: missing.length,
     personalFields: personal.length,
@@ -162,6 +170,8 @@ const report = {
     legacyUnmaskedPersonal: legacyUnmasked.length,
   },
   fields,
+  nativeDateFields,
+  rawDatePickers,
   missingPlaceholders: missing,
   personalFields: personal,
   unmaskedPersonal: unmasked,
@@ -169,7 +179,7 @@ const report = {
   legacyMissingPlaceholders: legacyMissing,
   legacyUnmaskedPersonal: legacyUnmasked,
   exclusions: [
-    'Native date/time/color/file/range/hidden and choice controls',
+    'Native time/color/file/range/hidden and choice controls; dates must use Calendarpicker',
     'Read-only/disabled displays',
     'UI primitives forward consumer attributes; Calendarpicker supplies its default placeholder',
     'PIX keys and searches accept mixed formats; address numbers allow S/N and letters',
@@ -182,9 +192,25 @@ if (output) fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n')
 console.log(JSON.stringify(report.summary))
 if (
   process.argv.includes('--check') &&
-  (missing.length || unmasked.length || legacyMissing.length || legacyUnmasked.length)
+  (nativeDateFields.length ||
+    missing.length ||
+    unmasked.length ||
+    legacyMissing.length ||
+    legacyUnmasked.length)
 ) {
-  for (const field of [...missing, ...unmasked, ...legacyMissing, ...legacyUnmasked])
+  for (const field of [
+    ...nativeDateFields,
+    ...missing,
+    ...unmasked,
+    ...legacyMissing,
+    ...legacyUnmasked,
+  ])
     console.error(`${field.file}:${field.line} ${field.model || field.id || field.name}`)
+  process.exitCode = 1
+}
+
+if (process.argv.includes('--check-dates') && (nativeDateFields.length || rawDatePickers.length)) {
+  for (const field of [...nativeDateFields, ...rawDatePickers])
+    console.error(`${field.file}:${field.line} use Calendarpicker`)
   process.exitCode = 1
 }

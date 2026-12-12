@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useConfirm } from '@/composables/useConfirm'
@@ -97,7 +99,7 @@ const filteredItems = computed(() => {
     if (!term) return true
     return (
     [item.nomePublico, item.Produto?.nome, item.Produto?.nomeVariante].some((value) =>
-      value?.toLocaleLowerCase('pt-BR').includes(term),
+      includesSearchText(value, term),
     ))
   })
 })

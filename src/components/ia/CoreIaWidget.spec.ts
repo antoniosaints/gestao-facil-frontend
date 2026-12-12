@@ -13,6 +13,23 @@ let wrapper: ReturnType<typeof mount>
 beforeEach(() => { route.name = 'produtos'; localStorage.setItem('core-ia-widget-habilitado','true') })
 afterEach(() => { wrapper?.unmount(); document.body.innerHTML = '' })
 describe('Core IA flutuante — navegação por teclado', () => {
+  it('hover só revela o atalho; clique abre o painel e sair com o mouse não o fecha', async () => {
+    wrapper = mount(CoreIaWidget, { attachTo: document.body })
+    const launcher = wrapper.get('button[aria-controls="core-ia-panel"]')
+    await launcher.trigger('mouseenter')
+    expect(wrapper.get('#core-ia-panel').isVisible()).toBe(false)
+    await launcher.trigger('click')
+    await flushPromises()
+    await launcher.trigger('mouseleave')
+    await wrapper.get('#core-ia-panel').trigger('mouseenter')
+    await wrapper.get('#core-ia-panel').trigger('mouseleave')
+    expect(launcher.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#core-ia-panel').isVisible()).toBe(true)
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(launcher.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('#core-ia-panel').isVisible()).toBe(false)
+  })
   it('abre com foco no compositor e devolve o foco ao atalho quando fecha com Escape', async () => {
     wrapper = mount(CoreIaWidget, { attachTo: document.body })
     const launcher = wrapper.get('button[aria-controls="core-ia-panel"]')

@@ -1,3 +1,4 @@
+import { OPT_IN_SUBMENU_KEYS } from './submenuVisibility'
 import type { Permissoes } from '@/stores/ui/uiStore'
 
 /**
@@ -39,7 +40,8 @@ function menuVisivel(ctx: ModuleAccessContext, key: string) {
 }
 
 function submenuVisivel(ctx: ModuleAccessContext, key: string) {
-  return !(ctx.hiddenSubmenuKeys ?? []).includes(key)
+  const hidden: readonly string[] = ctx.hiddenSubmenuKeys ?? OPT_IN_SUBMENU_KEYS
+  return !hidden.includes(key)
 }
 
 function app(ctx: ModuleAccessContext, codigo: string) {
@@ -74,4 +76,13 @@ export function isModuleActive(key: ModuleKey, ctx: ModuleAccessContext): boolea
     default:
       return false
   }
+}
+
+export function isFinancialPlanningActive(
+  tipo: 'caixinhas' | 'cartoes',
+  ctx: ModuleAccessContext,
+): boolean {
+  return isModuleActive('financeiro', ctx) &&
+    ctx.permissoes.financeiro.painel === true &&
+    submenuVisivel(ctx, `financeiro:${tipo}`)
 }

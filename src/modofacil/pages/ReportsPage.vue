@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import FormSelect from '../components/FormSelect.vue'
 import { Input } from '@/components/ui/input'
 
@@ -89,8 +91,8 @@ async function download() {
             @update:model-value="result = null"
             :options="[...options.map((o) => ({ value: o.code, label: o.label }))]" /></label
         ><template v-if="kind !== 'produtos'"
-          ><label>De<Input placeholder="dd/mm/aaaa" v-model="start" type="date" required /></label
-          ><label>Até<Input placeholder="dd/mm/aaaa" v-model="end" type="date" required /></label
+          ><label>De<Calendarpicker placeholder="dd/mm/aaaa" v-model="start" model-type="yyyy-MM-dd" required /></label
+          ><label>Até<Calendarpicker placeholder="dd/mm/aaaa" v-model="end" model-type="yyyy-MM-dd" required /></label
         ></template>
       </div>
       <div class="mf-form-actions mf-actions">

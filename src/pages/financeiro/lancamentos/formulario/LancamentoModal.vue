@@ -14,6 +14,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { isFinancialPlanningActive } from '@/layouts/moduleAccess'
+import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { computed, ref, watch } from 'vue'
 import { vMaska } from '@/lib/maska'
@@ -31,6 +33,7 @@ import FormularioCategorias from '../modais/FormularioCategorias.vue'
 
 const store = useLancamentosStore()
 const storeUi = useUiStore()
+const cartoesVisiveis = computed(() => isFinancialPlanningActive('cartoes', storeUi))
 
 // ---- Fase 3: sugestão de categoria por IA (só com o app core-ia ativo) ----
 const iaFinanceiroAtivo = computed(() => storeUi.hasActiveModule('core-ia'))
@@ -108,8 +111,9 @@ const params = ref<{
 const isEditMode = computed(() => Boolean(store.form.id))
 const criarContrapartida = ref(false)
 const cartaoCreditoId = ref<string | number | null>(null)
+watch(cartoesVisiveis, visible => { if (!visible) cartaoCreditoId.value = null })
 watch([() => store.form.formaPagamento, () => store.form.tipo, () => params.value.metodo], () => { if (store.form.formaPagamento !== 'CREDITO' || store.form.tipo !== 'DESPESA' || params.value.metodo === 'RECORRENTE') cartaoCreditoId.value = null })
-watch(cartaoCreditoId, id => { if (id) { params.value.lancamentoEfetivado = false; params.value.hasEntrada = false; store.form.valorEntrada = ''; store.form.periodoParcelamento = 'MENSAL'; criarContrapartida.value = false; store.form.ignorado = false } })
+watch(cartaoCreditoId, id => { if (id) { store.form.formaPagamento = 'CREDITO'; params.value.lancamentoEfetivado = false; params.value.hasEntrada = false; store.form.valorEntrada = ''; store.form.periodoParcelamento = 'MENSAL'; criarContrapartida.value = false; store.form.ignorado = false } })
 const salvando = ref(false)
 let tentativaPar: { assinatura: string; chave: string } | null = null
 const modalOpen = computed({
@@ -481,6 +485,7 @@ watch(
     <form class="space-y-4 px-4" @submit.prevent="submit">
       <fieldset :disabled="salvando" class="min-w-0 space-y-4">
       <template v-if="isEditMode">
+        <VinculoCartaoLancamento :lancamento="{ id: store.form.id, tipo: store.form.tipo }" @updated="store.updateTable()" />
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div
             class="md:col-span-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
@@ -599,11 +604,14 @@ watch(
       </template>
 
       <template v-else>
-        <div v-if="store.form.tipo === 'DESPESA' && store.form.formaPagamento === 'CREDITO' && !isRecorrente" class="space-y-2 rounded-lg border bg-muted/20 p-3">
-          <label class="block text-sm font-medium">Cartão de crédito</label>
-          <Select2Ajax v-model="cartaoCreditoId" url="/lancamentos/cartoes/select2" placeholder="Vincular a um cartão (opcional)" allow-clear />
-          <p class="text-xs text-muted-foreground">Ao vincular, as parcelas ficam pendentes nas faturas do cartão, com vencimentos mensais. O pagamento será registrado pela fatura.</p>
-        </div>
+        <details v-if="cartoesVisiveis && store.form.tipo === 'DESPESA' && !isRecorrente" class="rounded-lg border border-border/70 bg-muted/10 px-3 py-2.5" :open="Boolean(cartaoCreditoId)">
+          <summary class="cursor-pointer text-sm font-medium text-muted-foreground marker:text-primary">Vincular a uma fatura <span class="font-normal">(opcional)</span></summary>
+          <div class="mt-3 space-y-2">
+            <label for="cartaoCreditoLancamento" class="block text-sm font-medium">Cartão de crédito</label>
+            <Select2Ajax id="cartaoCreditoLancamento" v-model="cartaoCreditoId" url="/lancamentos/cartoes/select2" placeholder="Escolha o cartão" allow-clear />
+            <p class="text-xs leading-relaxed text-muted-foreground">A conta financeira permanece a mesma. O cartão é opcional e vincula a despesa à fatura, cujo fechamento define os vencimentos. O pagamento será registrado pela fatura.</p>
+          </div>
+        </details>
         <label v-if="!cartaoCreditoId" for="criarReceitaDespesa" class="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-4">
           <ArrowLeftRight class="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span class="min-w-0 flex-1">

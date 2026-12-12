@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { hasPermission } from '@/hooks/authorize'
@@ -175,10 +177,10 @@ const cards = computed(() => {
     .filter((modulo) => {
       const matchesSearch =
         !query ||
-        [modulo.nome, modulo.categoria, modulo.descricao || '']
-          .join(' ')
-          .toLowerCase()
-          .includes(query)
+        includesSearchText(
+          [modulo.nome, modulo.categoria, modulo.descricao || ''].join(' '),
+          query,
+        )
 
       const matchesStatus =
         statusFilter.value === 'TODOS' ||

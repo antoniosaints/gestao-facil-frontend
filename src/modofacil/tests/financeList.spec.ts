@@ -1,3 +1,4 @@
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
@@ -124,9 +125,10 @@ describe('consulta financeira', () => {
   })
   it('recusa período invertido sem enviar nova consulta', async () => {
     const { wrapper } = await open()
-    const dates = wrapper.findAll('input[type=date]')
-    await dates[0]!.setValue('2026-10-31')
-    await dates[1]!.setValue('2026-10-01')
+    const dates = wrapper.findAllComponents(Calendarpicker)
+    dates[0]!.vm.$emit('update:modelValue', '2026-10-31')
+    dates[1]!.vm.$emit('update:modelValue', '2026-10-01')
+    await flushPromises()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(api.page).toHaveBeenCalledTimes(1)
@@ -336,7 +338,8 @@ describe('cards como filtros da tabela', () => {
     const { wrapper } = await open()
     await metricButton(wrapper, 'Recebido').trigger('click')
     await flushPromises()
-    await wrapper.findAll('input[type=date]')[1]!.setValue('2026-10-01')
+    wrapper.findAllComponents(Calendarpicker)[1]!.vm.$emit('update:modelValue', '2026-10-01')
+    await flushPromises()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(api.page).toHaveBeenLastCalledWith(

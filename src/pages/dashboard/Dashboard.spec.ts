@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { OPT_IN_SUBMENU_KEYS } from '@/layouts/submenuVisibility'
 import { nextTick } from 'vue'
 
 // Cada repositório vira um espião: além de checar o que a dashboard mostra, queremos provar
@@ -25,7 +26,7 @@ vi.mock('@/repositories/venda-repository', () => ({
 vi.mock('@/repositories/lancamento-repository', () => ({
   LancamentosRepository: {
     getSaldoMensal: espiao('financeiro.saldoMensal', serie),
-    resumoTotal: espiao('financeiro.resumoTotal', { saldo: 'R$ 10,00', receitas: 'R$ 1', despesas: 'R$ 1' }),
+    resumoTotal: espiao('financeiro.resumoTotal', { saldo: 'R$ 10,00', saldoPrevistoMes: 'R$ 25,00', receitas: 'R$ 1', despesas: 'R$ 1' }),
     resumoStatusTotal: espiao('financeiro.status', { pendente: 0, pago: 0 }),
     getDashboardVisaoGeral: espiao('financeiro.painel', { data: { graficos: { fluxo: serie }, contas: [], assinaturasPagar: { totalPrevistoPeriodo: 0, proximas: [], vencidas: [] } } }),
   },
@@ -73,7 +74,7 @@ function montarUiStore(over: { visibleMenuKeys?: string[] | null; appModules?: R
     openSidebar: false,
     appModules: over.appModules ?? { assinaturas: true, atendimento: true, 'loja-virtual': true },
     visibleMenuKeys: 'visibleMenuKeys' in over ? over.visibleMenuKeys : null,
-    hiddenSubmenuKeys: [] as string[],
+    hiddenSubmenuKeys: [...OPT_IN_SUBMENU_KEYS] as string[],
     loadAppModules: vi.fn(async () => ({})),
     permissoes: {
       superadmin: false,
@@ -139,6 +140,12 @@ describe('Dashboard — módulos ativos', () => {
     expect(texto).not.toContain('Serviços em aberto')
     // Gráfico de produtos também some.
     expect(texto).not.toContain('Top produtos')
+  })
+
+  it('exibe a previsão mensal abaixo do saldo e a oculta sem permissão financeira', async () => {
+    expect((await montarDashboard()).text()).toContain('Previsão para o fim do mês: R$ 25,00')
+    uiStoreMock = montarUiStore({ financeiroPainel: false })
+    expect((await montarDashboard()).text()).not.toContain('Previsão para o fim do mês:')
   })
 
   it('não busca dados de módulo inativo', async () => {
@@ -253,7 +260,8 @@ describe('Cards opcionais do planejamento financeiro', () => {
     expect(wrapper.findAll('[data-planejamento]')).toHaveLength(0)
     wrapper.unmount()
   })
-  it('mostra os cards quando o usuário os ativa na personalização', async () => {
+  it('mostra os cards quando o usuário os ativa no menu e na personalização', async () => {
+    uiStoreMock.hiddenSubmenuKeys = []
     const { DashboardRepository } = await import('@/repositories/dashboard-repository')
     vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout: [{ id: 'financeiro:caixinhas', visible: true, order: 26, span: 3 }, { id: 'financeiro:cartoes', visible: true, order: 27, span: 3 }], source: 'USER', canCustomize: true })
     const wrapper = await montarDashboard()
@@ -266,6 +274,27 @@ describe('Cards opcionais do planejamento financeiro', () => {
     vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout: [{ id: 'financeiro:caixinhas', visible: true, order: 26, span: 3 }], source: 'USER', canCustomize: true })
     const wrapper = await montarDashboard()
     expect(wrapper.findAll('[data-planejamento]')).toHaveLength(0)
+    wrapper.unmount()
+  })
+})
+
+
+describe('Visibilidade do menu prevalece sobre o layout salvo da dashboard', () => {
+  beforeEach(() => { setActivePinia(createPinia()); uiStoreMock = montarUiStore() })
+  const layout = [{ id: 'financeiro:caixinhas', visible: true, order: 26, span: 3 }, { id: 'financeiro:cartoes', visible: true, order: 27, span: 3 }]
+  it('não monta os cards quando os menus estão ocultos por padrão, mesmo com layout antigo ativado', async () => {
+    const { DashboardRepository } = await import('@/repositories/dashboard-repository')
+    vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout, source: 'USER', canCustomize: true })
+    const wrapper = await montarDashboard()
+    expect(wrapper.findAll('[data-planejamento]')).toHaveLength(0)
+    wrapper.unmount()
+  })
+  it('oculta apenas o card do menu desativado', async () => {
+    uiStoreMock.hiddenSubmenuKeys = ['financeiro:cartoes']
+    const { DashboardRepository } = await import('@/repositories/dashboard-repository')
+    vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout, source: 'USER', canCustomize: true })
+    const wrapper = await montarDashboard()
+    expect(wrapper.findAll('[data-planejamento]').map(w => w.text())).toEqual(['caixinhas'])
     wrapper.unmount()
   })
 })

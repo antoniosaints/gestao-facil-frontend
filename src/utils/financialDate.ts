@@ -40,3 +40,20 @@ export function formatFinancialDate(value: Date | string, showTime = false): str
     .slice(11, 16)
   return `${dateLabel} ${time}`
 }
+
+/** Referências mensais são meses civis, não instantes (2026-08 → agosto de 2026). */
+export function formatFinancialMonth(
+  value: Date | string | null | undefined,
+  style: 'long' | 'numeric' = 'long',
+): string {
+  if (!value) return 'Período inválido'
+  const key = typeof value === 'string' ? value : financialDateKey(value)
+  const match = /^(\d{4})-(0[1-9]|1[0-2])(?:$|[-T])/.exec(key)
+  if (!match) return 'Período inválido'
+  if (style === 'numeric') return `${match[2]}/${match[1]}`
+  return new Intl.DateTimeFormat('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${match[1]}-${match[2]}-15T12:00:00Z`))
+}

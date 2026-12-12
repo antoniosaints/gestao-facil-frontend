@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import {
   Table,
   TableBody,
@@ -172,10 +174,10 @@ onMounted(load)
               aria-hidden="true"
             />
             <label class="min-w-0 flex-1 sm:flex-none"
-              >De<Input placeholder="dd/mm/aaaa" v-model="start" type="date" required :max="end"
+              >De<Calendarpicker placeholder="dd/mm/aaaa" v-model="start" model-type="yyyy-MM-dd" required :max-date="end"
             /></label>
             <label class="min-w-0 flex-1 sm:flex-none"
-              >Até<Input placeholder="dd/mm/aaaa" v-model="end" type="date" required :min="start"
+              >Até<Calendarpicker placeholder="dd/mm/aaaa" v-model="end" model-type="yyyy-MM-dd" required :min-date="start"
             /></label>
             <button
               :disabled="loading"

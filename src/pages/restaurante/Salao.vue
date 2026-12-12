@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Badge } from '@/components/ui/badge'
@@ -109,7 +113,7 @@ const filtradas = computed(() => {
   return mesas.value.filter(
     (mesa) =>
       (filtro.value === 'TODAS' || mesa.status === filtro.value) &&
-      (!termo || mesa.nome.toLocaleLowerCase('pt-BR').includes(termo)),
+      (!termo || includesSearchText(mesa.nome, termo)),
   )
 })
 const sessaoAtual = computed(() => mesaAtual.value?.sessoes[0])
@@ -545,7 +549,7 @@ onMounted(() => carregar())
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium">Data</label>
-          <Input v-model="comandasStore.faturarForm.dataPagamento" type="date" />
+          <Calendarpicker :required="false" v-model="comandasStore.faturarForm.dataPagamento" model-type="yyyy-MM-dd" />
         </div>
         <div
           class="flex items-center justify-between rounded-lg border border-border bg-card p-3 md:col-span-2"

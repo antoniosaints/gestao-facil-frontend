@@ -101,6 +101,7 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
   const openModalDre = ref(false)
   const openModalLote = ref(false)
   const idMutation = ref<number | null>(null)
+  const cartaoParcelaEfetivar = ref<{ referencia: string; paga: boolean } | null>(null)
   const valorParcelaEfetivar = ref<number | null>(null)
   const contaFinanceiraParcelaEfetivar = ref<number | null>(null)
   const currentMonth = ref(financialDateInput())
@@ -257,6 +258,7 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
   return {
     openModal,
     idMutation,
+    cartaoParcelaEfetivar,
     valorParcelaEfetivar,
     contaFinanceiraParcelaEfetivar,
     openModalPropor,

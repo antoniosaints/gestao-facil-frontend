@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { ref, computed, nextTick } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -52,7 +54,7 @@ const chats = ref<Chat[]>([
 const filteredChats = computed(() => {
     if (!searchTerm.value) return chats.value
     return chats.value.filter(chat =>
-        chat.name.toLowerCase().includes(searchTerm.value.toLowerCase())
+        includesSearchText(chat.name, searchTerm.value.toLowerCase())
     )
 })
 

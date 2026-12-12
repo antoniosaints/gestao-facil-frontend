@@ -10,6 +10,14 @@ export type CoreIaAction = {
   state?: 'pending' | 'done'
 }
 export type CoreIaSource = { id: string; title: string; routes: string[] }
+export type CoreIaReportFile = {
+  id: string
+  name: string
+  title: string
+  mimeType: 'application/pdf'
+  size: number
+  data?: string
+}
 export type CoreIaReply = {
   reply: string
   history: any[]
@@ -17,6 +25,7 @@ export type CoreIaReply = {
   pendingActions?: CoreIaAction[]
   actionId?: string
   sources?: CoreIaSource[]
+  attachments?: CoreIaReportFile[]
 }
 function attachmentPayload(value?: CoreIaAttachment | null) {
   return value ? { data: value.data, mimeType: value.mimeType, name: value.name } : undefined

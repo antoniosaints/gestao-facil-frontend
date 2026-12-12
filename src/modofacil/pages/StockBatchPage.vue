@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import FormResultLink from '../components/FormResultLink.vue'
 import FormBack from '../components/FormBack.vue'
 import { useFormDestination } from '../application/formReturn'
@@ -165,10 +167,10 @@ const formDestination = useFormDestination()
             </button>
             <div class="mf-grid grid grid-cols-1 gap-4 md:grid-cols-2">
               <label
-                >Data de entrada<Input
+                >Data de entrada<Calendarpicker
                   placeholder="dd/mm/aaaa"
                   v-model="date"
-                  type="date"
+                  model-type="yyyy-MM-dd"
                   required /></label
               ><label
                 >Nota fiscal<Input

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { endOfDay, startOfDay } from 'date-fns'
 import * as L from 'leaflet'
@@ -120,9 +122,7 @@ const visibleOrders = computed(() => {
         !term ||
         [order.codigo, order.clienteNomeSnapshot, order.clienteTelefone, endereco(order)].some(
           (value) =>
-            String(value || '')
-              .toLocaleLowerCase('pt-BR')
-              .includes(term),
+            includesSearchText(String(value || ''), term),
         ),
     )
     .sort(

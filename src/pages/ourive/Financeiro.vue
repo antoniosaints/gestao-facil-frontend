@@ -146,7 +146,7 @@
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="grid gap-1 text-sm font-medium">
               Competência
-              <Input v-model="proForm.competencia" type="month" />
+              <Calendarpicker :required="false" v-model="proForm.competencia" model-type="yyyy-MM" mode="month" />
             </label>
             <label class="grid gap-1 text-sm font-medium">
               Valor (R$)
@@ -174,6 +174,11 @@
 </template>
 
 <script setup lang="ts">
+import { formatFinancialMonth } from '@/utils/financialDate'
+
+
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
 import { HandCoins, RefreshCw, WalletCards } from 'lucide-vue-next'
@@ -220,8 +225,7 @@ const proForm = reactive({
 const money = (value: unknown) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value || 0))
 const formatDate = (value: string) => new Date(value).toLocaleDateString('pt-BR')
-const formatMonth = (value: string) =>
-  new Date(value).toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' })
+const formatMonth = (value: string) => formatFinancialMonth(value, 'numeric')
 const totalPending = computed(() =>
   transfers.value.reduce((total, item) => total + Number(item.valor || 0), 0),
 )

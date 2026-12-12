@@ -246,6 +246,7 @@ function abrirCobranca() {
 function efetivarParcelaFinanceira(parcela: any, lancamento?: any) {
   if (!parcela?.id) return
   storeLancamentos.idMutation = Number(parcela.id)
+  storeLancamentos.cartaoParcelaEfetivar = parcela.cartaoVinculo?.fatura ?? null
   storeLancamentos.valorParcelaEfetivar = Number(parcela.valor || 0)
   storeLancamentos.contaFinanceiraParcelaEfetivar =
     parcela.contaFinanceira ?? lancamento?.contasFinanceiroId ?? null

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import '../products.css'
 import { useRoute } from 'vue-router'
 import { linkedRecordId } from '@/components/navigation/linkedRecord'
@@ -34,7 +36,7 @@ const categoriasFiltradas = computed(() => {
   if (/^#\d+$/.test(term)) return categorias.value.filter((categoria) => categoria.id === Number(term.slice(1)))
 
   return categorias.value.filter((categoria) =>
-    [categoria.nome, categoria.Uid || '', categoria.status || ''].join(' ').toLowerCase().includes(term),
+    includesSearchText([categoria.nome, categoria.Uid || '', categoria.status || ''].join(' '), term),
   )
 })
 

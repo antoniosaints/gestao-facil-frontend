@@ -49,6 +49,32 @@ describe('Select2Ajax compartilhado', () => {
     expect(urls).toContain('/pessoas/select?tipo=CLIENTE&search=&page=1&loja=A+%26+B')
     expect(wrapper.text()).toContain('Cliente existente')
   })
+  it('normaliza apenas a composição Unicode da busca e mantém seleção/nomes intactos', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    http.get.mockResolvedValue({ data: { results: [{ id: 7, label: 'Feijão' }] } })
+    const wrapper = render({ url: '/produtos/select2', modelValue: 7 })
+    await flushPromises()
+    await wrapper.get('input').setValue('  Feija\u0303o  ')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(http.get).toHaveBeenLastCalledWith('/produtos/select2?search=Feij%C3%A3o&page=1')
+    expect(wrapper.text()).toContain('Feijão')
+    expect(wrapper.emitted('select')).toBeUndefined()
+  })
+  it('exibe a categoria retornada para prefixos com e sem acento, sem refiltrar o rótulo', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const option = { id: 6, label: 'Empréstimo pessoal', caminho: 'Receitas › Empréstimo pessoal' }
+    http.get.mockResolvedValue({ data: { results: [option] } })
+    const wrapper = render({ url: '/lancamentos/categorias/select2' })
+    for (const term of ['empre', 'empré', 'emprestimo', 'empréstimo']) {
+      await wrapper.get('input').setValue(term)
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      expect(wrapper.text()).toContain(option.caminho)
+      expect(wrapper.text()).not.toContain('Nenhum resultado')
+      expect(http.get).toHaveBeenLastCalledWith(`/lancamentos/categorias/select2?search=${encodeURIComponent(term)}&page=1`)
+    }
+  })
   it('carrega mais opções e emite o registro completo sem uma segunda busca de domínio', async () => {
     const record = { id: 2, nome: 'Produto', preco: 12, estoque: 5 }
     const loadOptions = vi.fn(async ({ page }) => ({

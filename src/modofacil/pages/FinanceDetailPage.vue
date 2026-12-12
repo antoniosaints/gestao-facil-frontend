@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
@@ -590,10 +592,10 @@ async function reverse() {
                 inputmode="decimal"
                 required /></label
             ><label
-              >Data de pagamento<Input
+              >Data de pagamento<Calendarpicker
                 placeholder="dd/mm/aaaa"
                 v-model="date"
-                type="date"
+                model-type="yyyy-MM-dd"
                 required /></label
             ><label
               >Conta financeira<FormSelect
@@ -603,10 +605,10 @@ async function reverse() {
                 placeholder="Escolha a conta" /></label
             ><label>Método<FormSelect v-model="method" :options="financialPaymentOptions" /></label
             ><label v-if="remaining > 0"
-              >Vencimento do saldo pendente<Input
+              >Vencimento do saldo pendente<Calendarpicker
                 placeholder="dd/mm/aaaa"
                 v-model="due"
-                type="date"
+                model-type="yyyy-MM-dd"
                 required
               /><small>O domínio criará uma nova parcela de {{ money(remaining) }}.</small></label
             ></template

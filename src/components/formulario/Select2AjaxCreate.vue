@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onMounted, ref, watch } from 'vue'
+import { normalizeSearchText } from '@/utils/searchText'
+import { computed, getCurrentInstance, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { Plus, X } from 'lucide-vue-next'
 import http from '@/utils/axios'
 import { Input } from '@/components/ui/input'
@@ -54,13 +55,15 @@ const creating = ref(false)
 const highlightedIndex = ref(-1)
 const instanceUid = getCurrentInstance()?.uid ?? 0
 let timeout: ReturnType<typeof setTimeout> | null = null
+let request = 0
 
-const normalizedSearch = computed(() => search.value.trim())
+const normalizedSearch = computed(() => search.value.normalize('NFC').trim())
 const canCreate = computed(() => {
-  const value = normalizedSearch.value.toLocaleLowerCase('pt-BR')
+  const value = normalizeSearchText(normalizedSearch.value)
   return (
+    !loading.value &&
     value.length >= 2 &&
-    !items.value.some((item) => item.label.trim().toLocaleLowerCase('pt-BR') === value)
+    !items.value.some((item) => normalizeSearchText(item.label) === value)
   )
 })
 
@@ -76,16 +79,18 @@ function clearSelection() {
   label.value = ''
 }
 async function fetchItems() {
+  const token = ++request
   loading.value = true
   try {
     const connector = props.url.includes('?') ? '&' : '?'
     const { data } = await http.get(
-      buildUrl(`${connector}search=${encodeURIComponent(search.value)}`),
+      buildUrl(`${connector}search=${encodeURIComponent(search.value.normalize('NFC').trim())}`),
     )
+    if (token !== request) return
     items.value = data.results ?? []
     highlightedIndex.value = items.value.length ? 0 : -1
   } finally {
-    loading.value = false
+    if (token === request) loading.value = false
   }
 }
 async function fetchById(id: string | number) {
@@ -172,6 +177,8 @@ watch(
 )
 watch(selectedId, (value) => emit('update:modelValue', value ?? null))
 watch(search, () => {
+  request++
+  loading.value = true
   if (timeout) clearTimeout(timeout)
   timeout = setTimeout(fetchItems, 300)
 })
@@ -181,6 +188,10 @@ watch(isOpen, (opened) => {
   focusSearchField()
 })
 onMounted(fetchItems)
+onBeforeUnmount(() => {
+  request++
+  if (timeout) clearTimeout(timeout)
+})
 defineExpose({ open, focus: open })
 </script>
 

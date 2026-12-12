@@ -21,6 +21,8 @@ export interface FaturaCartao {
   fechamento: string
   vencimento: string
   valor: number
+  valorPago?: number
+  saldoDevedor?: number
   paga: boolean
   pagaEm: string | null
   lembrar?: boolean
@@ -53,6 +55,7 @@ export interface FaturaDetalhe extends FaturaCartao {
     numero: number
     valor: number
     pago: boolean
+    pagoIndividualmente?: boolean
   }>
 }
 export interface Pagina<T> {
@@ -70,6 +73,18 @@ export interface MovimentoCaixinha {
   contaFinanceiraId: number | null
   competencia: string | null
 }
+export interface VinculoCartaoLancamento {
+  id: number
+  descricao: string
+  valorTotal: number
+  dataLancamento: string
+  numeroParcelas: number
+  podeVincular: boolean
+  motivo: string | null
+  cartao: { id: number; nome: string; final: string | null; cor: string } | null
+  faturas: Array<{ id: number; referencia: string; vencimento: string; paga: boolean }>
+  podeDesvincular: boolean
+}
 export interface LancamentoDisponivel {
   id: number
   Uid: string
@@ -77,6 +92,8 @@ export interface LancamentoDisponivel {
   valorTotal: number
   dataLancamento: string
   _count: { parcelas: number }
+  podeVincular: boolean
+  motivo: string | null
 }
 const base = '/lancamentos'
 const get = async <T>(path: string, params?: object, signal?: AbortSignal) =>
@@ -110,6 +127,7 @@ export const PlanejamentoFinanceiroRepository = {
   efetivar: (id: number) => post(`/faturas-cartao/${id}/efetivar`),
   disponiveis: (search = '', page = 1) =>
     get<Pagina<LancamentoDisponivel>>('/cartoes/lancamentos-disponiveis', { search, page }),
+  vinculo: (id: number) => get<VinculoCartaoLancamento>(`/cartoes/lancamentos/${id}/vinculo`),
   vincular: (lancamentoId: number, cartaoId: number) =>
     post(`/cartoes/lancamentos/${lancamentoId}/vinculo`, { cartaoId }),
   desvincular: (lancamentoId: number) =>

@@ -69,7 +69,7 @@ describe('Core IA — chat completo e flutuante', () => {
       expect(GeminiRepository.chat).toHaveBeenCalledOnce()
       expect(GeminiRepository.decide).not.toHaveBeenCalled()
       expect(wrapper.text()).toContain('Maria')
-      expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+      expect(wrapper.get('textarea').attributes('disabled')).toBeUndefined()
       await wrapper.get(`[data-action-id="${review.id}"] button`).trigger('click')
       await flushPromises()
       expect(GeminiRepository.decide).toHaveBeenCalledWith(review.id, 'confirm', expect.any(Array))
@@ -229,6 +229,51 @@ describe('Core IA — chat completo e flutuante', () => {
     expect(wrapper.text()).not.toContain('Dados da conta anterior')
     ui.usuarioLogged.contaId = 1
   })
+  for (const embedded of [false, true])
+    it(`anexa e baixa PDF e permite mudar de assunto com revisão pendente (${embedded})`, async () => {
+      const review = action()
+      const binary = '%PDF-1.7\nfixture'
+      const file = {
+        id: crypto.randomUUID(),
+        title: 'Pendências financeiras de novembro',
+        name: 'financeiro-2026-11.pdf',
+        mimeType: 'application/pdf' as const,
+        size: binary.length,
+        data: btoa(binary),
+      }
+      vi.mocked(GeminiRepository.chat)
+        .mockResolvedValueOnce(response({ pendingActions: [review] }))
+        .mockResolvedValueOnce(response({ reply: 'PDF gerado.', attachments: [file] }))
+        .mockResolvedValueOnce(response({ reply: 'Agora as vendas.' }))
+      const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      const wrapper = chat(embedded)
+      await wrapper.get('textarea').setValue('Cadastre Maria')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      await wrapper.get('textarea').setValue('Pendências de novembro em PDF')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(GeminiRepository.decide).not.toHaveBeenCalled()
+      const card = wrapper.get(`[data-report-file="${file.id}"]`)
+      expect(card.text()).toContain(file.title)
+      await card.get('button').trigger('click')
+      expect(clicked).toHaveBeenCalledOnce()
+      expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
+      const other = chat(!embedded)
+      expect(other.find(`[data-report-file="${file.id}"]`).exists()).toBe(true)
+      await wrapper.get('textarea').setValue('Agora as vendas')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(JSON.stringify(vi.mocked(GeminiRepository.chat).mock.calls.at(-1))).not.toContain(
+        file.data,
+      )
+      expect(wrapper.find('[data-action-id] button').exists()).toBe(true)
+      ui.usuarioLogged.contaId++
+      await flushPromises()
+      expect(other.find('[data-report-file]').exists()).toBe(false)
+      expect(wrapper.find('[data-report-file]').exists()).toBe(false)
+      clicked.mockRestore()
+    })
   it('escapa conteúdo e não permite links executáveis', () => {
     const html = formatCoreIaMessage('<img src=x onerror=alert(1)> [clique](javascript:alert(1))')
     expect(html).not.toContain('<img')

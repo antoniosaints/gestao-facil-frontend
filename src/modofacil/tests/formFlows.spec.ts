@@ -1,3 +1,4 @@
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
@@ -141,7 +142,18 @@ async function open(
 }
 const label = (w: any, text: string) =>
   w.findAll('label').find((l: any) => l.text().trim().startsWith(text))!
-const field = (w: any, text: string) => label(w, text).get('input,textarea')
+const field = (w: any, text: string) => {
+  const container = label(w, text)
+  const calendar = container.findComponent(Calendarpicker)
+  return calendar.exists()
+    ? {
+        setValue: async (value: string) => {
+          calendar.vm.$emit('update:modelValue', value)
+          await flushPromises()
+        },
+      }
+    : container.get('input,textarea')
+}
 const button = (w: any, text: string) =>
   w
     .findAll('button')

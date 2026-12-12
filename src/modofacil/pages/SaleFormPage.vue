@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import FormSelect from '../components/FormSelect.vue'
 import FormResultLink from '../components/FormResultLink.vue'
 import FormBack from '../components/FormBack.vue'
@@ -228,7 +230,7 @@ const formDestination = useFormDestination()
             "
           /><button v-if="client" type="button" @click="client = null">Remover cliente</button>
           <div class="mf-grid grid grid-cols-1 gap-4 md:grid-cols-2">
-            <label>Data<Input placeholder="dd/mm/aaaa" v-model="date" type="date" required /></label
+            <label>Data<Calendarpicker placeholder="dd/mm/aaaa" v-model="date" model-type="yyyy-MM-dd" required /></label
             ><label
               >Desconto total<Input
                 placeholder="0,00"
@@ -262,7 +264,7 @@ const formDestination = useFormDestination()
                 max="36"
                 step="1" /></label
             ><label
-              >Primeiro vencimento<Input placeholder="dd/mm/aaaa" v-model="due" type="date"
+              >Primeiro vencimento<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="due" model-type="yyyy-MM-dd"
             /></label>
           </div>
         </section>

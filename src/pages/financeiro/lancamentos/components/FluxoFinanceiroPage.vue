@@ -410,7 +410,8 @@ function gerarCobrancaParcela(idParcela: number, valor?: number) {
   })
 }
 
-function efetivarParcela(id: number, valor?: number, contaFinanceiraId?: number | null) {
+function efetivarParcela(id: number, valor?: number, contaFinanceiraId?: number | null, cartaoVinculo?: LancamentoDia['cartaoVinculo']) {
+  store.cartaoParcelaEfetivar = cartaoVinculo?.fatura ?? null
   store.idMutation = id
   store.valorParcelaEfetivar = Number(valor || 0)
   store.contaFinanceiraParcelaEfetivar = contaFinanceiraId ?? null
@@ -477,7 +478,7 @@ function openEventoCalendario(evento: any) {
 
 function handleEfetivarFromModal(item: LancamentoDia) {
   openModalEvento.value = false
-  efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId)
+  efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId, item.cartaoVinculo)
 }
 
 function handleEditarFromModal(item: LancamentoDia) {
@@ -972,7 +973,7 @@ onMounted(async () => {
                         class="h-8 w-8 dark:text-white"
                         v-tooltip="item.tipo === 'DESPESA' ? 'Pagar' : 'Receber'"
                         :data-testid="`efetivar-parcela-${item.parcelaId}`"
-                        @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId)"
+                        @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId, item.cartaoVinculo)"
                       >
                         <CheckCircle2 class="h-4 w-4" />
                       </Button>
@@ -1051,7 +1052,7 @@ onMounted(async () => {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           v-if="!item.pago"
-                          @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId)"
+                          @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId, item.cartaoVinculo)"
                         >
                           <CheckCircle2 class="mr-2 h-4 w-4" />
                           {{ item.tipo === 'DESPESA' ? 'Pagar' : 'Receber' }}

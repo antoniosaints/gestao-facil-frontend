@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { formatFinancialMonth } from '@/utils/financialDate'
+
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   PiggyBank,
@@ -54,7 +60,7 @@ const filtered = computed(() =>
   rows.value.filter(
     (c) =>
       (arquivadas.value || c.ativa) &&
-      c.nome.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
+      includesSearchText(c.nome, search.value.toLocaleLowerCase()),
   ),
 )
 const total = computed(() => rows.value.reduce((n, c) => n + c.saldo, 0))
@@ -495,8 +501,8 @@ const metaPercentual = (c: Caixinha) =>
               />
             </div>
             <div>
-              <Label for="caixinha-data">Data da meta</Label
-              ><Input id="caixinha-data" v-model="form.metaData" type="date" />
+              <Label for="dp-input-caixinha-data">Data da meta</Label
+              ><Calendarpicker :required="false" id="caixinha-data" v-model="form.metaData" model-type="yyyy-MM-dd" />
             </div>
           </div>
           <div>
@@ -638,8 +644,8 @@ const metaPercentual = (c: Caixinha) =>
               />
             </div>
             <div>
-              <Label for="movimento-data">Data *</Label
-              ><Input id="movimento-data" v-model="move.data" type="date" :max="today()" required />
+              <Label for="dp-input-movimento-data">Data *</Label
+              ><Calendarpicker id="movimento-data" v-model="move.data" model-type="yyyy-MM-dd" :max-date="today()" required />
             </div>
           </div>
           <div>
@@ -652,7 +658,7 @@ const metaPercentual = (c: Caixinha) =>
             />
           </div>
           <p v-if="move.agendado" class="rounded-lg border bg-muted/30 p-3 text-sm">
-            Este depósito confirma o agendamento de {{ selected?.lembrete?.competencia }}.
+            Este depósito confirma o agendamento de {{ formatFinancialMonth(selected?.lembrete?.competencia) }}.
           </p>
         </fieldset>
         <p v-if="moveError" role="alert" class="text-sm text-destructive">{{ moveError }}</p>
@@ -707,7 +713,7 @@ const metaPercentual = (c: Caixinha) =>
                   : m.tipo === 'DEPOSITO'
                     ? 'Entrada direta'
                     : 'Gasto direto'
-              }}{{ m.competencia ? ` · Agendamento ${m.competencia}` : '' }}
+              }}{{ m.competencia ? ` · Agendamento ${formatFinancialMonth(m.competencia)}` : '' }}
             </p>
             <p v-if="m.observacao" class="break-words text-sm">{{ m.observacao }}</p>
           </div>

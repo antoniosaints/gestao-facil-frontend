@@ -63,7 +63,8 @@
             </div>
           </div>
           <div class="mt-2 flex justify-between gap-2">
-            <div class="flex flex-wrap gap-1">
+            <div class="flex min-w-0 flex-wrap gap-2">
+              <VinculoCartaoLancamento :lancamento="row" @updated="renderListaVendas(requestedPage)" />
               <button
                 class="rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
                 @click="store.openUpdate(row.id!)"
@@ -207,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
 import ModalView from '@/components/formulario/ModalView.vue'

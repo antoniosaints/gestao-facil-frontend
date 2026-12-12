@@ -13,7 +13,7 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui'
 import { cn } from '@/lib/utils'
-import { usePortalLayer } from '@/components/formulario/modal-layer'
+import { provideModalContentLayer, usePortalLayer } from '@/components/formulario/modal-layer'
 
 type SheetSide = 'left' | 'right'
 
@@ -34,7 +34,7 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, 'class', 'overlayClass', 'overlayStyle', 'contentStyle', 'side')
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 const overlayZIndex = usePortalLayer(0, 50)
-const contentZIndex = usePortalLayer(1, 51)
+const contentZIndex = provideModalContentLayer(usePortalLayer(1, 51), () => props.contentStyle)
 
 const sideClasses: Record<SheetSide, string> = {
   right:
@@ -52,7 +52,7 @@ const sideClasses: Record<SheetSide, string> = {
     />
     <DialogContent
       v-bind="forwarded"
-      :style="[props.contentStyle, { zIndex: contentZIndex }]"
+      :style="[{ zIndex: contentZIndex }, props.contentStyle]"
       :class="cn('fixed inset-y-0 z-50 flex h-dvh min-w-0 w-full max-w-md overflow-y-auto overscroll-contain flex-col gap-4 bg-background p-6 shadow-lg duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out', sideClasses[props.side], operationsUiClass, props.class)"
     >
       <slot />

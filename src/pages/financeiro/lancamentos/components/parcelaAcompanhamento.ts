@@ -1,6 +1,8 @@
+import type { ParcelaFinanceiro } from '@/types/schemas'
 export type ParcelaAcompanhamento = {
   id: number
   uid: string
+  cartaoVinculo?: ParcelaFinanceiro['cartaoVinculo']
   parcelaId: number
   numero: number
   totalParcelas: number

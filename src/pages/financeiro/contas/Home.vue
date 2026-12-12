@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   BadgePlus,
@@ -41,7 +43,7 @@ const contasFiltradas = computed(() => {
   const term = search.value.trim().toLowerCase()
   if (!term) return contas.value
 
-  return contas.value.filter((item) => `${item.nome} ${item.id} ${item.Uid || ''}`.toLowerCase().includes(term))
+  return contas.value.filter((item) => includesSearchText(`${item.nome} ${item.id} ${item.Uid || ''}`, term))
 })
 
 async function loadContas() {

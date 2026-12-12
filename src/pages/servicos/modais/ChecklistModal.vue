@@ -49,7 +49,7 @@
         </div>
         <div>
           <Label>Data de Início</Label>
-          <Input type="date" v-model="form.dataInicio" />
+          <Calendarpicker :required="false" model-type="yyyy-MM-dd" v-model="form.dataInicio" />
         </div>
         <div>
           <Label>Template</Label>
@@ -135,6 +135,8 @@
 </template>
 
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import {
   Dialog,
   DialogTrigger,

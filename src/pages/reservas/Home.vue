@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { phoneMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
@@ -445,7 +447,7 @@ onMounted(load)
             />
             <p class="text-xs text-muted-foreground">Deixe vazio para atribuição automática.</p>
           </div>
-          <div class="space-y-1.5"><Label for="reserva-inicio">Data e horário</Label><Input id="reserva-inicio" v-model="form.startAt" name="inicio" type="datetime-local" required /></div>
+          <div class="space-y-1.5"><Label for="dp-input-reserva-inicio">Data e horário</Label><Calendarpicker id="reserva-inicio" v-model="form.startAt" name="inicio" model-type="yyyy-MM-dd'T'HH:mm" mode="datetime" required /></div>
           <div class="space-y-1.5"><Label for="reserva-cliente">Nome do cliente</Label><Input id="reserva-cliente" v-model="form.name" name="cliente" autocomplete="name" placeholder="Ex.: Maria da Silva…" required /></div>
           <div class="space-y-1.5"><Label for="reserva-telefone">Telefone</Label><Input v-maska="phoneMaskOptions" id="reserva-telefone" v-model="form.phone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required /></div>
           <div class="sm:col-span-2 space-y-1.5"><Label for="reserva-email">E-mail</Label><Input id="reserva-email" v-model="form.email" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="Ex.: cliente@empresa.com…" /></div>
@@ -467,7 +469,7 @@ onMounted(load)
             <Button variant="outline" :disabled="loading || !clientToLink" @click="linkCustomer">Vincular cliente</Button>
           </div>
         </div>
-        <div v-if="!['CONCLUIDA','CANCELADA','EXPIRADA'].includes(selected.status)" class="flex items-end gap-2 rounded-lg border p-3"><div class="flex-1"><Label>Remarcar para</Label><Input v-model="rescheduleAt" type="datetime-local" class="mt-1" /></div><Button variant="outline" :disabled="loading" @click="reschedule">Remarcar</Button></div>
+        <div v-if="!['CONCLUIDA','CANCELADA','EXPIRADA'].includes(selected.status)" class="flex items-end gap-2 rounded-lg border p-3"><div class="flex-1"><Label>Remarcar para</Label><Calendarpicker :required="false" v-model="rescheduleAt" model-type="yyyy-MM-dd'T'HH:mm" mode="datetime" class="mt-1" /></div><Button variant="outline" :disabled="loading" @click="reschedule">Remarcar</Button></div>
         <div v-if="selected.Historico?.length" class="max-h-36 space-y-2 overflow-y-auto rounded-lg bg-muted/40 p-3"><p class="text-xs font-bold uppercase tracking-wide text-muted-foreground">Histórico</p><div v-for="event in selected.Historico" :key="event.id" class="flex justify-between text-sm"><span>{{ event.evento.replace(/_/g, ' ') }}</span><span class="text-muted-foreground">{{ dateTime(event.createdAt) }}</span></div></div>
         <div class="flex flex-wrap justify-end gap-2">
           <Button v-if="selected.status === 'CANCELADA'" variant="destructive" :disabled="loading" @click="deleteBooking"><Trash2 class="mr-2 h-4 w-4" />Excluir reserva</Button>

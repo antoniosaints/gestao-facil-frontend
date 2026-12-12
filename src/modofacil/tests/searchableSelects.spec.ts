@@ -53,6 +53,31 @@ describe('busca em todos os selects', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Nenhum resultado')
   })
+  it.each([
+    ['Feijão', 'feijao'],
+    ['Feijao', 'feijão'],
+    ['Açúcar', 'ACUCAR'],
+    ['Acucar', 'AÇÚCAR'],
+    ['Feija\u0303o', 'feijão'],
+  ])('encontra %s ao buscar %s sem alterar o ID nem o rótulo', async (label, search) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const wrapper = render({
+      modelValue: null,
+      options: [
+        { value: 7, label },
+        { value: 8, label: 'Arroz' },
+      ],
+    })
+    await flushPromises()
+    await wrapper.get('input').setValue(search)
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(wrapper.text()).toContain(label)
+    expect(wrapper.text()).not.toContain('Arroz')
+    wrapper.getComponent({ name: 'Select' }).vm.$emit('update:modelValue', '7')
+    await flushPromises()
+    expect(wrapper.emitted('update:modelValue')).toContainEqual([7])
+  })
   it('pagina e busca no servidor mantendo IDs numéricos e rótulo da seleção distante', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const loadOptions = vi.fn(async ({ page, id, search }) => ({

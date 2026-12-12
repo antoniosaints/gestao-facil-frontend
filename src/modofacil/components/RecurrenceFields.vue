@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import FormSwitch from './FormSwitch.vue'
 import FormSelect from './FormSelect.vue'
 import { Input } from '@/components/ui/input'
@@ -27,16 +29,16 @@ const model = defineModel<ReturnType<typeof recurrenceDraft>>({ required: true }
         inputmode="decimal"
         required /></label
     ><label
-      >Começa em<Input
+      >Começa em<Calendarpicker
         placeholder="dd/mm/aaaa"
         v-model="model.dataInicio"
-        type="date"
+        model-type="yyyy-MM-dd"
         required /></label
     ><label
-      >Termina em (opcional)<Input
+      >Termina em (opcional)<Calendarpicker :required="false"
         placeholder="dd/mm/aaaa"
         v-model="model.dataFim"
-        type="date" /></label
+        model-type="yyyy-MM-dd" /></label
     ><label
       >Mínimo de parcelas geradas<Input
         placeholder="Ex.: 1"

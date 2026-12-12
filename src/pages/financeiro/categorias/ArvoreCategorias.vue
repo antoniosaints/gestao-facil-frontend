@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, ref, watch } from 'vue'
 import {
   ChevronDown,
@@ -59,7 +61,7 @@ const buscando = computed(() => termo.value.length > 0)
 
 function combina(node: CategoriaArvoreNode) {
   if (/^#\d+$/.test(termo.value)) return node.id === Number(termo.value.slice(1))
-  return node.caminho.toLowerCase().includes(termo.value) || String(node.id).includes(termo.value)
+  return includesSearchText(node.caminho, termo.value) || includesSearchText(String(node.id), termo.value)
 }
 
 /// Mantém na busca o nó que combina e todos os seus ancestrais (para não quebrar a hierarquia).

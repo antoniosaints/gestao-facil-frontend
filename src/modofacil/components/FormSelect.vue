@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number | boolean | null">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import type { SelectAjaxLoader, SelectAjaxOption } from '@/components/formulario/select-ajax'
@@ -25,12 +27,6 @@ const selected = computed(() =>
     ? null
     : JSON.stringify(props.modelValue),
 )
-const normalize = (value: unknown) =>
-  String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR')
-    .trim()
 const load: SelectAjaxLoader = async (query) => {
   const options: SelectAjaxOption[] = props.options.map((option) => ({
     id: JSON.stringify(option.value),
@@ -38,9 +34,7 @@ const load: SelectAjaxLoader = async (query) => {
     disabled: option.disabled,
   }))
   const local = options.filter((option) =>
-    query.id != null
-      ? option.id === query.id
-      : normalize(option.label).includes(normalize(query.search)),
+    query.id != null ? option.id === query.id : includesSearchText(option.label, query.search),
   )
   if (!props.loadOptions || (query.id != null && local.length)) return { results: local }
   const result = await props.loadOptions({

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { includesSearchText } from '@/utils/searchText'
+
 import { computed, inject, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { vMaska } from '@/lib/maska'
@@ -168,9 +170,7 @@ const catalogoFiltrado = computed(() => {
       categoriaAtiva.value === 'TODAS' || itemCategoria(item) === categoriaAtiva.value
     const searchMatches =
       !term ||
-      `${item.nomePublico || ''} ${item.Produto?.nome || ''}`
-        .toLocaleLowerCase('pt-BR')
-        .includes(term)
+      includesSearchText(`${item.nomePublico || ''} ${item.Produto?.nome || ''}`, term)
     return categoryMatches && searchMatches
   })
 })

@@ -36,6 +36,7 @@ import { useCoreIaChat } from '@/composables/useCoreIaChat'
 import { useCoreIaAudio } from '@/composables/useCoreIaAudio'
 import { formatCoreIaMessage } from '@/utils/coreIaMarkdown'
 import type { CoreIaAction } from '@/repositories/gemini-repository'
+import CoreIaReportFile from '@/components/ia/CoreIaReportFile.vue'
 import IaUsageIndicator from '@/components/ia/IaUsageIndicator.vue'
 
 const props = defineProps<{ embedded?: boolean; active?: boolean }>()
@@ -97,14 +98,25 @@ const blocked = computed(
     recording.value ||
     requesting.value ||
     preparingAudio.value ||
-    preparingImage.value ||
-    !!pending.value,
+    preparingImage.value,
 )
 const canSend = computed(
   () => !blocked.value && Boolean(draft.value.trim() || selectedImage.value || selectedAudio.value),
 )
 const greeting = computed(() => ui.usuarioLogged?.nome?.split(' ')[0] || '')
 const shortcuts = [
+  {
+    title: 'Pendências do mês',
+    icon: ReceiptText,
+    text: 'Quais são as pendências financeiras deste mês?',
+    hint: 'Contas a pagar e a receber pelo vencimento',
+  },
+  {
+    title: 'Relatórios em PDF',
+    icon: Paperclip,
+    text: 'Gere um relatório de vendas deste mês em PDF',
+    hint: 'Produtos, vendas e financeiro no próprio chat',
+  },
   {
     title: 'Registrar venda',
     icon: ShoppingBag,
@@ -457,6 +469,9 @@ function onKeydown(event: KeyboardEvent) {
               class="message-content text-sm leading-relaxed"
               v-html="formatCoreIaMessage(message.text)"
             ></div>
+            <div v-if="message.files?.length" class="mt-3 space-y-2" aria-label="Relatórios anexados">
+              <CoreIaReportFile v-for="file in message.files" :key="file.id" :file="file" />
+            </div>
             <details
               v-if="message.transcript"
               open
@@ -565,8 +580,7 @@ function onKeydown(event: KeyboardEvent) {
           </Button>
         </Alert>
         <p v-if="pending" class="text-xs text-muted-foreground">
-          Revise o cadastro acima. Use Corrigir para ajustar os dados ou Cancelar para continuar
-          conversando.
+          Há um cadastro aguardando revisão. Você pode consultar outros assuntos; isso não confirma o cadastro. Use Corrigir ou Cancelar quando necessário.
         </p>
         <div v-if="selectedImage" class="flex items-center gap-3 rounded-lg border p-2">
           <img

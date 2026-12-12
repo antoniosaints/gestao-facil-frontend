@@ -148,3 +148,31 @@ describe('configurações de notificação', () => {
     wrapper.unmount()
   })
 })
+
+
+describe('Visibilidade de caixinhas e cartões', () => {
+  it('começa oculto e preserva a escolha ao salvar e recarregar as configurações', async () => {
+    let persisted = ['dashboard', 'financeiro', 'configuracoes']
+    vi.mocked(ContaRepository.getParametros).mockImplementation(async () => ({ data: { menusVisiveis: [...persisted] } }) as any)
+    vi.mocked(ContaRepository.parametros).mockImplementation(async data => { persisted = [...data.menusVisiveis!]; return {} as any })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: {} }] })
+    await router.push('/')
+    const wrapper = shallowMount(ConfiguracaoPage, { global: { plugins: [router], renderStubDefaultSlot: true } })
+    await flushPromises()
+    const submenu = (label: string) => wrapper.findAllComponents({ name: 'DropdownMenuCheckboxItem' }).find(c => c.text() === label)!
+    expect(submenu('Caixinhas').props('modelValue')).toBe(false)
+    expect(submenu('Cartões de crédito').props('modelValue')).toBe(false)
+    await submenu('Caixinhas').vm.$emit('update:modelValue', true)
+    await submenu('Caixinhas').element.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await flushPromises()
+    expect(persisted).toContain('financeiro:caixinhas')
+    expect(persisted).not.toContain('financeiro:cartoes')
+    expect(submenu('Caixinhas').props('modelValue')).toBe(true)
+    await submenu('Caixinhas').vm.$emit('update:modelValue', false)
+    await submenu('Caixinhas').element.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await flushPromises()
+    expect(persisted).not.toContain('financeiro:caixinhas')
+    expect(submenu('Caixinhas').props('modelValue')).toBe(false)
+    wrapper.unmount()
+  })
+})

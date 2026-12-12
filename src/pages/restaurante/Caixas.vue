@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Calendarpicker from '@/components/formulario/calendarpicker.vue'
+
 import { computed, onMounted, ref } from 'vue'
 import { endOfDay, endOfMonth, startOfDay, startOfMonth, subDays } from 'date-fns'
 import { useToast } from 'vue-toastification'
@@ -191,11 +193,11 @@ onMounted(carregar)
         <div class="grid flex-1 gap-2 sm:grid-cols-3 lg:max-w-2xl lg:ml-auto">
           <label class="grid gap-1 text-xs font-medium text-muted-foreground">
             <span>De</span>
-            <Input v-model="inicio" type="date" @change="aplicarFiltros" />
+            <Calendarpicker :required="false" v-model="inicio" model-type="yyyy-MM-dd" @change="aplicarFiltros" />
           </label>
           <label class="grid gap-1 text-xs font-medium text-muted-foreground">
             <span>Até</span>
-            <Input v-model="fim" type="date" @change="aplicarFiltros" />
+            <Calendarpicker :required="false" v-model="fim" model-type="yyyy-MM-dd" @change="aplicarFiltros" />
           </label>
           <label class="grid gap-1 text-xs font-medium text-muted-foreground">
             <span>Status</span>

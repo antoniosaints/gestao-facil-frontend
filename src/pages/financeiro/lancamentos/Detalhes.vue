@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { financialDateInput, financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
 
+import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -480,6 +481,7 @@ async function excluirParcela(parcela: ParcelaDetalhe) {
 
 function efetivarParcela(id: number, valor?: number, contaFinanceira?: number | null) {
   store.idMutation = id
+  store.cartaoParcelaEfetivar = lancamento.value?.parcelas?.find(p => p.id === id)?.cartaoVinculo?.fatura ?? null
   store.valorParcelaEfetivar = Number(valor || 0)
   store.contaFinanceiraParcelaEfetivar = contaFinanceira ?? lancamento.value?.contasFinanceiroId ?? null
   store.openModalEfetivar = true
@@ -791,6 +793,7 @@ watch(() => store.filters.update, loadLancamento)
             >
               <Copy class="h-3.5 w-3.5" /> Copiar UID
             </button>
+            <VinculoCartaoLancamento v-if="lancamento" :lancamento="lancamento" @updated="loadLancamento()" />
           </p>
         </div>
       </div>
