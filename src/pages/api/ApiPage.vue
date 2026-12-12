@@ -41,6 +41,7 @@ const support = isSupportActive()
 const groups = computed(() => [
   { nome: 'Produtos e estoque', scopes: scopes.value.filter(scope => scope.codigo.startsWith('produtos:')) },
   { nome: 'Vendas', scopes: scopes.value.filter(scope => scope.codigo.startsWith('vendas:')) },
+  { nome: 'Financeiro', scopes: scopes.value.filter(scope => scope.codigo.startsWith('financeiro:')) },
 ])
 const scopeLabel = (scope: ApiScope) => scopes.value.find(item => item.codigo === scope)?.nome || scope
 const message = (error: unknown) => (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Não foi possível concluir a operação. Tente novamente.'

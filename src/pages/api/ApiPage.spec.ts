@@ -20,3 +20,13 @@ describe('ApiPage header pattern', () => {
     expect(breadcrumb).toContain("api: 'API'")
   })
 })
+
+describe('ApiPage financeiro scopes', () => {
+  const source = readFileSync(resolve(process.cwd(), 'src/pages/api/ApiPage.vue'), 'utf8')
+  const repository = readFileSync(resolve(process.cwd(), 'src/repositories/api-repository.ts'), 'utf8')
+
+  it('groups financeiro scopes as selectable permissions', () => {
+    expect(source).toContain("{ nome: 'Financeiro', scopes: scopes.value.filter(scope => scope.codigo.startsWith('financeiro:')) }")
+    expect(repository).toContain("'financeiro:ler' | 'financeiro:criar' | 'financeiro:saldo'")
+  })
+})

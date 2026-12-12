@@ -1,6 +1,6 @@
 import http from '@/utils/axios'
 
-export type ApiScope = 'produtos:ler' | 'produtos:criar' | 'produtos:editar' | 'produtos:estoque' | 'vendas:ler' | 'vendas:criar'
+export type ApiScope = 'produtos:ler' | 'produtos:criar' | 'produtos:editar' | 'produtos:estoque' | 'vendas:ler' | 'vendas:criar' | 'financeiro:ler' | 'financeiro:criar' | 'financeiro:saldo'
 export interface ApiToken {
   id: string
   nome: string
