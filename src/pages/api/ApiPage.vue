@@ -118,14 +118,14 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="space-y-6">
+  <section class="space-y-4">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-      <div><div class="mb-2 flex items-center gap-2 text-sm text-muted-foreground"><KeyRound class="size-4" aria-hidden="true" />Integrações</div><h1 class="text-2xl font-bold tracking-tight">API do Gestão Fácil</h1><p class="mt-1 max-w-2xl text-sm text-muted-foreground">Conecte seus sistemas e controle exatamente o que cada integração pode acessar.</p></div>
+      <div><h1 class="flex items-center gap-2 text-2xl font-bold text-foreground"><KeyRound class="h-6 w-6 text-primary" :stroke-width="2.5" aria-hidden="true" />API</h1><p class="text-sm text-muted-foreground">Tokens de acesso para conectar seus sistemas ao Gestão Fácil.</p></div>
       <div class="flex flex-wrap gap-2"><Button variant="outline" as-child><a :href="apiDocumentationUrl" target="_blank" rel="noopener noreferrer"><BookOpen class="mr-2 size-4" aria-hidden="true" />Documentação</a></Button><Button :disabled="support || !!loadError || loading" @click="openCreate"><Plus class="mr-2 size-4" aria-hidden="true" />Criar token</Button></div>
     </div>
     <div v-if="support" class="rounded-lg border p-4 text-sm" role="status">A criação e a revogação de tokens estão disponíveis ao administrador fora da sessão de suporte.</div>
-    <Card class="overflow-hidden"><CardContent class="grid gap-6 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:p-6">
-      <div class="space-y-3"><Badge variant="secondary"><ShieldCheck class="mr-1 size-3.5" aria-hidden="true" />Acesso sob seu controle</Badge><h2 class="text-lg font-semibold">Uma credencial para cada integração</h2><p class="text-sm leading-relaxed text-muted-foreground">Defina a validade, selecione as permissões e revogue o acesso quando precisar. O segredo fica visível apenas uma vez, ao criar o token.</p></div>
+    <Card class="overflow-hidden"><CardContent class="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="space-y-2"><h2 class="flex items-center gap-2 text-base font-semibold"><ShieldCheck class="size-4 text-primary" aria-hidden="true" />Uma credencial para cada integração</h2><p class="text-sm leading-relaxed text-muted-foreground">Defina a validade, selecione as permissões e revogue o acesso quando precisar. O segredo fica visível apenas uma vez, ao criar o token.</p></div>
       <div class="min-w-0 space-y-3 rounded-lg border bg-muted/40 p-4"><p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">URL base · versão 1</p><code class="block break-all text-sm">{{ apiIntegrationUrl }}</code><p class="text-xs leading-relaxed text-muted-foreground">Envie o token em <code>Authorization: Bearer</code>. Consulte exemplos e teste as chamadas na documentação Scalar.</p><a :href="apiDocumentationUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><BookOpen class="size-4" aria-hidden="true" />Explorar a API</a></div>
     </CardContent></Card>
     <div class="flex items-center justify-between gap-3"><div><h2 class="text-lg font-semibold">Tokens de acesso</h2><p class="text-sm text-muted-foreground">Gerencie as credenciais da sua conta.</p></div><Button variant="outline" size="sm" :disabled="loading" @click="refresh"><RefreshCw class="mr-2 size-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />Atualizar</Button></div>

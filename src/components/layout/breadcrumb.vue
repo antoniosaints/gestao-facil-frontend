@@ -15,6 +15,13 @@ const buildPath = (index: number) => {
 
 // capitaliza primeira letra
 const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
+
+// rótulos que a capitalização simples não acerta
+const segmentLabels: Record<string, string> = {
+    integracoes: 'Integrações',
+    api: 'API',
+}
+const segmentLabel = (segment: string) => segmentLabels[segment] || capitalize(segment)
 </script>
 
 <template>
@@ -35,7 +42,7 @@ const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
                     <BreadcrumbLink as-child>
                         <RouterLink :to="buildPath(index)"
                             :class="index === segments.length - 1 ? 'text-foreground' : 'text-muted-foreground'">
-                            {{ route.matched[index + 1]?.meta?.title || capitalize(segment) }}
+                            {{ route.matched[index + 1]?.meta?.title || segmentLabel(segment) }}
                         </RouterLink>
                     </BreadcrumbLink>
                 </BreadcrumbItem>
