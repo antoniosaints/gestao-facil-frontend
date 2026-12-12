@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6 p-4 md:pb-4">
+  <div class="space-y-4">
     <div v-if="loading" class="flex h-64 items-center justify-center">
       <div class="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
     </div>
@@ -8,9 +8,9 @@
       {{ error }}
     </div>
 
-    <div v-else class="space-y-6">
+    <div v-else class="space-y-4">
       <Card class="overflow-hidden rounded-md">
-        <CardHeader class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <CardHeader class="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-6">
           <div class="flex min-w-0 items-start gap-4">
             <Avatar class="h-16 w-16 shrink-0 ring-2 ring-primary/90">
               <AvatarFallback class="text-lg font-bold text-foreground">{{ initials(stats?.cliente?.nome) }}</AvatarFallback>
@@ -36,7 +36,7 @@
             </div>
           </div>
 
-          <div class="flex w-full flex-wrap items-center gap-1.5 rounded-xl p-1.5 sm:w-auto sm:justify-end">
+          <div class="flex w-full flex-wrap items-center gap-1.5 rounded-xl sm:w-auto sm:justify-end sm:p-1.5">
             <Button
               type="button"
               variant="outline"
@@ -87,7 +87,7 @@
       </Card>
 
       <Card class="overflow-hidden rounded-md">
-        <CardContent class="space-y-4 p-4">
+        <CardContent class="space-y-4 p-3 sm:p-4">
           <Tabs v-model="displayTab" class="w-full">
             <TabsList class="grid h-auto w-full rounded-md grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-5">
               <TabsTrigger value="resumo" class="gap-2"><UserRound class="h-4 w-4" />Resumo</TabsTrigger>
@@ -97,16 +97,16 @@
               <TabsTrigger value="ordens" class="gap-2"><WrenchIcon class="h-4 w-4" />Ordens</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="resumo" class="mt-5 space-y-4">
-              <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <TabsContent value="resumo" class="mt-4 space-y-3 sm:mt-5 sm:space-y-4">
+              <div class="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 <Card v-for="item in summaryCards" :key="item.title" class="transition hover:shadow-md">
-                  <CardContent class="flex items-start gap-3 p-4">
+                  <CardContent class="flex items-start gap-3 p-3 sm:p-4">
                     <div class="shrink-0 rounded-xl p-2.5" :class="item.chipClass"><component :is="item.icon" class="h-5 w-5" /></div>
                     <div class="min-w-0"><p class="text-xs font-medium text-muted-foreground">{{ item.title }}</p><p class="truncate text-xl font-bold" :class="item.valueClass">{{ item.value }}</p><p class="mt-0.5 text-xs text-muted-foreground">{{ item.description }}</p></div>
                   </CardContent>
                 </Card>
               </div>
-              <div class="grid gap-3 rounded-xl border bg-muted/20 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div class="grid gap-3 rounded-xl border bg-muted/20 p-3 text-sm sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
                 <div><p class="text-xs text-muted-foreground">Documento</p><p class="mt-1 break-words font-medium">{{ stats?.cliente?.documento || 'Não informado' }}</p></div>
                 <div><p class="text-xs text-muted-foreground">E-mail</p><p class="mt-1 break-all font-medium">{{ stats?.cliente?.email || 'Não informado' }}</p></div>
                 <div><p class="text-xs text-muted-foreground">Cidade / UF</p><p class="mt-1 font-medium">{{ [stats?.cliente?.cidade, stats?.cliente?.estado].filter(Boolean).join(' / ') || 'Não informado' }}</p></div>
