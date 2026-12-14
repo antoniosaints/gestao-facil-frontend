@@ -94,7 +94,7 @@ function trapFocus(event: KeyboardEvent) {
     >
       <span
         aria-hidden="true"
-        class="core-ia-launcher-surface absolute inset-x-0 bottom-0 flex h-11 items-center justify-center rounded-l-full bg-primary/80 shadow-sm md:rounded-b-none md:rounded-t-xl md:bg-primary"
+        class="core-ia-launcher-surface absolute bottom-0 left-1 right-0 flex h-11 items-center justify-center rounded-l-full bg-primary/80 shadow-sm md:left-0 md:rounded-b-none md:rounded-t-xl md:bg-primary"
       >
         <X v-if="open" class="size-5" /><Bot v-else class="size-5" />
       </span>
