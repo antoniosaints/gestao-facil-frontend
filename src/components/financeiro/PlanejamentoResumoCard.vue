@@ -16,16 +16,18 @@ import { useSocketEvent } from '@/composables/useSocketEvent'
 import { formatCurrencyBR } from '@/utils/formatters'
 import { formatFinancialDate } from '@/utils/financialDate'
 import { resolveFileUrl } from '@/utils/fileUrl'
+import { faturaVigenteDoCartao, saldoDaFatura } from '@/pages/financeiro/planejamento/faturaPresentation'
 const props = defineProps<{ tipo: 'caixinhas' | 'cartoes' }>()
 const uiStore = useUiStore()
 const visivel = computed(() => isFinancialPlanningActive(props.tipo, uiStore))
 const caixinhas = ref<Caixinha[]>([]),
   cartoes = ref<CartaoCredito[]>([])
 const { initialLoading, error, run } = useViewRequest()
+const cartoesResumo = computed(() => cartoes.value.map(c => ({ ...c, faturaVigente: faturaVigenteDoCartao(c) })))
 const total = computed(() =>
   props.tipo === 'caixinhas'
     ? caixinhas.value.reduce((n, c) => n + c.saldo, 0)
-    : cartoes.value.reduce((n, c) => n + c.utilizado, 0),
+    : cartoesResumo.value.reduce((n, c) => n + (c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0), 0),
 )
 async function carregar() {
   if (!visivel.value) return
@@ -75,7 +77,7 @@ useSocketEvent('financeiro:updated', carregar)
             {{
               tipo === 'caixinhas'
                 ? 'Reservado · fora do saldo do painel'
-                : 'Total em faturas abertas'
+                : 'Total das faturas vigentes'
             }}
           </p>
           <p class="whitespace-nowrap text-lg font-semibold tabular-nums">
@@ -123,19 +125,19 @@ useSocketEvent('financeiro:updated', carregar)
             Cadastre um cartão para acompanhar as faturas.
           </p>
           <RouterLink
-            v-for="c in cartoes.slice(0, 2)"
+            v-for="c in cartoesResumo.slice(0, 2)"
             :key="c.id"
             to="/financeiro/cartoes"
             class="flex items-center justify-between gap-2 rounded-md bg-muted/20 px-2 py-1.5 hover:bg-muted/40"
             ><span class="min-w-0 text-sm"
               ><span class="block truncate font-medium">{{ c.nome }}</span
               ><span class="text-xs text-muted-foreground">{{
-                c.faturas[0]
-                  ? `Próxima: ${formatFinancialDate(c.faturas[0].vencimento)}`
+                c.faturaVigente
+                  ? `Vencimento: ${formatFinancialDate(c.faturaVigente.vencimento)}`
                   : 'Sem faturas em aberto'
               }}</span></span
             ><span class="whitespace-nowrap text-sm font-semibold tabular-nums">{{
-              formatCurrencyBR(c.utilizado)
+              formatCurrencyBR(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0)
             }}</span></RouterLink
           ></template
         ></template

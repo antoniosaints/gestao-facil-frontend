@@ -13,7 +13,7 @@ let wrapper: ReturnType<typeof mount>
 beforeEach(() => { route.name = 'produtos'; localStorage.setItem('core-ia-widget-habilitado','true') })
 afterEach(() => { wrapper?.unmount(); document.body.innerHTML = '' })
 describe('Core IA flutuante — navegação por teclado', () => {
-  it('hover só revela o atalho; clique abre o painel e sair com o mouse não o fecha', async () => {
+  it('hover não abre o painel; clique abre e sair com o mouse não o fecha', async () => {
     wrapper = mount(CoreIaWidget, { attachTo: document.body })
     const launcher = wrapper.get('button[aria-controls="core-ia-panel"]')
     await launcher.trigger('mouseenter')

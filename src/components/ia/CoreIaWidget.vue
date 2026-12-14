@@ -74,12 +74,12 @@ function trapFocus(event: KeyboardEvent) {
       :style="{ '--chat-keyboard-inset': `${viewport.bottomInset}px` }"
       role="dialog"
       aria-label="Conversa com Core IA"
-      class="core-ia-panel fixed inset-x-2 top-2 z-[45] flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg md:inset-x-auto md:bottom-24 md:right-6 md:top-auto md:h-[min(78dvh,760px,calc(100dvh-7rem))] md:w-[440px] xl:w-[520px]"
+      class="core-ia-panel fixed inset-x-2 top-2 z-[45] flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg md:inset-x-auto md:bottom-11 md:right-6 md:top-auto md:h-[min(78dvh,760px,calc(100dvh-4rem))] md:w-[440px] xl:w-[520px]"
       @keydown="trapFocus"
     >
       <ChatPage embedded :active="open" @close="close" />
     </div>
-    <!-- O alvo fica parado; só a superfície sobe, evitando saltos sob o ponteiro. -->
+    <!-- No desktop, o botão fica ancorado e se conecta à base do painel aberto. -->
     <Button
       ref="launcher"
       type="button"
@@ -88,13 +88,13 @@ function trapFocus(event: KeyboardEvent) {
       aria-controls="core-ia-panel"
       aria-haspopup="dialog"
       size="icon"
-      class="core-ia-launcher fixed right-0 z-30 h-11 w-11 rounded-none bg-transparent p-0 text-primary-foreground shadow-none hover:bg-transparent md:bottom-0 md:right-6 md:h-7 [&_svg]:size-5"
+      class="core-ia-launcher fixed right-0 z-30 h-11 w-11 rounded-none bg-transparent p-0 text-primary-foreground shadow-none hover:bg-transparent md:bottom-0 md:right-6 [&_svg]:size-5"
       :class="{ 'invisible pointer-events-none md:visible md:pointer-events-auto': open }"
       @click="toggle"
     >
       <span
         aria-hidden="true"
-        class="core-ia-launcher-surface absolute inset-x-0 bottom-0 flex h-11 items-center justify-center rounded-l-full bg-primary/80 shadow-sm md:-bottom-2 md:h-9 md:rounded-b-none md:rounded-t-xl md:bg-primary"
+        class="core-ia-launcher-surface absolute inset-x-0 bottom-0 flex h-11 items-center justify-center rounded-l-full bg-primary/80 shadow-sm md:rounded-b-none md:rounded-t-xl md:bg-primary"
       >
         <X v-if="open" class="size-5" /><Bot v-else class="size-5" />
       </span>
@@ -116,28 +116,24 @@ function trapFocus(event: KeyboardEvent) {
   outline-offset: 3px;
 }
 .core-ia-launcher-surface {
-  transition: transform 180ms cubic-bezier(.2, .8, .2, 1.1), background-color 120ms ease;
+  transition: background-color 120ms ease;
 }
 @media (min-width: 768px) {
   .core-ia-launcher {
     bottom: env(safe-area-inset-bottom, 0px);
   }
-  .core-ia-launcher:is(:focus-visible, [aria-expanded='true']) .core-ia-launcher-surface {
-    transform: translateY(-12px);
+  .core-ia-panel {
+    bottom: calc(2.75rem + env(safe-area-inset-bottom, 0px));
+    border-bottom-right-radius: 0;
+  }
+  .core-ia-launcher[aria-expanded='true'] .core-ia-launcher-surface {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
 }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .core-ia-launcher:hover .core-ia-launcher-surface {
-    transform: translateY(-12px);
-  }
-}
-@media (min-width: 768px) and (pointer: coarse) {
-  .core-ia-launcher,
-  .core-ia-launcher-surface {
-    height: 44px;
-  }
-  .core-ia-launcher-surface {
-    bottom: 0;
+    background-color: hsl(var(--primary) / 0.9);
   }
 }
 @media (max-width: 767px) {

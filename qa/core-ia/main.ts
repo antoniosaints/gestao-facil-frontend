@@ -11,16 +11,26 @@ import { useUiStore } from '../../src/stores/ui/uiStore'
 import http from '../../src/utils/axios'
 
 const pinia = createPinia()
-const context = await (await fetch('/qa/context')).json()
-localStorage.setItem('gestao_facil:token', context.token)
-window.addEventListener('pagehide', () => {
-  if (localStorage.getItem('gestao_facil:token') === context.token)
-    localStorage.removeItem('gestao_facil:token')
-})
-http.defaults.baseURL = '/api'
-http.defaults.headers.common.Authorization = `Bearer ${context.token}`
+const visualOnly = new URLSearchParams(window.location.search).get('visual') === '1'
 const ui = useUiStore(pinia)
-ui.usuarioLogged = context.user
+if (visualOnly) {
+  // Prévia do layout: bloqueia chamadas externas e não cria dados ou conversas.
+  http.defaults.adapter = async (request) => {
+    if (request.method !== 'get') throw new Error('Envio desabilitado na prévia visual.')
+    return { data: { data: {} }, status: 200, statusText: 'OK', headers: {}, config: request }
+  }
+  ui.usuarioLogged = { ...ui.usuarioLogged, nome: 'Pessoa Teste' }
+} else {
+  const context = await (await fetch('/qa/context')).json()
+  localStorage.setItem('gestao_facil:token', context.token)
+  window.addEventListener('pagehide', () => {
+    if (localStorage.getItem('gestao_facil:token') === context.token)
+      localStorage.removeItem('gestao_facil:token')
+  })
+  http.defaults.baseURL = '/api'
+  http.defaults.headers.common.Authorization = `Bearer ${context.token}`
+  ui.usuarioLogged = context.user
+}
 ui.appModules = { 'core-ia': true }
 const saved = ref<any>(null)
 async function refresh() {
@@ -30,16 +40,16 @@ const Home = defineComponent({
   setup() {
     return () =>
       h('div', { class: 'space-y-4 p-4' }, [
-        h('h1', { class: 'text-xl font-semibold' }, 'Conferência dos dados de teste'),
+        h('h1', { class: 'text-xl font-semibold' }, visualOnly ? 'Prévia do assistente flutuante' : 'Conferência dos dados de teste'),
         h(
           'p',
-          'Abra o Core IA pelo balão. Os cadastros abaixo vêm do banco desta conta temporária.',
+          visualOnly ? 'Confira o encaixe do painel no botão. Nenhuma mensagem será enviada.' : 'Abra o Core IA pelo balão. Os cadastros abaixo vêm do banco desta conta temporária.',
         ),
-        h(
+        !visualOnly ? h(
           'button',
           { class: 'rounded-lg border px-4 py-3', onClick: refresh },
           'Atualizar conferência',
-        ),
+        ) : null,
         saved.value
           ? h(
               'pre',
@@ -65,7 +75,7 @@ const app = createApp(
                 'flex shrink-0 flex-wrap items-center gap-4 border-b bg-card px-4 py-3 text-sm',
             },
             [
-              h('strong', 'QA isolado · API, Gemini e banco reais'),
+              h('strong', visualOnly ? 'Prévia visual · Sem chamadas à API' : 'QA isolado · API, Gemini e banco reais'),
               h(RouterLink, { to: '/chat/ia', class: 'underline' }, () => 'Chat completo'),
               h(RouterLink, { to: '/', class: 'underline' }, () => 'Balão e conferência'),
             ],

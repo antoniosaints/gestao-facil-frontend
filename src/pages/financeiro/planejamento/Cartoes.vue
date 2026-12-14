@@ -61,7 +61,10 @@ const filtered = computed(() =>
       (arquivados.value || c.ativo) && includesSearchText(c.nome, search.value.toLocaleLowerCase()),
   ).map(c => ({ ...c, faturaVigente: faturaVigenteDoCartao(c) })),
 )
-const total = computed(() => rows.value.reduce((n, c) => n + c.utilizado, 0))
+const total = computed(() => rows.value.filter(c => c.ativo).reduce((n, c) => {
+  const vigente = faturaVigenteDoCartao(c)
+  return n + (vigente ? saldoDaFatura(vigente) : 0)
+}, 0))
 const today = () => financialDatePayload(financialDateInput())
 async function carregar() {
   await run(
@@ -371,7 +374,7 @@ async function vincular(lancamentoId: number) {
     <Card
       ><CardContent class="flex flex-wrap items-center justify-between gap-3 p-4"
         ><div>
-          <p class="text-xs text-muted-foreground">Faturas em aberto</p>
+          <p class="text-xs text-muted-foreground">Faturas vigentes</p>
           <p class="whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl">
             {{ formatCurrencyBR(total) }}
           </p>

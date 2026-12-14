@@ -410,6 +410,10 @@ it('o card mostra só o saldo da fatura vigente e mantém o limite comprometido 
   const w = render(Cartoes)
   await flushPromises()
   const resumo = w.get('.operation-card')
+  const total = w.get('header').element.nextElementSibling!
+  expect(total.textContent).toContain('Faturas vigentes')
+  expect(total.textContent).toContain('40,00')
+  expect(total.textContent).not.toContain('300,00')
   expect(resumo.text()).toContain('Fatura vigente')
   expect(resumo.text()).toContain('40,00')
   expect(resumo.text()).not.toContain('300,00')

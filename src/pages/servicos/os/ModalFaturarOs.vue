@@ -138,7 +138,6 @@ async function submit() {
       await store.reloadDetalhes()
     } catch (error: any) {
       console.log(error)
-      finalizarFaturamento()
       toast.error(error.response?.data?.message || 'Erro ao faturar a OS!', {
         timeout: 3000,
       })
