@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Vinculo from './VinculoCartaoLancamento.vue'
 import { PlanejamentoFinanceiroRepository as repo } from '@/repositories/planejamento-financeiro-repository'
@@ -8,9 +8,17 @@ vi.mock('@/repositories/planejamento-financeiro-repository', () => ({
     cartoes: vi.fn(),
     vincular: vi.fn(),
     desvincular: vi.fn(),
+    recalcularVinculo: vi.fn(),
   },
 }))
-vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => ({ permissoes: { financeiro: { visualizar: true, painel: true } }, visibleMenuKeys: null, hiddenSubmenuKeys: [], appModules: {} }) }))
+vi.mock('@/stores/ui/uiStore', () => ({
+  useUiStore: () => ({
+    permissoes: { financeiro: { visualizar: true, painel: true } },
+    visibleMenuKeys: null,
+    hiddenSubmenuKeys: [],
+    appModules: {},
+  }),
+}))
 vi.mock('vue-toastification', () => ({ useToast: () => ({ success: vi.fn() }) }))
 const info = {
   id: 42,
@@ -101,18 +109,48 @@ describe('Vínculo rápido de cartão', () => {
     expect(repo.vincular).not.toHaveBeenCalled()
     expect(w.emitted('updated')).toHaveLength(1)
   })
+  it('recalcula um vínculo antigo e atualiza a listagem sem registrar pagamento', async () => {
+    vi.mocked(repo.vinculo).mockResolvedValue({
+      ...info,
+      podeVincular: false,
+      cartao: card,
+      podeDesvincular: true,
+    })
+    vi.mocked(repo.recalcularVinculo).mockResolvedValue(undefined)
+    const w = render()
+    await button(w, 'Vincular cartão').trigger('click')
+    await flushPromises()
+    await button(w, 'Recalcular faturas').trigger('click')
+    await flushPromises()
+    expect(repo.recalcularVinculo).toHaveBeenCalledWith(42)
+    expect(w.emitted('updated')).toHaveLength(1)
+    expect(repo.desvincular).not.toHaveBeenCalled()
+  })
   it('explica o impedimento de uma compra paga e não oferece um novo vínculo', async () => {
     vi.mocked(repo.vinculo).mockResolvedValue({
       ...info,
       podeVincular: false,
-      motivo: 'Estorne o pagamento antes de vincular à fatura.',
+      motivo: 'Esta despesa já está totalmente paga.',
     })
     const w = render()
     await button(w, 'Vincular cartão').trigger('click')
     await flushPromises()
-    expect(w.text()).toContain('Estorne o pagamento')
+    expect(w.text()).toContain('totalmente paga')
     expect(button(w, 'Vincular à fatura')).toBeUndefined()
     expect(repo.vincular).not.toHaveBeenCalled()
+  })
+  it('permite vincular o saldo de um parcelamento já parcialmente pago', async () => {
+    vi.mocked(repo.vinculo).mockResolvedValue({ ...info, numeroParcelas: 3, parcelasPendentes: 2, valorTotal: 300, valorPendente: 200 })
+    const w = render()
+    await button(w, 'Vincular cartão').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('2 pendentes de 3 parcelas')
+    expect(w.text()).toContain('200,00')
+    expect(w.text()).toContain('parcelas já pagas são preservadas')
+    await w.get('button[aria-pressed="false"]').trigger('click')
+    await button(w, 'Vincular à fatura').trigger('click')
+    await flushPromises()
+    expect(repo.vincular).toHaveBeenCalledWith(42, 7)
   })
   it('preserva seleção e erro para repetir após falha e impede envios simultâneos', async () => {
     let reject!: (e: unknown) => void
@@ -146,4 +184,36 @@ describe('Vínculo rápido de cartão', () => {
     expect(w.find('button').exists()).toBe(false)
     expect(repo.vinculo).not.toHaveBeenCalled()
   })
+})
+
+const limiteWarning = {
+  response: { data: { error: { code: 'CARTAO_LIMITE_EXCEDIDO', details: {
+    cartaoId: 7, cartaoNome: 'Cartão QA', limite: 100, utilizado: 80, disponivel: 20,
+    valorDespesa: 200, excedente: 180, totalFaturasPendentes: 1, faturasAtrasadas: 1,
+    faturasPendentes: [{ id: 1, referencia: '2026-12', vencimento: '2026-12-01', saldoDevedor: 80 }],
+    confirmacao: 'a'.repeat(64),
+  } } } },
+}
+const dialogButton = (label: string) => new DOMWrapper(document.body.querySelector('[role="alertdialog"]')!).findAll('button').find(b => b.text() === label)!
+
+it.each([true, false])('exige a decisão no aviso de limite e só repete o vínculo ao confirmar (%s)', async (confirmar) => {
+  vi.mocked(repo.vincular).mockRejectedValueOnce(limiteWarning).mockResolvedValueOnce({})
+  const w = render()
+  await button(w, 'Vincular cartão').trigger('click')
+  await flushPromises()
+  await w.get('button[aria-pressed="false"]').trigger('click')
+  await button(w, 'Vincular à fatura').trigger('click')
+  await flushPromises()
+  expect(repo.vincular).toHaveBeenCalledOnce()
+  expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain('Limite do cartão excedido')
+  await dialogButton(confirmar ? 'Lançar mesmo assim' : 'Voltar e ajustar').trigger('click')
+  await flushPromises()
+  if (confirmar) {
+    expect(repo.vincular).toHaveBeenLastCalledWith(42, 7, 'a'.repeat(64))
+    expect(w.emitted('updated')).toHaveLength(1)
+  } else {
+    expect(repo.vincular).toHaveBeenCalledOnce()
+    expect(w.emitted('updated')).toBeUndefined()
+    expect(button(w, 'Vincular à fatura').attributes('disabled')).toBeUndefined()
+  }
 })

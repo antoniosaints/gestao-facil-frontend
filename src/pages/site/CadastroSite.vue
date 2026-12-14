@@ -9,6 +9,13 @@ import { vMaska } from '@/lib/maska'
 import { cpfCnpjMaskOptions, phoneMaskOptions } from '@/lib/imaska'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useAccountCreateStore } from '@/stores/login/useCreateAccount'
 import { ContaRepository, type CreateConta } from '@/repositories/conta-repository'
 import { OnboardingRepository } from '@/repositories/onboarding-repository'
@@ -85,7 +92,9 @@ const menus = computed(() =>
   ].filter((key) => !key.includes(':') && isAppAvailable(key)),
 )
 const questions = computed(() =>
-  config.value?.questions.filter(({ key }) => key !== 'emiteNotas' || isAppAvailable('notas-fiscais')),
+  config.value?.questions.filter(
+    ({ key }) => key !== 'emiteNotas' || isAppAvailable('notas-fiscais'),
+  ),
 )
 const fonts = computed(() =>
   (config.value?.fonts || FONT_OPTIONS)
@@ -111,9 +120,6 @@ function toggle(values: string[], key: string, checked: boolean) {
 function applyPreset(preset: OnboardingConfig['themePresets'][number]) {
   theme.value = normalizeThemeCustomization({ ...preset.tema, fonte: theme.value.fonte })
   selectedPreset.value = preset.id
-}
-function checked(event: Event) {
-  return (event.target as HTMLInputElement).checked
 }
 async function focusHeading() {
   await nextTick()
@@ -427,7 +433,9 @@ onUnmounted(() => {
                 :key="field.key"
                 class="block space-y-2"
                 ><span class="text-sm font-medium">{{ field.label }}</span
-                ><Input :placeholder="field.key === 'firstName' ? 'Seu nome' : 'Seu sobrenome'"
+                ><Input
+                  class="h-11 rounded-lg"
+                  :placeholder="field.key === 'firstName' ? 'Seu nome' : 'Seu sobrenome'"
                   :id="field.key"
                   v-model="store.form[field.key as 'firstName' | 'lastName']"
                   :autocomplete="field.autocomplete"
@@ -443,7 +451,9 @@ onUnmounted(() => {
             </div>
             <label class="block space-y-2"
               ><span class="text-sm font-medium">E-mail</span
-              ><Input placeholder="nome@email.com"
+              ><Input
+                class="h-11 rounded-lg"
+                placeholder="nome@email.com"
                 id="email"
                 v-model="store.form.email"
                 type="email"
@@ -456,7 +466,10 @@ onUnmounted(() => {
             >
             <label class="block space-y-2"
               ><span class="text-sm font-medium">Telefone / WhatsApp</span
-              ><Input inputmode="tel" placeholder="(00) 00000-0000"
+              ><Input
+                class="h-11 rounded-lg"
+                inputmode="tel"
+                placeholder="(00) 00000-0000"
                 id="phone"
                 v-model="store.form.phone"
                 v-maska="phoneMaskOptions"
@@ -470,7 +483,9 @@ onUnmounted(() => {
             >
             <label class="block space-y-2"
               ><span class="text-sm font-medium">Senha</span
-              ><Input placeholder="Crie sua senha"
+              ><Input
+                class="h-11 rounded-lg"
+                placeholder="Crie sua senha"
                 id="password"
                 v-model="store.form.password"
                 type="password"
@@ -488,13 +503,19 @@ onUnmounted(() => {
             >
             <label class="block space-y-2"
               ><span class="text-sm font-medium">Código de indicação (opcional)</span
-              ><Input placeholder="Código de indicação, se houver" id="indicacao" v-model="store.form.indicacao" class="uppercase"
+              ><Input
+                placeholder="Código de indicação, se houver"
+                id="indicacao"
+                v-model="store.form.indicacao"
+                class="h-11 rounded-lg uppercase"
             /></label>
           </div>
           <div v-else-if="step === 2" class="space-y-5">
             <label class="block space-y-2"
               ><span class="text-sm font-medium">Nome do empreendimento</span
-              ><Input placeholder="Nome da sua empresa"
+              ><Input
+                class="h-11 rounded-lg"
+                placeholder="Nome da sua empresa"
                 id="storeName"
                 v-model="store.form.storeName"
                 autocomplete="organization"
@@ -508,53 +529,64 @@ onUnmounted(() => {
               ></label
             >
             <div class="grid gap-4 sm:grid-cols-2">
-              <label class="block space-y-2"
-                ><span class="text-sm font-medium">Segmento</span
-                ><select
-                  id="segment"
-                  v-model="store.form.segment"
-                  class="registration-select"
-                  :aria-invalid="!!errors.segment"
-                  aria-describedby="segment-error"
-                >
-                  <option value="" disabled>Selecione</option>
-                  <option value="moda">Moda e vestuário</option>
-                  <option value="eletronicos">Eletrônicos</option>
-                  <option value="alimentacao">Alimentação</option>
-                  <option value="servicos">Serviços</option>
-                  <option value="varejo">Varejo</option>
-                  <option value="outros">Outros / negócio híbrido</option></select
-                ><span
+              <div class="space-y-2">
+                <label for="segment" class="text-sm font-medium">Segmento</label>
+                <Select v-model="store.form.segment" :disabled="busy">
+                  <SelectTrigger
+                    id="segment"
+                    class="registration-select"
+                    :aria-invalid="!!errors.segment"
+                    aria-describedby="segment-error"
+                  >
+                    <SelectValue placeholder="Selecione o segmento" />
+                  </SelectTrigger>
+                  <SelectContent class="registration-select-options">
+                    <SelectItem value="moda">Moda e vestuário</SelectItem>
+                    <SelectItem value="eletronicos">Eletrônicos</SelectItem>
+                    <SelectItem value="alimentacao">Alimentação</SelectItem>
+                    <SelectItem value="servicos">Serviços</SelectItem>
+                    <SelectItem value="varejo">Varejo</SelectItem>
+                    <SelectItem value="outros">Outros / negócio híbrido</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span
                   v-if="errors.segment"
                   id="segment-error"
                   class="block text-sm text-destructive"
                   >{{ errors.segment }}</span
-                ></label
-              ><label class="block space-y-2"
-                ><span class="text-sm font-medium">Equipe</span
-                ><select
-                  id="employees"
-                  v-model="store.form.employees"
-                  class="registration-select"
-                  :aria-invalid="!!errors.employees"
-                  aria-describedby="employees-error"
                 >
-                  <option value="" disabled>Selecione</option>
-                  <option value="1">Apenas eu</option>
-                  <option value="5">2 a 5 pessoas</option>
-                  <option value="10">6 a 10 pessoas</option>
-                  <option value="20">Mais de 10 pessoas</option></select
-                ><span
+              </div>
+              <div class="space-y-2">
+                <label for="employees" class="text-sm font-medium">Equipe</label>
+                <Select v-model="store.form.employees" :disabled="busy">
+                  <SelectTrigger
+                    id="employees"
+                    class="registration-select"
+                    :aria-invalid="!!errors.employees"
+                    aria-describedby="employees-error"
+                  >
+                    <SelectValue placeholder="Selecione o tamanho da equipe" />
+                  </SelectTrigger>
+                  <SelectContent class="registration-select-options">
+                    <SelectItem value="1">Apenas eu</SelectItem>
+                    <SelectItem value="5">2 a 5 pessoas</SelectItem>
+                    <SelectItem value="10">6 a 10 pessoas</SelectItem>
+                    <SelectItem value="20">Mais de 10 pessoas</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span
                   v-if="errors.employees"
                   id="employees-error"
                   class="block text-sm text-destructive"
                   >{{ errors.employees }}</span
-                ></label
-              >
+                >
+              </div>
             </div>
             <label class="block space-y-2"
               ><span class="text-sm font-medium">CPF ou CNPJ (opcional)</span
-              ><Input placeholder="00.000.000/0000-00"
+              ><Input
+                class="h-11 rounded-lg"
+                placeholder="00.000.000/0000-00"
                 id="cnpj"
                 v-model="store.form.cnpj"
                 v-maska="cpfCnpjMaskOptions"
@@ -565,26 +597,36 @@ onUnmounted(() => {
               }}</span></label
             >
             <div class="border-t pt-5">
-              <h3 class="font-semibold">Como seu negócio funciona?</h3>
-              <p class="mb-4 mt-1 text-sm text-muted-foreground">
-                Marque as atividades que fazem parte da sua operação. Você pode combinar várias.
+              <h3 id="operation-title" class="font-semibold">Como seu negócio funciona?</h3>
+              <p id="operation-help" class="mb-4 mt-1 text-sm text-muted-foreground">
+                Selecione as atividades que fazem parte da sua operação. Você pode combinar várias.
               </p>
-              <div class="grid gap-2 sm:grid-cols-2">
-                <label
+              <div
+                class="grid gap-2 sm:grid-cols-2"
+                role="group"
+                aria-labelledby="operation-title"
+                aria-describedby="operation-help"
+              >
+                <button
                   v-for="question in questions"
                   :key="question.key"
-                  class="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-                  ><input
-                    v-model="answers[question.key]"
-                    type="checkbox"
-                    class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]"
-                  /><span
-                    ><span class="text-sm font-medium">{{ question.label }}</span
-                    ><small v-if="question.description" class="mt-1 block text-muted-foreground">{{
-                      question.description
-                    }}</small></span
-                  ></label
+                  type="button"
+                  class="registration-choice min-h-14 w-full"
+                  :aria-pressed="answers[question.key]"
+                  @click="answers[question.key] = !answers[question.key]"
                 >
+                  <span class="min-w-0 flex-1">
+                    <span class="text-sm font-medium">{{ question.label }}</span>
+                    <small v-if="question.description" class="mt-1 block text-muted-foreground">{{
+                      question.description
+                    }}</small>
+                  </span>
+                  <Check
+                    class="size-4 shrink-0 text-primary"
+                    :class="answers[question.key] ? 'opacity-100' : 'opacity-0'"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </div>
           </div>
@@ -594,55 +636,68 @@ onUnmounted(() => {
               como recomendações e exigem contratação posterior na App Store.
             </p>
             <section>
-              <h3 class="mb-3 font-semibold">Organização do painel</h3>
-              <div class="flex flex-wrap gap-2">
-                <label
+              <h3 id="panel-title" class="mb-3 font-semibold">Organização do painel</h3>
+              <div class="flex flex-wrap gap-2" role="group" aria-labelledby="panel-title">
+                <button
                   v-for="menu in menus"
                   :key="menu"
-                  class="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"
-                  ><input
-                    type="checkbox"
-                    :checked="selectedMenus.includes(menu)"
-                    :disabled="config.baseMenuKeys.includes(menu)"
-                    @change="selectedMenus = toggle(selectedMenus, menu, checked($event))"
-                  />{{ menuLabel(menu)
-                  }}<span
+                  type="button"
+                  class="registration-choice min-h-11 text-sm"
+                  :aria-pressed="selectedMenus.includes(menu)"
+                  :disabled="config.baseMenuKeys.includes(menu)"
+                  @click="
+                    selectedMenus = toggle(selectedMenus, menu, !selectedMenus.includes(menu))
+                  "
+                >
+                  <span>{{ menuLabel(menu) }}</span>
+                  <span
                     v-if="config.baseMenuKeys.includes(menu)"
                     class="text-xs text-muted-foreground"
                     >essencial</span
-                  ></label
-                >
+                  >
+                  <Check
+                    class="size-4 shrink-0 text-primary"
+                    :class="selectedMenus.includes(menu) ? 'opacity-100' : 'opacity-0'"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </section>
             <section>
-              <h3 class="mb-3 font-semibold">Apps para sua operação</h3>
-              <div class="space-y-3">
-                <label
+              <h3 id="modules-title" class="mb-3 font-semibold">Apps para sua operação</h3>
+              <div class="space-y-3" role="group" aria-labelledby="modules-title">
+                <button
                   v-for="module in modules"
                   :key="module.codigo"
-                  class="flex cursor-pointer items-start gap-3 rounded-xl border p-4"
-                  ><input
-                    type="checkbox"
-                    class="mt-1 h-4 w-4"
-                    :checked="selectedModules.includes(module.codigo)"
-                    :disabled="
-                      !config.modules.find((item) => item.codigo === module.codigo)?.status
-                    "
-                    @change="
-                      selectedModules = toggle(selectedModules, module.codigo, checked($event))
-                    "
-                  /><span class="min-w-0 flex-1"
-                    ><strong class="block text-sm">{{ module.name }}</strong
-                    ><span class="mt-1 block text-sm text-muted-foreground">{{
+                  type="button"
+                  class="registration-choice w-full items-start p-4"
+                  :aria-pressed="selectedModules.includes(module.codigo)"
+                  :disabled="!config.modules.find((item) => item.codigo === module.codigo)?.status"
+                  @click="
+                    selectedModules = toggle(
+                      selectedModules,
+                      module.codigo,
+                      !selectedModules.includes(module.codigo),
+                    )
+                  "
+                >
+                  <span class="min-w-0 flex-1">
+                    <strong class="block text-sm">{{ module.name }}</strong>
+                    <span class="mt-1 block text-sm text-muted-foreground">{{
                       module.motivo
-                    }}</span
-                    ><span class="mt-2 block text-xs font-medium">{{
+                    }}</span>
+                    <span class="mt-2 block text-xs font-medium">{{
                       module.precoMensal > 0
                         ? `${formatMoney(module.precoMensal)}/mês · contratação posterior`
                         : 'Gratuito · sujeito à disponibilidade do catálogo'
-                    }}</span></span
-                  ></label
-                >
+                    }}</span>
+                  </span>
+                  <Check
+                    class="mt-0.5 size-4 shrink-0 text-primary"
+                    :class="selectedModules.includes(module.codigo) ? 'opacity-100' : 'opacity-0'"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </section>
             <ul v-if="preview?.avisos.length" class="space-y-2 rounded-xl bg-muted p-4 text-sm">
@@ -676,14 +731,19 @@ onUnmounted(() => {
                 ><span class="text-sm font-medium">{{ preset.nome }}</span>
               </button>
             </div>
-            <label class="block space-y-2"
-              ><span class="text-sm font-medium">Fonte do painel</span
-              ><select id="font" v-model="theme.fonte" class="registration-select">
-                <option v-for="font in fonts" :key="font.value" :value="font.value">
-                  {{ font.label }}
-                </option>
-              </select></label
-            >
+            <div class="space-y-2">
+              <label for="font" class="text-sm font-medium">Fonte do painel</label>
+              <Select v-model="theme.fonte" :disabled="busy">
+                <SelectTrigger id="font" class="registration-select"
+                  ><SelectValue placeholder="Selecione a fonte"
+                /></SelectTrigger>
+                <SelectContent class="registration-select-options">
+                  <SelectItem v-for="font in fonts" :key="font.value" :value="font.value">{{
+                    font.label
+                  }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div class="grid gap-4 sm:grid-cols-2">
               <ThemePreview :theme="theme" mode="light" :name="store.form.storeName" /><ThemePreview
                 :theme="theme"
@@ -798,6 +858,19 @@ onUnmounted(() => {
   font-family: 'Site Sora', sans-serif;
 }
 .registration-select {
-  @apply flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring;
+  @apply h-11 rounded-lg bg-background shadow-none;
+}
+.registration-select-options {
+  --app-font: 'Site Inter';
+  font-family: 'Site Inter', sans-serif;
+}
+.registration-choice {
+  @apply flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+}
+.registration-choice[aria-pressed='true'] {
+  @apply border-primary bg-primary/5 ring-1 ring-inset ring-primary;
+}
+.registration-choice[aria-pressed='true']:not(:disabled):hover {
+  @apply bg-primary/10;
 }
 </style>

@@ -7,6 +7,7 @@ import { useAccountCreateStore } from '@/stores/login/useCreateAccount'
 import { DEFAULT_THEME_CUSTOMIZATION } from '@/utils/themeCustomization'
 import type { OnboardingConfig, OnboardingPreviewInput } from '@/types/onboarding'
 import Cadastro from './CadastroSite.vue'
+import { Select } from '@/components/ui/select'
 import ThemePreview from './components/ThemePreview.vue'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
@@ -99,6 +100,11 @@ const submit = async (wrapper: Wizard) => {
   await wrapper.get('form').trigger('submit')
   await flushPromises()
 }
+const select = async (wrapper: Wizard, id: string, value: string) => {
+  const control = wrapper.findAllComponents(Select).find((item) => item.find(`#${id}`).exists())!
+  control.vm.$emit('update:modelValue', value)
+  await flushPromises()
+}
 const toModules = async (wrapper: Wizard) => {
   for (const [id, value] of Object.entries({
     firstName: 'Ana',
@@ -110,9 +116,13 @@ const toModules = async (wrapper: Wizard) => {
     await wrapper.get(`#${id}`).setValue(value)
   await submit(wrapper)
   await wrapper.get('#storeName').setValue('Oficina exemplo')
-  await wrapper.get('#segment').setValue('servicos')
-  await wrapper.get('#employees').setValue('5')
-  await wrapper.findAll('input[type="checkbox"]')[1]!.setValue(true)
+  await select(wrapper, 'segment', 'servicos')
+  await select(wrapper, 'employees', '5')
+  await wrapper
+    .get('[aria-labelledby="operation-title"]')
+    .findAll('button')
+    .find((button) => button.text().includes('Presta serviços'))!
+    .trigger('click')
   await submit(wrapper)
 }
 
@@ -139,17 +149,43 @@ describe('Cadastro guiado', () => {
     expect((wrapper.get('#storeName').element as HTMLInputElement).value).toBe('Oficina exemplo')
   })
 
+  it('usa cards para selecionar menus, preserva os essenciais e não avança ao clicar', async () => {
+    const wrapper = await start()
+    await toModules(wrapper)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
+    const menus = wrapper.get('[aria-labelledby="panel-title"]')
+    const essencial = menus.findAll('button').find((b) => b.text().includes('essencial'))!
+    expect(essencial.attributes('disabled')).toBeDefined()
+    expect(essencial.attributes('aria-pressed')).toBe('true')
+    const servicos = menus.findAll('button').find((b) => b.text() === 'Serviços')!
+    await servicos.trigger('click')
+    expect(servicos.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('h2').text()).toBe('Seus módulos')
+    await servicos.trigger('click')
+    expect(servicos.attributes('aria-pressed')).toBe('true')
+    await submit(wrapper)
+    expect(OnboardingRepository.preview).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        menusSelecionados: expect.arrayContaining(['dashboard', 'clientes', 'servicos']),
+      }),
+    )
+  })
+
   it('envia seleção revisada, tema e indicação sem preço e bloqueia envio repetido', async () => {
     const wrapper = await start()
     await toModules(wrapper)
-    const paid = wrapper.findAll('label').find((label) => label.text().includes('Atendimento') && label.text().includes('contrata\u00e7\u00e3o posterior'))!
-    await paid.get('input').setValue(false)
+    const paid = wrapper
+      .get('[aria-labelledby="modules-title"]')
+      .findAll('button')
+      .find((button) => button.text().includes('Atendimento'))!
+    await paid.trigger('click')
+    expect(paid.attributes('aria-pressed')).toBe('false')
     await submit(wrapper)
     await wrapper
       .findAll('button')
       .find((button) => button.text() === 'Verde')!
       .trigger('click')
-    await wrapper.get('#font').setValue('Sora')
+    await select(wrapper, 'font', 'Sora')
     await submit(wrapper)
     await wrapper.get('#terms').setValue(true)
     let finish!: () => void

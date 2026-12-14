@@ -201,6 +201,18 @@ export const useLancamentosStore = defineStore('lancamentosStore', () => {
 
   const filters = ref<Partial<filtro>>({
     update: false,
+    tipo: 'TODOS',
+    status: 'TODOS',
+    modalidade: 'TODOS',
+    origem: 'TODOS',
+    ignorado: 'TODOS',
+    contaFinanceiraId: null,
+    categoriaId: null,
+    clienteId: null,
+    inicio: null,
+    fim: null,
+    valorMinimo: null,
+    valorMaximo: null,
   })
 
   const updateTable = () => {

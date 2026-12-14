@@ -42,6 +42,16 @@ export function useServerTable<T>(
   }
   if (initialSearch !== undefined) search.value = initialSearch
 
+  // Atualizar dados mantém a página; alterar os critérios inicia uma nova lista.
+  const criteriaKey = () => JSON.stringify({
+    pageSize: pageSize.value,
+    sorting: sorting.value,
+    search: search.value,
+    filters: Object.fromEntries(Object.entries(externalFilters).filter(([key]) => key !== 'update')),
+  })
+  let previousCriteria = criteriaKey()
+  let requestedSearch = search.value
+
   const requestPage = (requestedPageIndex: number, signal: AbortSignal) => {
     const sort = sorting.value[0]
     return http.get(url, {
@@ -66,6 +76,7 @@ export function useServerTable<T>(
     refreshing.value = true
     if (!options.background) loading.value = true
     error.value = ''
+    requestedSearch = search.value
     try {
       const requestedPageIndex = pageIndex.value
       let res = await requestPage(requestedPageIndex, controller.signal)
@@ -148,9 +159,23 @@ export function useServerTable<T>(
   }
 
   watch(
-    [pageIndex, pageSize, sorting, () => externalFilters],
+    [pageIndex, pageSize, sorting, () => externalFilters, search],
     () => {
-      if (!correctingPage) scheduleFetch()
+      const nextCriteria = criteriaKey()
+      const criteriaChanged = nextCriteria !== previousCriteria
+      previousCriteria = nextCriteria
+      if (correctingPage && !criteriaChanged) return
+      if (criteriaChanged) {
+        correctingPage = false
+        latestRequestId++
+        requestController?.abort()
+      }
+      if (criteriaChanged && pageIndex.value !== 0) {
+        pageIndex.value = 0
+        return
+      }
+      if (searchTimer && search.value !== requestedSearch) return
+      scheduleFetch(search.value !== requestedSearch ? 300 : 0)
     },
     { deep: true, immediate: true },
   )

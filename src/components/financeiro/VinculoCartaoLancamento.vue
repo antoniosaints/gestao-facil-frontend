@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
+import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { isFinancialPlanningActive } from '@/layouts/moduleAccess'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { computed, ref, watch } from 'vue'
-import { CreditCard, Link2, Unlink, Check, Search } from 'lucide-vue-next'
+import { CreditCard, Link2, Unlink, Check, Search, RotateCw } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,6 +22,7 @@ import { formatCurrencyBR } from '@/utils/formatters'
 import { formatFinancialDate } from '@/utils/financialDate'
 import { useToast } from 'vue-toastification'
 
+const limiteCartao = useConfirmacaoLimiteCartao()
 const props = defineProps<{
   lancamento: {
     id?: number | null
@@ -33,6 +37,7 @@ const uiStore = useUiStore()
 const open = ref(false),
   loading = ref(false),
   busy = ref(false),
+  recalculando = ref(false),
   error = ref(''),
   search = ref('')
 const info = ref<VinculoCartaoLancamento | null>(null)
@@ -48,11 +53,13 @@ const mostrar = computed(
 const atual = computed(
   () => props.lancamento.parcelas?.find((p) => p.cartaoVinculo)?.cartaoVinculo?.fatura.cartao,
 )
+function abrir() {
+  if (mostrar.value) open.value = true
+}
 const filtrados = computed(() =>
   cartoes.value.filter(
     (c) =>
-      c.ativo &&
-      includesSearchText(`${c.nome} ${c.bandeira ?? ''} ${c.final ?? ''}`, search.value),
+      c.ativo && includesSearchText(`${c.nome} ${c.bandeira ?? ''} ${c.final ?? ''}`, search.value),
   ),
 )
 watch(mostrar, (value) => {
@@ -82,8 +89,25 @@ watch(open, (value) => {
     cartaoId.value = null
     info.value = null
     carregar()
-  } else request++
+  } else { request++; limiteCartao.cancelar() }
 })
+async function recalcular() {
+  if (busy.value || !info.value?.podeDesvincular) return
+  busy.value = true
+  recalculando.value = true
+  error.value = ''
+  try {
+    await repo.recalcularVinculo(info.value.id)
+    toast.success('Faturas recalculadas a partir do primeiro vencimento original.')
+    emit('updated')
+    open.value = false
+  } catch (e: any) {
+    error.value = e.response?.data?.message ?? 'Não foi possível recalcular as faturas.'
+  } finally {
+    busy.value = false
+    recalculando.value = false
+  }
+}
 async function salvar(desvincular = false) {
   if (
     busy.value ||
@@ -95,7 +119,11 @@ async function salvar(desvincular = false) {
   error.value = ''
   try {
     if (desvincular) await repo.desvincular(info.value.id)
-    else await repo.vincular(info.value.id, cartaoId.value!)
+    else {
+      const id = info.value.id, card = cartaoId.value!
+      const result = await limiteCartao.executar(confirmacao => confirmacao ? repo.vincular(id, card, confirmacao) : repo.vincular(id, card))
+      if (result.cancelado) return
+    }
     toast.success(
       desvincular ? 'Despesa desvinculada do cartão.' : 'Despesa vinculada às faturas do cartão.',
     )
@@ -110,19 +138,28 @@ async function salvar(desvincular = false) {
 </script>
 
 <template>
-  <template v-if="mostrar">
+  <ConfirmarLimiteCartaoDialog :aviso="limiteCartao.aviso.value" @decisao="limiteCartao.responder" />
+  <slot
+    name="trigger"
+    :abrir="abrir"
+    :mostrar="Boolean(mostrar)"
+    :label="atual?.nome ?? 'Vincular cartão'"
+  >
     <Button
+      v-if="mostrar"
       type="button"
       variant="outline"
       size="sm"
       class="h-8 max-w-full gap-1.5 px-2"
       :title="atual ? `Gerenciar vínculo com ${atual.nome}` : 'Vincular despesa a uma fatura'"
-      @click="open = true"
+      @click="abrir"
     >
       <CreditCard class="size-4 shrink-0" aria-hidden="true" /><span class="max-w-32 truncate">{{
         atual?.nome ?? 'Vincular cartão'
       }}</span>
     </Button>
+  </slot>
+  <template v-if="mostrar">
     <ModalView
       :open="open"
       @update:open="
@@ -150,11 +187,11 @@ async function salvar(desvincular = false) {
           <div class="mt-1 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
             <span
               >{{
-                info.numeroParcelas === 1 ? 'Compra única' : `${info.numeroParcelas} parcelas`
+                `${info.parcelasPendentes ?? info.numeroParcelas} pendentes de ${info.numeroParcelas} parcelas`
               }}
               · {{ formatFinancialDate(info.dataLancamento) }}</span
             ><span class="whitespace-nowrap font-semibold text-foreground">{{
-              formatCurrencyBR(info.valorTotal)
+              formatCurrencyBR(info.valorPendente ?? info.valorTotal)
             }}</span>
           </div>
         </div>
@@ -186,7 +223,7 @@ async function salvar(desvincular = false) {
           <p class="text-xs leading-relaxed text-muted-foreground">
             {{
               info.podeDesvincular
-                ? 'Desvincular mantém a conta financeira e restaura os vencimentos anteriores. Nenhuma movimentação de dinheiro será criada.'
+                ? 'Recalcular reorganiza as faturas pelo primeiro vencimento original e pelo calendário atual do cartão. Desvincular restaura os vencimentos anteriores. As contas financeiras e os valores são preservados.'
                 : 'Itens efetivados ou de faturas pagas não podem ser desvinculados.'
             }}
           </p>
@@ -245,8 +282,9 @@ async function salvar(desvincular = false) {
             </p>
           </div>
           <p class="text-xs leading-relaxed text-muted-foreground">
-            A data da compra e o fechamento definem a fatura. Compras parceladas são distribuídas
-            nos meses seguintes. O pagamento será feito pela fatura.
+            A primeira parcela pendente define a primeira fatura. As parcelas já pagas são preservadas. As demais parcelas pendentes seguem nos
+            meses seguintes. Faturas já pagas são preservadas; as parcelas seguem para os próximos meses
+            disponíveis. O pagamento será feito pela fatura.
           </p>
         </template>
         <p v-else class="rounded-lg bg-muted/30 p-3 text-sm text-muted-foreground">
@@ -263,9 +301,18 @@ async function salvar(desvincular = false) {
             type="button"
             variant="outline"
             :disabled="busy || loading"
+            @click="recalcular"
+            ><RotateCw class="size-4" aria-hidden="true" />{{
+              recalculando ? 'Recalculando…' : 'Recalcular faturas'
+            }}</Button
+          ><Button
+            v-if="info?.cartao && info.podeDesvincular"
+            type="button"
+            variant="outline"
+            :disabled="busy || loading"
             @click="salvar(true)"
             ><Unlink class="size-4" aria-hidden="true" />{{
-              busy ? 'Desvinculando…' : 'Desvincular'
+              busy && !recalculando ? 'Desvinculando…' : 'Desvincular'
             }}</Button
           ><Button
             v-else-if="info?.podeVincular"

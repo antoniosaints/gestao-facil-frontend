@@ -47,11 +47,25 @@ export interface CartaoCredito {
 }
 export interface FaturaDetalhe extends FaturaCartao {
   cartao: CartaoCredito
+  historico?: Array<{
+    id: string
+    tipo: string
+    data: string
+    valor: number
+    descricao: string
+    conta: string | null
+  }>
   parcelas: Array<{
     id: number
     parcelaId: number
     lancamentoId: number
     descricao: string
+    categoria?: string
+    dataLancamento?: string
+    totalParcelas?: number
+    parcelasPagas?: number
+    dataPagamento?: string | null
+    podeDesvincular?: boolean
     numero: number
     valor: number
     pago: boolean
@@ -74,6 +88,8 @@ export interface MovimentoCaixinha {
   competencia: string | null
 }
 export interface VinculoCartaoLancamento {
+  parcelasPendentes?: number
+  valorPendente?: number
   id: number
   descricao: string
   valorTotal: number
@@ -86,6 +102,8 @@ export interface VinculoCartaoLancamento {
   podeDesvincular: boolean
 }
 export interface LancamentoDisponivel {
+  parcelasPendentes?: number
+  valorPendente?: number
   id: number
   Uid: string
   descricao: string
@@ -121,15 +139,18 @@ export const PlanejamentoFinanceiroRepository = {
   salvarCartao: (body: unknown, id?: number) =>
     id ? http.put(`${base}/cartoes/${id}`, body).then((r) => r.data.data) : post('/cartoes', body),
   faturas: (id: number, page = 1) => get<Pagina<FaturaCartao>>(`/cartoes/${id}/faturas`, { page }),
-  fatura: (id: number) => get<FaturaDetalhe>(`/faturas-cartao/${id}`),
+  fatura: (id: number, signal?: AbortSignal) =>
+    get<FaturaDetalhe>(`/faturas-cartao/${id}`, undefined, signal),
   pagar: (id: number, body: unknown) =>
     post<{ jaPaga: boolean }>(`/faturas-cartao/${id}/pagamento`, body),
   efetivar: (id: number) => post(`/faturas-cartao/${id}/efetivar`),
   disponiveis: (search = '', page = 1) =>
     get<Pagina<LancamentoDisponivel>>('/cartoes/lancamentos-disponiveis', { search, page }),
   vinculo: (id: number) => get<VinculoCartaoLancamento>(`/cartoes/lancamentos/${id}/vinculo`),
-  vincular: (lancamentoId: number, cartaoId: number) =>
-    post(`/cartoes/lancamentos/${lancamentoId}/vinculo`, { cartaoId }),
+  vincular: (lancamentoId: number, cartaoId: number, confirmacaoLimiteCartao?: string) =>
+    post(`/cartoes/lancamentos/${lancamentoId}/vinculo`, { cartaoId, ...(confirmacaoLimiteCartao ? { confirmacaoLimiteCartao } : {}) }),
+  recalcularVinculo: (lancamentoId: number) =>
+    post(`/cartoes/lancamentos/${lancamentoId}/recalcular-vinculo`),
   desvincular: (lancamentoId: number) =>
     http.delete(`${base}/cartoes/lancamentos/${lancamentoId}/vinculo`),
 }

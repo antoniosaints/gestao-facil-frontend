@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
+import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
+
 import { financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
 
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
@@ -31,6 +34,7 @@ import { ArrowLeftRight, LoaderCircle, Repeat, Sparkles } from 'lucide-vue-next'
 import FormularioContas from '../modais/FormularioContas.vue'
 import FormularioCategorias from '../modais/FormularioCategorias.vue'
 
+const limiteCartao = useConfirmacaoLimiteCartao()
 const store = useLancamentosStore()
 const storeUi = useUiStore()
 const cartoesVisiveis = computed(() => isFinancialPlanningActive('cartoes', storeUi))
@@ -344,7 +348,8 @@ async function submitFormulario() {
     if (tentativaPar?.assinatura !== assinatura) tentativaPar = { assinatura, chave: crypto.randomUUID() }
     await LancamentosRepository.saveComContrapartida({ ...data, chaveOperacao: tentativaPar.chave })
   } else {
-    await LancamentosRepository.save(data)
+    const result = await limiteCartao.executar(confirmacao => LancamentosRepository.save({ ...data, ...(confirmacao ? { confirmacaoLimiteCartao: confirmacao } : {}) }))
+    if (result.cancelado) return
   }
   store.openModal = false
   store.updateTable()
@@ -459,6 +464,7 @@ watch(
   () => store.openModal,
   (open) => {
     if (!open) {
+      limiteCartao.cancelar()
       criarContrapartida.value = false
       cartaoCreditoId.value = null
       tentativaPar = null
@@ -470,6 +476,7 @@ watch(
 </script>
 
 <template>
+  <ConfirmarLimiteCartaoDialog :aviso="limiteCartao.aviso.value" @decisao="limiteCartao.responder" />
   <ModalView v-model:open="modalOpen" :title="title" :description="description" :size="isEditMode ? '2xl' : '4xl'"
     content-class="max-h-[92dvh]" body-class="grid min-h-0 gap-4 overflow-y-auto px-2 py-4">
     <template v-if="!isEditMode" #header-actions>

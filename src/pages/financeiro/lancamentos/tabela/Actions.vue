@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import { computed, ref } from 'vue'
-import { ArrowLeftRight, EyeOff, FileDown, Menu, Pencil, Settings2 } from 'lucide-vue-next'
+import { ArrowLeftRight, CreditCard, EyeOff, FileDown, Menu, Pencil, Settings2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -81,43 +81,50 @@ async function alternarIgnorado() {
 
 <template>
     <div class="operations-workspace inline-flex flex-wrap items-center justify-end gap-2">
-        <VinculoCartaoLancamento :lancamento="data" @updated="store.updateTable()" />
-        <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-                <Button variant="default" class="w-8 h-8 p-0 text-white">
-                    <span class="sr-only">Abrir opções</span>
-                    <Menu class="w-4 h-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-                <DropdownMenuItem @click="store.openUpdate(data.id!)">
-                    <Pencil class="w-4 h-4 mr-1" />
-                    Editar dados
-                </DropdownMenuItem>
-                <RouterLink :to="`/financeiro/detalhes?id=${data.id}`">
-                    <DropdownMenuItem>
-                        <Settings2 class="w-4 h-4 mr-1" />
-                        Gerenciar
+        <VinculoCartaoLancamento :lancamento="data" @updated="store.updateTable()">
+          <template #trigger="{ abrir, mostrar, label }">
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button variant="default" class="w-8 h-8 p-0 text-white">
+                        <span class="sr-only">Abrir opções</span>
+                        <Menu class="w-4 h-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem v-if="mostrar" @select="abrir">
+                        <CreditCard class="w-4 h-4 mr-1" aria-hidden="true" />
+                        {{ label }}
                     </DropdownMenuItem>
-                </RouterLink>
-                <DropdownMenuItem @click="exportPdfOpen = true">
-                    <FileDown class="w-4 h-4 mr-1" />
-                    Exportar cobrança em PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem @click="convertDialogOpen = true">
-                    <ArrowLeftRight class="w-4 h-4 mr-1" />
-                    Converter para {{ tipoDestino }}
-                </DropdownMenuItem>
-                <DropdownMenuItem @click="alternarIgnorado">
-                    <EyeOff class="w-4 h-4 mr-1" />
-                    {{ data.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos' }}
-                </DropdownMenuItem>
-                <DropdownMenuItem class="text-danger" @click="deletar(data.id!)">
-                    <i class="fa-regular fa-trash-can mr-1"></i>
-                    Excluir
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+                    <DropdownMenuItem @click="store.openUpdate(data.id!)">
+                        <Pencil class="w-4 h-4 mr-1" />
+                        Editar dados
+                    </DropdownMenuItem>
+                    <RouterLink :to="`/financeiro/detalhes?id=${data.id}`">
+                        <DropdownMenuItem>
+                            <Settings2 class="w-4 h-4 mr-1" />
+                            Gerenciar
+                        </DropdownMenuItem>
+                    </RouterLink>
+                    <DropdownMenuItem @click="exportPdfOpen = true">
+                        <FileDown class="w-4 h-4 mr-1" />
+                        Exportar cobrança em PDF
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @click="convertDialogOpen = true">
+                        <ArrowLeftRight class="w-4 h-4 mr-1" />
+                        Converter para {{ tipoDestino }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @click="alternarIgnorado">
+                        <EyeOff class="w-4 h-4 mr-1" />
+                        {{ data.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos' }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem class="text-danger" @click="deletar(data.id!)">
+                        <i class="fa-regular fa-trash-can mr-1"></i>
+                        Excluir
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+          </template>
+        </VinculoCartaoLancamento>
         <AlertDialog :open="convertDialogOpen" @update:open="convertDialogOpen = $event">
             <AlertDialogContent>
                 <AlertDialogHeader>

@@ -131,7 +131,14 @@ export function contrastRatio(background: string, foreground: string) {
 export function readableForeground(background: string) {
   const light = '#F8FAFC'
   const dark = '#0F172A'
-  return contrastRatio(background, light) >= contrastRatio(background, dark) ? light : dark
+  const foreground = contrastRatio(background, light) >= contrastRatio(background, dark) ? light : dark
+  if (contrastRatio(background, foreground) >= 4.5) return foreground
+
+  // Tons intermediários podem reprovar com os dois tons suavizados do tema.
+  // Preto/branco puros garantem contraste AA também para os textos pequenos.
+  return contrastRatio(background, '#FFFFFF') >= contrastRatio(background, '#000000')
+    ? '#FFFFFF'
+    : '#000000'
 }
 
 export function hexToHslValue(hex: string) {

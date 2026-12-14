@@ -11,7 +11,7 @@ beforeEach(() => { localStorage.clear(); vi.mocked(http.get).mockReset() })
 afterEach(() => vi.restoreAllMocks())
 
 describe('Feedback sutil da tabela de Produtos', () => {
-  it('reserva linhas no primeiro carregamento e mantém os dados, a busca e o foco durante atualização e falha', async () => {
+  it('mostra skeleton ao carregar, anuncia o status sem ocupar espaço e preserva os dados após falha', async () => {
     let first: (value: any) => void = () => {}
     let failRefresh: (error: Error) => void = () => {}
     vi.mocked(http.get)
@@ -32,8 +32,8 @@ describe('Feedback sutil da tabela de Produtos', () => {
     ;(search.element as HTMLInputElement).focus()
     filters.update = true
     await flushPromises()
-    expect(wrapper.text()).toContain('Atualizando listagem')
-    expect(wrapper.find('tbody').text()).toContain('Produto original')
+    expect(wrapper.find('[role="status"]').classes()).toContain('sr-only')
+    expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(10)
     expect(document.activeElement).toBe(search.element)
     failRefresh(new Error('Falha temporária'))
     await flushPromises()

@@ -39,7 +39,7 @@ const usesAnimatedRouteLoading = computed(
 </script>
 
 <template>
-  <component :is="layout" :class="{ 'operations-workspace': operationsUi }">
+  <component :is="layout" v-bind="operationsUi ? { class: 'operations-workspace' } : {}">
     <AppAccessReturn />
     <RouteLoadingViewport :loading="isRouteLoading && route.meta.layout !== 'default'">
       <router-view v-slot="{ Component }">

@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils'
+import { DOMWrapper, mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import LancamentoModal from './LancamentoModal.vue'
@@ -195,4 +195,38 @@ describe('Lançamentos vinculados ao cartão', () => {
     await flushPromises()
     expect(wrapper.findAllComponents({ name: 'Select2Ajax' }).some(c => c.attributes('id') === 'cartaoCreditoLancamento')).toBe(false)
   })
+})
+
+const limiteWarning = {
+  response: { data: { error: { code: 'CARTAO_LIMITE_EXCEDIDO', details: {
+    cartaoId: 7, cartaoNome: 'Cartão QA', limite: 100, utilizado: 80, disponivel: 20,
+    valorDespesa: 200, excedente: 180, totalFaturasPendentes: 1, faturasAtrasadas: 1,
+    faturasPendentes: [{ id: 1, referencia: '2026-12', vencimento: '2026-12-01', saldoDevedor: 80 }],
+    confirmacao: 'a'.repeat(64),
+  } } } },
+}
+const dialogButton = (label: string) => new DOMWrapper(document.body.querySelector('[role="alertdialog"]')!).findAll('button').find(b => b.text() === label)!
+
+it.each([true, false])('confirma despesa nova acima do limite sem perder o formulário ao cancelar (%s)', async (confirmar) => {
+  const { wrapper, store } = setup()
+  store.form.tipo = 'DESPESA'
+  await flushPromises()
+  const card = wrapper.findAllComponents({ name: 'Select2Ajax' }).find(c => c.attributes('id') === 'cartaoCreditoLancamento')!
+  card.vm.$emit('update:modelValue', 17)
+  await flushPromises()
+  vi.mocked(LancamentosRepository.save).mockRejectedValueOnce(limiteWarning).mockResolvedValueOnce(undefined)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(LancamentosRepository.save).toHaveBeenCalledOnce()
+  await dialogButton(confirmar ? 'Lançar mesmo assim' : 'Voltar e ajustar').trigger('click')
+  await flushPromises()
+  if (confirmar) {
+    expect(LancamentosRepository.save).toHaveBeenLastCalledWith(expect.objectContaining({ cartaoCreditoId: 17, confirmacaoLimiteCartao: 'a'.repeat(64) }))
+    expect(store.openModal).toBe(false)
+  } else {
+    expect(LancamentosRepository.save).toHaveBeenCalledOnce()
+    expect(store.openModal).toBe(true)
+    expect(store.form.descricao).toBe('Empréstimo QA')
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  }
 })

@@ -265,7 +265,8 @@ async function renderListaVendas(page = 1) {
   store.setTableSearch(searchQuery.value)
   requestedPage.value = page
   const success = await run(
-    (signal) => http.get('/lancamentos/mobile/data', { signal, params: {
+    async (signal) => {
+      const params = {
         search: searchQuery.value,
         limit: 10,
         page,
@@ -281,11 +282,19 @@ async function renderListaVendas(page = 1) {
         fim: store.filters.fim,
         valorMinimo: store.filters.valorMinimo,
         valorMaximo: store.filters.valorMaximo,
-    } }),
+      }
+      let response = await http.get('/lancamentos/mobile/data', { signal, params })
+      const lastPage = Math.max(1, response.data.pagination.totalPages)
+      if (page > lastPage) {
+        response = await http.get('/lancamentos/mobile/data', { signal, params: { ...params, page: lastPage } })
+      }
+      return response
+    },
     (response) => {
       dataMobile.value = response.data.data
       currentPage.value = response.data.pagination.page
-      totalPages.value = response.data.pagination.totalPages
+      requestedPage.value = currentPage.value
+      totalPages.value = Math.max(1, response.data.pagination.totalPages)
     },
   )
   if (success) showModalBuscar.value = false

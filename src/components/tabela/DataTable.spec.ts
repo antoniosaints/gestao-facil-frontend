@@ -98,6 +98,34 @@ describe('Atualização automática da tabela fiscal', () => {
 })
 
 describe('Busca e recuperação na tabela compartilhada', () => {
+  it('mostra o skeleton ao avançar e voltar de página até os novos registros chegarem', async () => {
+    let finish: (value: any) => void = () => {}
+    const pageResponse = (page: number) => ({
+      data: { data: [{ id: page, nome: `Registro da página ${page}` }], page, pageSize: 10, total: 20, totalPages: 2 },
+    })
+    vi.mocked(http.get).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    const wrapper = mount(DataTable, {
+      props: { api: '/lancamentos', columns: [{ accessorKey: 'nome', header: 'Descrição' }] },
+    })
+    expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(10)
+    finish(pageResponse(1))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Registro da página 1')
+
+    for (const [button, page, previous] of [['Próximo', 2, 1], ['Anterior', 1, 2]] as const) {
+      await wrapper.findAll('button').find(node => node.text() === button)!.trigger('click')
+      expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(10)
+      expect(wrapper.text()).not.toContain(`Registro da página ${previous}`)
+      expect(wrapper.get('[aria-busy]').attributes('aria-busy')).toBe('true')
+      expect(wrapper.findAll('button').find(node => node.text() === 'Próximo')!.attributes('disabled')).toBeDefined()
+      finish(pageResponse(page))
+      await flushPromises()
+      expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(0)
+      expect(wrapper.text()).toContain(`Registro da página ${page}`)
+      expect(wrapper.text()).not.toContain(`Registro da página ${previous}`)
+    }
+  })
+
   it('distingue busca sem resultado e permite limpar o termo', async () => {
     vi.mocked(http.get).mockResolvedValue({
       data: { data: [], page: 1, pageSize: 10, total: 0, totalPages: 1 },

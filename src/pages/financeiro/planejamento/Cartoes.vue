@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
+import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
+
 import { formatFinancialMonth } from '@/utils/financialDate'
 
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { includesSearchText } from '@/utils/searchText'
 
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   CreditCard,
   ChevronLeft,
@@ -20,6 +23,8 @@ import {
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import ModalView from '@/components/formulario/ModalView.vue'
+import FaturaDetalhesModal from './components/FaturaDetalhesModal.vue'
+import { saldoDaFatura, faturaVigenteDoCartao } from './faturaPresentation'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -53,9 +58,8 @@ const { loading, initialLoading, error, run } = useViewRequest()
 const filtered = computed(() =>
   rows.value.filter(
     (c) =>
-      (arquivados.value || c.ativo) &&
-      includesSearchText(c.nome, search.value.toLocaleLowerCase()),
-  ),
+      (arquivados.value || c.ativo) && includesSearchText(c.nome, search.value.toLocaleLowerCase()),
+  ).map(c => ({ ...c, faturaVigente: faturaVigenteDoCartao(c) })),
 )
 const total = computed(() => rows.value.reduce((n, c) => n + c.utilizado, 0))
 const today = () => financialDatePayload(financialDateInput())
@@ -132,41 +136,81 @@ async function salvar() {
   }
 }
 const selected = ref<CartaoCredito | null>(null),
-  invoicesOpen = ref(false),
   invoiceLoading = ref(false),
   invoiceError = ref(''),
   invoices = ref<Pagina<FaturaCartao>>({ items: [], page: 1, totalPages: 1, total: 0 })
+let invoiceRequest = 0,
+  detailRequest = 0
+let detailController: AbortController | undefined
 async function faturas(c: CartaoCredito, page = 1) {
+  const selecionar = !detailOpen.value || selected.value?.id !== c.id || !detail.value
+  const token = ++invoiceRequest
   selected.value = c
-  invoicesOpen.value = true
+  if (selecionar) {
+    detail.value = null
+    detailLoading.value = true
+    detailError.value = ''
+  }
+  detailOpen.value = true
   invoiceLoading.value = true
   invoiceError.value = ''
   try {
-    invoices.value = await repo.faturas(c.id, page)
+    const result = await repo.faturas(c.id, page)
+    if (token !== invoiceRequest || !detailOpen.value) return
+    invoices.value = result
+    if (selecionar) {
+      const inicial =
+        faturaVigenteDoCartao(c) ?? result.items.find((f) => !f.paga && saldoDaFatura(f) > 0) ?? result.items.at(-1)
+      if (inicial) await detalhes(inicial.id)
+      else detailLoading.value = false
+    }
   } catch {
-    invoiceError.value = 'Não foi possível carregar as faturas.'
+    if (token === invoiceRequest) {
+      invoiceError.value = 'Não foi possível carregar as faturas.'
+      detailLoading.value = false
+    }
   } finally {
-    invoiceLoading.value = false
+    if (token === invoiceRequest) invoiceLoading.value = false
   }
 }
 const detailOpen = ref(false),
   detailLoading = ref(false),
   detailError = ref(''),
   detail = ref<FaturaDetalhe | null>(null),
+  detailId = ref<number | null>(null),
   actionBusy = ref(false)
 async function detalhes(id: number) {
+  const token = ++detailRequest
+  detailController?.abort()
+  detailController = new AbortController()
+  detailId.value = id
   detailOpen.value = true
   detailLoading.value = true
   detailError.value = ''
   try {
-    detail.value = await repo.fatura(id)
+    const data = await repo.fatura(id, detailController.signal)
+    if (token === detailRequest && detailOpen.value) detail.value = data
   } catch {
-    detail.value = null
-    detailError.value = 'Não foi possível carregar a fatura.'
+    if (token === detailRequest) {
+      detail.value = null
+      detailError.value = 'Não foi possível carregar a fatura.'
+    }
   } finally {
-    detailLoading.value = false
+    if (token === detailRequest) detailLoading.value = false
   }
 }
+watch(detailOpen, (value) => {
+  if (!value) {
+    detailRequest++
+    invoiceRequest++
+    detailController?.abort()
+  }
+})
+onBeforeUnmount(() => {
+  detailRequest++
+  invoiceRequest++
+  detailController?.abort()
+})
 async function desvincular(lancamentoId: number) {
   if (actionBusy.value || !detail.value) return
   const ok = await useConfirm().confirm({
@@ -196,17 +240,15 @@ const paymentOpen = ref(false),
 const payment = reactive({
   contaFinanceiraId: null as number | string | null,
   data: today(),
-  efetivarLancamentos: true,
 })
 let tentativa: { assinatura: string; chave: string } | null = null
 function abrirPagamento(f: FaturaCartao, c: CartaoCredito) {
   paymentInvoice.value = f
-  selected.value = c
+  selected.value = rows.value.find((row) => row.id === c.id) ?? c
   paymentError.value = ''
   Object.assign(payment, {
     contaFinanceiraId: c.contaPagamentoId,
     data: today(),
-    efetivarLancamentos: true,
   })
   paymentOpen.value = true
 }
@@ -219,7 +261,7 @@ async function pagar() {
     const payload = {
       contaFinanceiraId: Number(payment.contaFinanceiraId),
       data: payment.data,
-      efetivarLancamentos: payment.efetivarLancamentos,
+      efetivarLancamentos: true,
     }
     const assinatura = JSON.stringify({ id: paymentInvoice.value.id, ...payload })
     if (tentativa?.assinatura !== assinatura) tentativa = { assinatura, chave: crypto.randomUUID() }
@@ -232,7 +274,7 @@ async function pagar() {
     toast.success(result.jaPaga ? 'Esta fatura já estava paga.' : 'Pagamento da fatura registrado.')
     await carregar()
     if (detailOpen.value) await detalhes(paymentInvoice.value.id)
-    if (invoicesOpen.value && selected.value) await faturas(selected.value, invoices.value.page)
+    if (detailOpen.value && selected.value) await faturas(selected.value, invoices.value.page)
   } catch (e: any) {
     paymentError.value =
       e.response?.data?.message ?? e.message ?? 'Não foi possível pagar a fatura.'
@@ -280,31 +322,29 @@ function abrirVinculo(c: CartaoCredito) {
   linkOpen.value = true
   disponiveis()
 }
+const limiteCartao = useConfirmacaoLimiteCartao()
+watch(linkOpen, open => { if (!open) limiteCartao.cancelar() })
 async function vincular(lancamentoId: number) {
   if (!selected.value || linkBusy.value) return
   linkBusy.value = true
   linkError.value = ''
   try {
-    await repo.vincular(lancamentoId, selected.value.id)
+    const cardId = selected.value.id
+    const result = await limiteCartao.executar(confirmacao => confirmacao ? repo.vincular(lancamentoId, cardId, confirmacao) : repo.vincular(lancamentoId, cardId))
+    if (result.cancelado) return
     toast.success('Lançamento vinculado às faturas.')
     await disponiveis(available.value.page)
     await carregar()
+    if (detailOpen.value && selected.value) {
+      await faturas(selected.value, invoices.value.page)
+      if (detailId.value) await detalhes(detailId.value)
+    }
   } catch (e: any) {
     linkError.value = e.response?.data?.message ?? 'Não foi possível vincular o lançamento.'
   } finally {
     linkBusy.value = false
   }
 }
-const saldoDaFatura = (f: FaturaCartao) => f.saldoDevedor ?? (f.paga ? 0 : f.valor)
-const estado = (f: FaturaCartao) =>
-  f.paga
-    ? 'Paga'
-    : (f.valorPago ?? 0) > 0 ? 'Parcialmente paga'
-    : f.vencimento < today()
-      ? 'Vencida'
-      : f.fechamento <= today()
-        ? 'Fechada'
-        : 'Aberta'
 </script>
 <template>
   <div class="operations-workspace space-y-4">
@@ -381,8 +421,10 @@ const estado = (f: FaturaCartao) =>
             <div class="min-w-0 flex-1">
               <CardTitle class="break-words text-base">{{ c.nome }}</CardTitle>
               <p class="mt-1 text-xs text-muted-foreground">
-                {{ c.bandeira || 'Cartão de crédito' }}{{ c.final ? ` · Final ${c.final}` : ''
-                }}{{ !c.ativo ? ' · Arquivado' : '' }}
+                {{ c.bandeira || 'Cartão de crédito' }}{{ !c.ativo ? ' · Arquivado' : '' }}
+              </p>
+              <p class="mt-2 whitespace-nowrap text-sm font-medium tracking-[0.12em] tabular-nums" :aria-label="c.final ? `Final ${c.final}` : 'Final não informado'">
+                •••• •••• •••• {{ c.final || '••••' }}
               </p>
             </div>
             <Button variant="ghost" size="icon" :aria-label="`Editar ${c.nome}`" @click="editar(c)"
@@ -391,9 +433,10 @@ const estado = (f: FaturaCartao) =>
           </div>
           <div class="grid gap-2 text-sm">
             <div class="flex flex-wrap justify-between gap-1">
-              <span class="text-muted-foreground">Em aberto</span
-              ><span class="font-semibold tabular-nums">{{ formatCurrencyBR(c.utilizado) }}</span>
+              <span class="text-muted-foreground">Fatura vigente</span
+              ><span class="font-semibold tabular-nums">{{ formatCurrencyBR(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0) }}</span>
             </div>
+            <p v-if="c.faturaVigente" class="-mt-1 text-xs text-muted-foreground">{{ formatFinancialMonth(c.faturaVigente.referencia) }}</p>
             <template v-if="c.limite"
               ><div class="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
@@ -417,16 +460,16 @@ const estado = (f: FaturaCartao) =>
         ><CardContent class="space-y-2 px-4 pb-4"
           ><p class="text-xs text-muted-foreground">
             {{
-              c.faturas[0]
-                ? `Próximo vencimento: ${formatFinancialDate(c.faturas[0].vencimento)}`
+              c.faturaVigente
+                ? `Próximo vencimento: ${formatFinancialDate(c.faturaVigente.vencimento)}`
                 : 'Nenhuma fatura em aberto.'
             }}
             <span
-              v-if="c.faturas[0]?.lembrar"
+              v-if="c.faturaVigente?.lembrar"
               class="font-medium text-amber-600 dark:text-amber-400"
             >
               ·
-              {{ c.faturas[0].vencimento < today() ? 'Fatura vencida' : 'Pagamento próximo' }}</span
+              {{ c.faturaVigente!.vencimento < today() ? 'Fatura vencida' : 'Pagamento próximo' }}</span
             >
           </p>
           <div class="flex flex-wrap gap-2">
@@ -579,124 +622,25 @@ const estado = (f: FaturaCartao) =>
         </div>
       </form></ModalView
     >
-    <ModalView
-      v-model:open="invoicesOpen"
-      :title="`Faturas · ${selected?.nome ?? ''}`"
-      description="Histórico de faturas do cartão."
-      size="2xl"
-      ><div class="space-y-3 px-4">
-        <Skeleton v-if="invoiceLoading" class="h-32" />
-        <div v-else-if="invoiceError" role="alert" class="space-y-2 text-sm">
-          <p>{{ invoiceError }}</p>
-          <Button variant="outline" @click="selected && faturas(selected, invoices.page)"
-            >Tentar novamente</Button
-          >
-        </div>
-        <template v-else
-          ><p v-if="!invoices.items.length" class="text-sm text-muted-foreground">
-            As faturas aparecerão quando você vincular os lançamentos.
-          </p>
-          <div v-for="f in invoices.items" :key="f.id" class="space-y-2 rounded-lg border p-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <p class="text-sm font-medium">Fatura {{ formatFinancialMonth(f.referencia) }} · {{ estado(f) }}</p>
-                <p class="text-xs text-muted-foreground">
-                  Vence {{ formatFinancialDate(f.vencimento) }} ·
-                  {{ f._count?.parcelas ?? 0 }} parcela(s)
-                </p>
-              </div>
-              <span class="whitespace-nowrap text-sm font-semibold tabular-nums">{{
-                formatCurrencyBR(f.paga ? f.valor : saldoDaFatura(f))
-              }}</span>
-            </div>
-            <p v-if="!f.paga && (f.valorPago ?? 0) > 0" class="text-xs text-muted-foreground">
-              Total {{ formatCurrencyBR(f.valor) }} · Pago {{ formatCurrencyBR(f.valorPago ?? 0) }} · Restante {{ formatCurrencyBR(saldoDaFatura(f)) }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" @click="detalhes(f.id)">Ver detalhes</Button
-              ><Button v-if="!f.paga" size="sm" @click="selected && abrirPagamento(f, selected)"
-                >Pagar fatura</Button
-              >
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              :disabled="invoices.page <= 1"
-              @click="selected && faturas(selected, invoices.page - 1)"
-              >Anterior</Button
-            ><span class="text-xs">{{ invoices.page }} de {{ invoices.totalPages }}</span
-            ><Button
-              variant="outline"
-              :disabled="invoices.page >= invoices.totalPages"
-              @click="selected && faturas(selected, invoices.page + 1)"
-              >Próximo</Button
-            >
-          </div></template
-        >
-      </div></ModalView
-    >
-    <ModalView
+    <FaturaDetalhesModal
       v-model:open="detailOpen"
-      :title="detail ? `Fatura ${formatFinancialMonth(detail.referencia)} · ${detail.cartao.nome}` : 'Detalhes da fatura'"
-      description="Compras e parcelas vinculadas a esta fatura."
-      size="2xl"
-      ><div class="space-y-3 px-4">
-        <Skeleton v-if="detailLoading" class="h-32" />
-        <p v-else-if="detailError" role="alert" class="text-sm text-destructive">
-          {{ detailError }}
-        </p>
-        <template v-else-if="detail"
-          ><div class="space-y-1 rounded-lg border bg-muted/20 p-3">
-            <p class="text-xl font-semibold tabular-nums">{{ formatCurrencyBR(detail.paga ? detail.valor : saldoDaFatura(detail)) }}</p>
-            <p class="text-xs text-muted-foreground">
-              Total {{ formatCurrencyBR(detail.valor) }} · Pago {{ formatCurrencyBR(detail.valorPago ?? 0) }} · Restante {{ formatCurrencyBR(saldoDaFatura(detail)) }}
-            </p>
-            <p class="text-xs text-muted-foreground">
-              Fecha {{ formatFinancialDate(detail.fechamento) }} · Vence
-              {{ formatFinancialDate(detail.vencimento) }} · {{ estado(detail) }}
-            </p>
-          </div>
-          <div v-for="p in detail.parcelas" :key="p.id" class="space-y-2 rounded-lg border p-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <RouterLink
-                :to="{ name: 'lancamentos-financeiro-detalhes', query: { id: p.lancamentoId } }"
-                class="min-w-0 flex-1 break-words text-sm font-medium text-primary"
-                >{{ p.descricao }}</RouterLink
-              ><span class="whitespace-nowrap text-sm font-semibold tabular-nums">{{
-                formatCurrencyBR(p.valor)
-              }}</span>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs text-muted-foreground">
-                Parcela {{ p.numero }} · {{ p.pagoIndividualmente ? 'Paga individualmente · abatida da fatura' : p.pago ? 'Efetivada' : 'Pendente' }}
-              </p>
-              <Button
-                v-if="!detail.paga && !p.pago"
-                variant="ghost"
-                size="sm"
-                :disabled="actionBusy"
-                @click="desvincular(p.lancamentoId)"
-                ><Unlink class="size-3" />Desvincular lançamento</Button
-              >
-            </div>
-          </div>
-          <div class="flex flex-wrap justify-end gap-2">
-            <Button
-              v-if="!detail.paga && detail.valor > 0"
-              @click="abrirPagamento(detail, detail.cartao)"
-              >Pagar fatura</Button
-            ><Button
-              v-if="detail.paga && detail.parcelas.some((p) => !p.pago)"
-              :disabled="actionBusy"
-              class="h-auto min-h-9 whitespace-normal"
-              @click="efetivar"
-              ><Check class="size-4" />Efetivar lançamentos desta fatura</Button
-            >
-          </div></template
-        >
-      </div></ModalView
-    >
+      :detail="detail"
+      :cartao="selected"
+      :fatura-id="detailId"
+      :loading="detailLoading"
+      :error="detailError"
+      :busy="actionBusy || paymentBusy"
+      :invoices="invoices"
+      :invoices-loading="invoiceLoading"
+      :invoices-error="invoiceError"
+      @select="detalhes"
+      @page="selected && faturas(selected, $event)"
+      @retry="detailId && detalhes(detailId)"
+      @pay="abrirPagamento($event, $event.cartao)"
+      @settle="efetivar"
+      @unlink="desvincular"
+      @link="selected && abrirVinculo(selected)"
+    />
     <ModalView
       :open="paymentOpen"
       @update:open="
@@ -705,12 +649,14 @@ const estado = (f: FaturaCartao) =>
         }
       "
       title="Pagar fatura"
-      description="Registre o pagamento e escolha como tratar os lançamentos."
+      description="Quite as parcelas pendentes usando os lançamentos existentes."
       size="lg"
       ><form class="space-y-4 px-4" @submit.prevent="pagar">
         <fieldset :disabled="paymentBusy" class="min-w-0 space-y-4">
           <div class="rounded-lg border bg-muted/20 p-3">
-            <p class="text-sm">{{ selected?.nome }} · {{ formatFinancialMonth(paymentInvoice?.referencia) }}</p>
+            <p class="text-sm">
+              {{ selected?.nome }} · {{ formatFinancialMonth(paymentInvoice?.referencia) }}
+            </p>
             <p class="mt-1 text-xs text-muted-foreground">Saldo restante da fatura</p>
             <p class="mt-1 text-xl font-semibold tabular-nums">
               {{ formatCurrencyBR(paymentInvoice ? saldoDaFatura(paymentInvoice) : 0) }}
@@ -736,19 +682,10 @@ const estado = (f: FaturaCartao) =>
               required
             />
           </div>
-          <label class="flex items-start gap-2 rounded-lg border p-3 text-sm"
-            ><input
-              v-model="payment.efetivarLancamentos"
-              type="checkbox"
-              class="mt-1 shrink-0"
-            /><span class="min-w-0"
-              >Efetivar todos os lançamentos desta fatura<span
-                class="mt-1 block text-xs text-muted-foreground"
-                >Marque para dar baixa nas parcelas vinculadas. Se desmarcar, você poderá
-                efetivá-las depois pela fatura, sem registrar um novo pagamento.</span
-              ></span
-            ></label
-          >
+          <p class="rounded-lg border p-3 text-sm text-muted-foreground">
+            O pagamento dará baixa nas parcelas pendentes desta fatura, na conta e data informadas.
+            Serão usados os lançamentos existentes, sem criar uma nova despesa.
+          </p>
         </fieldset>
         <p v-if="paymentError" role="alert" class="text-sm text-destructive">{{ paymentError }}</p>
         <div class="flex flex-wrap justify-end gap-2">
@@ -801,6 +738,10 @@ const estado = (f: FaturaCartao) =>
           >
         </form>
         <p class="text-xs text-muted-foreground">{{ available.total }} despesa(s) encontrada(s).</p>
+        <p class="text-xs text-muted-foreground">
+          Somente as parcelas pendentes serão vinculadas. As já pagas mantêm seu histórico.
+          Se uma fatura já estiver paga, o parcelamento seguirá nos próximos meses disponíveis.
+        </p>
         <p v-if="linkError" role="alert" class="text-sm text-destructive">{{ linkError }}</p>
       </div>
       <div
@@ -822,13 +763,13 @@ const estado = (f: FaturaCartao) =>
                 {{ l.descricao }}
               </p>
               <span class="ml-auto shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{{
-                formatCurrencyBR(l.valorTotal)
+                formatCurrencyBR(l.valorPendente ?? l.valorTotal)
               }}</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0 space-y-1">
                 <span class="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{{
-                  l._count.parcelas === 1 ? 'Compra única' : `${l._count.parcelas} parcelas`
+                  `${l.parcelasPendentes ?? l._count.parcelas} pendentes de ${l._count.parcelas} parcelas`
                 }}</span>
                 <p class="break-words text-xs text-muted-foreground">
                   {{ formatFinancialDate(l.dataLancamento) }} · {{ l.Uid }}
@@ -880,5 +821,6 @@ const estado = (f: FaturaCartao) =>
         </div>
       </template>
     </ModalView>
+    <ConfirmarLimiteCartaoDialog :aviso="limiteCartao.aviso.value" @decisao="limiteCartao.responder" />
   </div>
 </template>

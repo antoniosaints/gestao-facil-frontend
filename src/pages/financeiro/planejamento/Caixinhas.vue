@@ -194,7 +194,6 @@ const move = reactive({
   contaFinanceiraId: null as number | string | null,
   observacao: '',
   agendado: false,
-  categoriaId: null as number | string | null,
 })
 let tentativa: { assinatura: string; chave: string } | null = null
 function movimentar(row: Caixinha, tipo: 'DEPOSITO' | 'SAQUE', agendado = false) {
@@ -209,7 +208,6 @@ function movimentar(row: Caixinha, tipo: 'DEPOSITO' | 'SAQUE', agendado = false)
     contaFinanceiraId: row.contaSaidaId,
     observacao: '',
     agendado,
-    categoriaId: null,
   })
   moveOpen.value = true
 }
@@ -226,7 +224,6 @@ async function confirmarMovimento() {
         move.origem === 'CONTA' && move.contaFinanceiraId ? Number(move.contaFinanceiraId) : null,
       competencia: move.agendado ? selected.value.lembrete?.competencia : null,
       observacao: move.observacao || null,
-      categoriaId: move.categoriaId ? Number(move.categoriaId) : null,
     }
     if (move.origem === 'CONTA' && !payload.contaFinanceiraId)
       throw Error('Selecione a conta financeira.')
@@ -598,7 +595,7 @@ const metaPercentual = (c: Caixinha) =>
               ><SelectContent
                 ><SelectItem value="CONTA">Conta do sistema</SelectItem
                 ><SelectItem value="DIRETO">{{
-                  move.tipo === 'DEPOSITO' ? 'Entrada direta' : 'Gasto direto'
+                  move.tipo === 'DEPOSITO' ? 'Entrada direta' : 'Saída direta'
                 }}</SelectItem></SelectContent
               ></Select
             >
@@ -613,23 +610,15 @@ const metaPercentual = (c: Caixinha) =>
               required
             />
           </div>
-          <div v-else>
-            <p class="text-xs text-muted-foreground">
-              {{
-                move.tipo === 'DEPOSITO'
-                  ? 'Registra uma receita diretamente na caixinha.'
-                  : 'Registra uma despesa diretamente da caixinha.'
-              }}
-            </p>
-            <Label class="mt-2 block">Categoria</Label
-            ><Select2Ajax
-              v-model="move.categoriaId"
-              url="/lancamentos/categorias/select2"
-              placeholder="Categoria da movimentação"
-              aria-label="Categoria da movimentação"
-              allow-clear
-            />
-          </div>
+          <p class="text-xs text-muted-foreground">
+            {{
+              move.origem === 'DIRETO'
+                ? 'Altera apenas o saldo da caixinha, sem gerar lançamento financeiro.'
+                : move.tipo === 'DEPOSITO'
+                  ? 'Desconta da conta selecionada e adiciona à caixinha. Essa movimentação não compõe o DRE.'
+                  : 'Retira da caixinha e registra uma entrada na conta selecionada. Essa movimentação não compõe o DRE.'
+            }}
+          </p>
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
               <Label for="movimento-valor">Valor *</Label
@@ -712,7 +701,7 @@ const metaPercentual = (c: Caixinha) =>
                   ? 'Transferência entre contas'
                   : m.tipo === 'DEPOSITO'
                     ? 'Entrada direta'
-                    : 'Gasto direto'
+                    : 'Saída direta'
               }}{{ m.competencia ? ` · Agendamento ${formatFinancialMonth(m.competencia)}` : '' }}
             </p>
             <p v-if="m.observacao" class="break-words text-sm">{{ m.observacao }}</p>

@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import { computed, provide } from 'vue'
+import { colorTheme, setThemeCustomization } from '../../src/utils/theme'
+import Cartoes from '../../src/pages/financeiro/planejamento/Cartoes.vue'
+import { operationsUiKey } from '../../src/composables/useOperationsUi'
+provide(operationsUiKey, computed(() => true))
+function tema(dark: boolean) { colorTheme.value = dark ? 'dark' : 'light'; document.documentElement.classList.toggle('dark', dark); setThemeCustomization() }
+tema(true)
+</script>
+<template><main class="operations-workspace mx-auto max-w-[1440px] p-4"><div class="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><p>Validação isolada · Cartões e faturas com API e banco reais · Dados sintéticos</p><div class="flex gap-2"><button class="rounded border px-2 py-1" @click="tema(false)">Tema claro</button><button class="rounded border px-2 py-1" @click="tema(true)">Tema escuro</button></div></div><Cartoes /></main></template>

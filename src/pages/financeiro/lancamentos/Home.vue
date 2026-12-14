@@ -3,7 +3,7 @@ import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
 import { financialDateInput } from '@/utils/financialDate'
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type ComponentPublicInstance } from 'vue'
 import Tabela from './tabela/Tabela.vue'
 import Mobile from './tabela/Mobile.vue'
 import { useUiStore } from '@/stores/ui/uiStore'
@@ -251,6 +251,19 @@ function formatFilterAmount(value: unknown): string | null {
 }
 
 function applyFilters() {
+  const inicio = formatFilterDate(filtros.inicio)
+  const fim = formatFilterDate(filtros.fim)
+  if (inicio && fim && inicio > fim) {
+    toast.warning('A data inicial deve ser anterior ou igual à data final.')
+    return
+  }
+  const amount = (value: string) => Number(value.includes(',')
+    ? value.replace(/\./g, '').replace(',', '.')
+    : value)
+  if (filtros.valorMinimo && filtros.valorMaximo && amount(filtros.valorMinimo) > amount(filtros.valorMaximo)) {
+    toast.warning('O valor mínimo deve ser menor ou igual ao valor máximo.')
+    return
+  }
   store.filters.tipo = filtros.tipo
   store.filters.status = filtros.status
   store.filters.modalidade = filtros.modalidade
@@ -305,30 +318,19 @@ function isQuickFilterActive(quickFilter: (typeof quickFilters)[number]) {
   if (quickFilter.grupo === 'PERIODO') {
     const periodo = getMonthRange(quickFilter.periodo!)
     return (
-      formatFilterDate(filtros.inicio) === periodo.inicio &&
-      formatFilterDate(filtros.fim) === periodo.fim
+      formatFilterDate(store.filters.inicio) === periodo.inicio &&
+      formatFilterDate(store.filters.fim) === periodo.fim
     )
   }
-  if (quickFilter.grupo === 'TIPO') return filtros.tipo === quickFilter.tipo
-  if (quickFilter.grupo === 'STATUS') return filtros.status === quickFilter.status
-  return filtros.modalidade === quickFilter.modalidade
+  if (quickFilter.grupo === 'TIPO') return store.filters.tipo === quickFilter.tipo
+  if (quickFilter.grupo === 'STATUS') return store.filters.status === quickFilter.status
+  return store.filters.modalidade === quickFilter.modalidade
 }
 
 const hasActiveFilters = computed(
-  () =>
-    Boolean(store.tableSearch.trim()) ||
-    filtros.tipo !== 'TODOS' ||
-    filtros.status !== 'TODOS' ||
-    filtros.modalidade !== 'TODOS' ||
-    filtros.origem !== 'TODOS' ||
-    filtros.ignorado !== 'TODOS' ||
-    filtros.contaFinanceiraId !== 'all' ||
-    filtros.categoriaId !== 'all' ||
-    Boolean(filtros.clienteId) ||
-    Boolean(formatFilterDate(filtros.inicio)) ||
-    Boolean(formatFilterDate(filtros.fim)) ||
-    Boolean(formatFilterAmount(filtros.valorMinimo)) ||
-    Boolean(formatFilterAmount(filtros.valorMaximo)),
+  () => Boolean(store.tableSearch.trim()) || Object.entries(store.filters).some(
+    ([key, value]) => key !== 'update' && value != null && value !== '' && value !== 'TODOS',
+  ),
 )
 
 function recalcularFiltrosRapidosVisiveis() {
@@ -374,6 +376,7 @@ function syncLocalFiltersFromStore() {
 }
 
 function applyQuickFilter(quickFilter: (typeof quickFilters)[number]) {
+  syncLocalFiltersFromStore()
   if (quickFilter.grupo === 'PERIODO') {
     const periodo = getMonthRange(quickFilter.periodo!)
     const estaAtivo = isQuickFilterActive(quickFilter)
@@ -402,6 +405,8 @@ function goToCategorias() {
 function goToContas() {
   router.push('/financeiro/contas')
 }
+
+watch(openFiltersModal, (open) => { if (open) syncLocalFiltersFromStore() })
 
 onMounted(() => {
   loadFilterOptions()
@@ -557,11 +562,11 @@ useSocketEvent('financeiro:updated', () => {
     <ModalView content-class="operations-dialog" v-model:open="openFiltersModal" title="Filtros avançados" description="Aplique filtros estruturados na listagem principal de lançamentos." size="lg" desktop-variant="sheet">
       <div class="grid gap-4 px-4 md:grid-cols-2">
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Período inicial</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do lançamento: início</label>
           <Calendarpicker v-model="filtros.inicio" placeholder="Selecione a data inicial" :teleport="true" />
         </div>
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Período final</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do lançamento: fim</label>
           <Calendarpicker v-model="filtros.fim" placeholder="Selecione a data final" :teleport="true" />
         </div>
 
@@ -597,7 +602,7 @@ useSocketEvent('financeiro:updated', () => {
             <SelectContent>
               <SelectItem value="TODOS">Todos</SelectItem>
               <SelectItem value="PAGO">Pago</SelectItem>
-              <SelectItem value="PENDENTE">Pendente</SelectItem>
+              <SelectItem value="PENDENTE">Pendente (qualquer parcela em aberto)</SelectItem>
               <SelectItem value="ATRASADO">Atrasado</SelectItem>
               <SelectItem value="PARCIAL">Parcial</SelectItem>
             </SelectContent>

@@ -56,9 +56,8 @@
         </div>
         <slot name="toolbar" :table="table" :selected-count="table.getSelectedRowModel().rows.length" />
 
-        <div v-if="feedback === 'subtle'" class="flex min-h-7 items-center text-xs text-muted-foreground" role="status" aria-live="polite" aria-atomic="true">
-            <span v-if="refreshing" class="inline-flex items-center gap-2">
-                <RefreshCw class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+        <div v-if="feedback === 'subtle'" class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            <span v-if="refreshing">
                 {{ data.length ? 'Atualizando listagem…' : 'Carregando registros…' }}
             </span>
             <span v-else-if="!error && data.length">Listagem atualizada</span>
@@ -95,7 +94,7 @@
                 </TableHeader>
 
                 <TableBody>
-                    <template v-if="feedback === 'subtle' && loading && !data.length">
+                    <template v-if="feedback === 'subtle' && loading">
                         <TableRow v-for="index in Math.min(pageSize, 10)" :key="`skeleton-${index}`" aria-hidden="true" class="pointer-events-none">
                             <TableCell v-for="column in table.getVisibleLeafColumns()" :key="column.id" class="h-12 px-3">
                                 <div class="h-3 rounded bg-muted/70" :class="column.id === 'select' ? 'w-4' : 'w-3/4 min-w-10'" />
@@ -171,7 +170,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Button } from '../ui/button';
 import { BadgeQuestionMark, Eye } from 'lucide-vue-next';
 import { computed, onUnmounted, watch } from 'vue';
-import { RefreshCw, Search } from 'lucide-vue-next';
+import { Search } from 'lucide-vue-next';
 import { useRoute } from 'vue-router';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
 
@@ -192,7 +191,7 @@ const props = withDefaults(defineProps<{
     columnLabels?: Record<string, string>
     /** Atualização silenciosa enquanto houver registros em andamento. */
     autoRefresh?: { intervalMs: number; when: (rows: any[]) => boolean }
-    /** Skeleton inicial e atualização visível sem sobrepor os registros. */
+    /** Skeleton nas consultas interativas; atualizações em segundo plano preservam os registros. */
     feedback?: 'overlay' | 'subtle'
     initialSearch?: string
 }>(), { feedback: 'subtle' })

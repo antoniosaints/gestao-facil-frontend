@@ -27,8 +27,8 @@ describe('themeCustomization', () => {
   })
 
   it('seleciona texto com contraste WCAG para qualquer cor principal', () => {
-    for (const color of ['#FFFFFF', '#000000', '#FACC15', '#2563EB', '#7C3AED']) {
-      expect(contrastRatio(color, readableForeground(color))).toBeGreaterThanOrEqual(4.5)
+    for (const color of ['#FFFFFF', '#000000', '#FACC15', '#2563EB', '#7C3AED', '#068E16', '#008000', '#777777', '#808080']) {
+      expect(contrastRatio(color, readableForeground(color)), color).toBeGreaterThanOrEqual(4.5)
     }
   })
 })
