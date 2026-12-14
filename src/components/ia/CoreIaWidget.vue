@@ -79,7 +79,7 @@ function trapFocus(event: KeyboardEvent) {
     >
       <ChatPage embedded :active="open" @close="close" />
     </div>
-    <!-- No desktop, o botão fica ancorado e se conecta à base do painel aberto. -->
+    <!-- No desktop, o botão se recolhe e sobe ao interagir ou abrir o painel. -->
     <Button
       ref="launcher"
       type="button"
@@ -122,6 +122,14 @@ function trapFocus(event: KeyboardEvent) {
   .core-ia-launcher {
     bottom: env(safe-area-inset-bottom, 0px);
   }
+  .core-ia-launcher-surface {
+    transform: translateY(0.75rem);
+    transition: transform 160ms ease, background-color 120ms ease;
+  }
+  .core-ia-launcher:focus-visible .core-ia-launcher-surface,
+  .core-ia-launcher[aria-expanded='true'] .core-ia-launcher-surface {
+    transform: translateY(0);
+  }
   .core-ia-panel {
     bottom: calc(2.75rem + env(safe-area-inset-bottom, 0px));
     border-bottom-right-radius: 0;
@@ -133,6 +141,7 @@ function trapFocus(event: KeyboardEvent) {
 }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .core-ia-launcher:hover .core-ia-launcher-surface {
+    transform: translateY(0);
     background-color: hsl(var(--primary) / 0.9);
   }
 }

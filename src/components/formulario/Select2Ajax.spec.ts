@@ -72,7 +72,9 @@ describe('Select2Ajax compartilhado', () => {
       await flushPromises()
       expect(wrapper.text()).toContain(option.caminho)
       expect(wrapper.text()).not.toContain('Nenhum resultado')
-      expect(http.get).toHaveBeenLastCalledWith(`/lancamentos/categorias/select2?search=${encodeURIComponent(term)}&page=1`)
+      expect(http.get).toHaveBeenLastCalledWith(
+        `/lancamentos/categorias/select2?search=${encodeURIComponent(term)}&page=1`,
+      )
     }
   })
   it('carrega mais opções e emite o registro completo sem uma segunda busca de domínio', async () => {
@@ -210,4 +212,16 @@ describe('Select2Ajax compartilhado', () => {
     expect(wrapper.text()).toContain('Não foi possível carregar as opções.')
     expect(wrapper.text()).not.toContain('Nenhum resultado')
   })
+})
+
+it('inicia a consulta no termo enviado pelo chat sem escolher um registro automaticamente', async () => {
+  const loadOptions = vi.fn(async () => ({
+    results: [{ id: 31, label: 'SSD de 240 GB' }],
+    hasMore: false,
+  }))
+  const wrapper = render({ loadOptions, initialSearch: 'ssd' })
+  await flushPromises()
+  expect(loadOptions).toHaveBeenCalledWith({ search: 'ssd', page: 1 })
+  expect(wrapper.text()).toContain('SSD de 240 GB')
+  expect(wrapper.emitted('select')).toBeUndefined()
 })

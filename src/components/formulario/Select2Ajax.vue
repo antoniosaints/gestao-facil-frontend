@@ -31,6 +31,7 @@ const props = withDefaults(
     linkedKind?: LinkedRecordKind
     disabled?: boolean
     required?: boolean
+    initialSearch?: string
     usePlaceholderAsLabel?: boolean
     params?: { key: string; value: unknown }[]
   }>(),
@@ -46,7 +47,7 @@ const isOpen = ref(false)
 const searchInputRef = ref<{ $el?: HTMLElement } | null>(null)
 const selectedId = ref<string | number | null>(props.modelValue ?? null)
 const selectedItem = ref<SelectAjaxOption | null>(null)
-const search = ref(''),
+const search = ref(props.initialSearch ?? ''),
   loading = ref(false),
   listError = ref(''),
   selectionError = ref(''),

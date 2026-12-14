@@ -162,7 +162,7 @@ const sidebarMenu = computed(() => {
   )
 })
 const isFullscreenContent = computed(
-  () => route.name === 'restaurante-acompanhar-entregas' || store.kdsImersivo,
+  () => route.name === 'ia' || route.name === 'restaurante-acompanhar-entregas' || store.kdsImersivo,
 )
 const isRestaurantRoute = computed(() =>
   route.matched.some((record) => record.path === '/restaurante'),

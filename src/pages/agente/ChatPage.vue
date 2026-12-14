@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch, type ComponentPublicInstance } from 'vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -21,7 +20,7 @@ import {
   Square,
   AudioLines,
   Paperclip,
-  Copy,
+  Sparkles,
   RotateCcw,
   Check,
   ArrowUpRight,
@@ -38,16 +37,17 @@ import { formatCoreIaMessage } from '@/utils/coreIaMarkdown'
 import type { CoreIaAction } from '@/repositories/gemini-repository'
 import CoreIaReportFile from '@/components/ia/CoreIaReportFile.vue'
 import IaUsageIndicator from '@/components/ia/IaUsageIndicator.vue'
+import CoreIaChoiceCard from '@/components/ia/CoreIaChoiceCard.vue'
 
 const props = defineProps<{ embedded?: boolean; active?: boolean }>()
-const chatRoot = ref<ComponentPublicInstance | null>(null)
+const chatRoot = ref<HTMLElement | null>(null)
 const chatHeight = ref<string>()
 const viewport = useChatViewport(() => {
   if (props.embedded) return
-  const root = chatRoot.value?.$el as HTMLElement | undefined
+  const root = chatRoot.value
   if (!root) return
   const top = Math.max(0, root.getBoundingClientRect().top - viewport.offsetTop)
-  chatHeight.value = `${Math.max(0, viewport.height - top - 16)}px`
+  chatHeight.value = `${Math.max(0, viewport.height - top)}px`
 })
 
 const emit = defineEmits<{ close: [] }>()
@@ -67,6 +67,9 @@ const {
   retryLast,
   clear,
   revisionDraft,
+  selectChoice,
+  tasks,
+  taskDecision,
 } = useCoreIaChat()
 const audio = useCoreIaAudio((message) => toast.error(message), draftAudio)
 const {
@@ -83,6 +86,13 @@ const composer = ref<ComponentPublicInstance | null>(null)
 const widgetPreferenceId = `core-chat-widget-${useId()}`
 function focusComposer() {
   ;(composer.value?.$el as HTMLTextAreaElement | undefined)?.focus()
+}
+async function resizeComposer() {
+  await nextTick()
+  const element = composer.value?.$el as HTMLTextAreaElement | undefined
+  if (!element) return
+  element.style.height = 'auto'
+  element.style.height = `${Math.max(props.embedded ? 64 : 44, Math.min(element.scrollHeight, props.embedded ? 112 : 160))}px`
 }
 const imageInput = ref<HTMLInputElement | null>(null)
 const audioInput = ref<HTMLInputElement | null>(null)
@@ -104,6 +114,8 @@ const canSend = computed(
   () => !blocked.value && Boolean(draft.value.trim() || selectedImage.value || selectedAudio.value),
 )
 const greeting = computed(() => ui.usuarioLogged?.nome?.split(' ')[0] || '')
+watch([draft, () => viewport.width], resizeComposer)
+onMounted(resizeComposer)
 const shortcuts = [
   {
     title: 'Pendências do mês',
@@ -148,6 +160,19 @@ const shortcuts = [
     hint: 'Nome e preço do serviço',
   },
 ]
+const visibleShortcuts = computed(() =>
+  props.embedded
+    ? shortcuts
+    : [
+        ...shortcuts,
+        {
+          title: 'Conhecer as possibilidades',
+          icon: Sparkles,
+          text: 'Como o Core IA pode me ajudar?',
+          hint: 'Veja o que você pode fazer pelo chat',
+        },
+      ],
+)
 function fill(text: string) {
   if (blocked.value) return
   draft.value = text
@@ -179,8 +204,10 @@ watch(
 watch(
   () => props.active,
   (active) => {
-    if (active) scroll()
-    else if (props.embedded) audio.cancel()
+    if (active) {
+      scroll()
+      resizeComposer()
+    } else if (props.embedded) audio.cancel()
   },
 )
 watch(
@@ -212,14 +239,6 @@ async function revise(action: CoreIaAction) {
   if (action.state === 'done') {
     draft.value = revisionDraft(action)
     nextTick(focusComposer)
-  }
-}
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success('Resposta copiada.')
-  } catch {
-    toast.error('Não foi possível copiar. Selecione o texto da resposta.')
   }
 }
 function readFile(file: File) {
@@ -300,35 +319,37 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <Card
+  <section
     ref="chatRoot"
     :style="!embedded && chatHeight ? { height: chatHeight } : undefined"
     role="region"
     :class="[
       'core-chat flex min-h-0 min-w-0 flex-col overflow-hidden',
       embedded
-        ? 'h-full rounded-none border-0 shadow-none'
-        : 'core-chat-page h-[calc(100dvh-9rem)] rounded-xl',
+        ? 'h-full bg-card text-card-foreground'
+        : 'core-chat-page h-[calc(100dvh-4rem)] bg-background text-foreground',
     ]"
     aria-label="Assistente Core IA"
   >
     <header
-      class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-card px-3 py-3 sm:px-5"
+      class="core-chat-header flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 sm:px-5"
+      :class="embedded ? 'border-b border-border bg-card py-3' : 'py-2'"
     >
       <div class="flex min-w-0 items-center gap-3">
         <span
-          class="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/15 bg-primary/10 text-primary"
+          class="grid shrink-0 place-items-center text-primary"
+          :class="embedded ? 'size-10 rounded-lg border border-primary/15 bg-primary/10' : 'size-6'"
           aria-hidden="true"
           ><Bot class="size-5"
         /></span>
         <div class="min-w-0">
           <h1
             class="flex items-center gap-2 font-semibold"
-            :class="embedded ? 'text-sm' : 'text-lg'"
+            :class="embedded ? 'text-sm' : 'text-base'"
           >
             Core IA
           </h1>
-          <p class="mt-0.5 text-xs text-muted-foreground">Assistente de gestão</p>
+          <p v-if="embedded" class="mt-0.5 text-xs text-muted-foreground">Assistente de gestão</p>
         </div>
       </div>
       <div class="flex shrink-0 flex-wrap items-center gap-1">
@@ -389,46 +410,116 @@ function onKeydown(event: KeyboardEvent) {
       </div>
     </header>
 
+    <div
+      v-if="tasks.length"
+      class="shrink-0 space-y-1.5 px-4 pb-2"
+      aria-label="Tarefas da conversa"
+    >
+      <div
+        v-for="task in tasks"
+        :key="task.id"
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/60 px-3 py-1.5 text-xs"
+      >
+        <span class="min-w-0 flex-1 truncate"
+          ><strong>{{ task.agent }}</strong> · {{ task.summary || task.title }}
+          <span class="text-muted-foreground"
+            >·
+            {{
+              task.active
+                ? task.status === 'review'
+                  ? 'Aguardando confirmação'
+                  : 'Em andamento'
+                : 'Pausada'
+            }}</span
+          ></span
+        >
+        <Button
+          v-if="!task.active"
+          variant="ghost"
+          class="h-9 px-2 text-xs"
+          :disabled="busy"
+          :aria-label="`Retomar ${task.title}`"
+          @click="taskDecision(task.id, 'resume')"
+          >Retomar</Button
+        >
+        <Button
+          variant="ghost"
+          class="h-9 px-2 text-xs"
+          :disabled="busy"
+          :aria-label="`Cancelar tarefa: ${task.title}`"
+          @click="taskDecision(task.id, 'cancel')"
+          >Cancelar</Button
+        >
+      </div>
+    </div>
+
     <main
       ref="chatContainer"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/30"
+      class="core-chat-messages min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      :class="embedded ? 'bg-muted/30' : ''"
       role="log"
       aria-label="Mensagens da conversa"
       aria-live="polite"
       :aria-busy="busy"
     >
-      <div class="mx-auto w-full max-w-4xl p-4 md:p-6">
-        <div v-if="!messages.length" class="py-2" :class="embedded ? '' : 'md:py-5'">
-          <p class="mb-2 text-xs font-medium text-primary">Seu negócio, em uma conversa</p>
-          <h2 class="text-lg font-semibold tracking-tight sm:text-xl">
+      <div
+        class="core-chat-thread mx-auto flex w-full min-w-0 flex-col"
+        :class="embedded ? 'max-w-4xl p-4 md:p-6' : 'min-h-full max-w-3xl px-4 py-6 sm:px-6'"
+        :style="!embedded && !messages.length ? { justifyContent: 'center' } : undefined"
+      >
+        <div
+          v-if="!messages.length"
+          class="core-chat-welcome py-2"
+          :class="embedded ? '' : 'text-center'"
+        >
+          <p v-if="embedded" class="mb-2 text-xs font-medium text-primary">
+            Seu negócio, em uma conversa
+          </p>
+          <h2
+            class="font-semibold tracking-tight"
+            :class="embedded ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'"
+          >
             {{ greeting ? `Olá, ${greeting}.` : 'Olá.' }} Como posso ajudar?
           </h2>
-          <p class="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Consulte seu negócio ou peça um cadastro por texto, imagem ou áudio. Você revisa os
-            dados antes de confirmar.
+          <p
+            class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground"
+            :class="{ 'mx-auto': !embedded }"
+          >
+            Consulte seu negócio ou peça um cadastro. Você revisa antes de confirmar.
           </p>
-          <div class="mt-5 grid gap-2" :class="embedded ? 'grid-cols-1' : 'sm:grid-cols-2'">
+          <div
+            class="mt-6 grid gap-2"
+            :class="embedded ? 'grid-cols-1' : 'grid-cols-2 max-[359px]:grid-cols-1'"
+          >
             <Button
-              v-for="shortcut in shortcuts"
+              v-for="shortcut in visibleShortcuts"
               :key="shortcut.title"
               type="button"
               variant="outline"
-              class="h-auto min-h-16 justify-start gap-3 whitespace-normal rounded-xl border-border/80 bg-card p-3 text-left shadow-none hover:border-primary/30 hover:bg-accent"
+              class="h-auto min-h-16 justify-start gap-3 whitespace-normal rounded-xl border-border/60 bg-transparent p-3 text-left shadow-none hover:border-primary/30 hover:bg-accent"
               @click="fill(shortcut.text)"
             >
               <span
-                class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
+                class="grid shrink-0 place-items-center text-primary"
+                :class="
+                  embedded
+                    ? 'size-9 rounded-lg bg-primary/10'
+                    : 'hidden sm:grid sm:size-9 sm:rounded-lg sm:bg-primary/10'
+                "
                 aria-hidden="true"
                 ><component :is="shortcut.icon" :size="18" /></span
               ><span class="min-w-0"
                 ><span class="block text-sm font-medium">{{ shortcut.title }}</span
-                ><span class="mt-1 block text-xs text-muted-foreground">{{
-                  shortcut.hint
-                }}</span></span
+                ><span
+                  class="mt-1 text-xs text-muted-foreground"
+                  :class="embedded ? 'block' : 'hidden sm:block'"
+                  >{{ shortcut.hint }}</span
+                ></span
               >
             </Button>
           </div>
           <Button
+            v-if="embedded"
             type="button"
             variant="link"
             class="mt-3 min-h-11 px-0 text-foreground"
@@ -441,20 +532,25 @@ function onKeydown(event: KeyboardEvent) {
         <article
           v-for="message in messages"
           :key="message.id"
-          class="mb-5 flex min-w-0 flex-col"
-          :class="message.isUser ? 'items-end' : 'items-start'"
+          class="flex min-w-0 flex-col"
+          :class="[
+            message.isUser ? 'items-end' : 'items-start',
+            embedded ? 'mb-4' : 'mb-5 sm:mb-6',
+          ]"
           :aria-label="message.isUser ? 'Sua mensagem' : 'Resposta do Core IA'"
         >
-          <span class="mb-1.5 text-xs font-medium text-muted-foreground">{{
+          <span v-if="embedded" class="mb-1.5 text-xs font-medium text-muted-foreground">{{
             message.isUser ? 'Você' : 'Core IA'
           }}</span>
           <div
-            class="min-w-0 max-w-full rounded-xl px-4 py-3 shadow-sm"
-            :class="
-              message.isUser
-                ? 'max-w-[90%] rounded-tr-md bg-primary text-primary-foreground'
-                : 'w-full rounded-tl-md border border-border/80 bg-card text-foreground'
-            "
+            class="core-chat-message min-w-0"
+            :class="{
+              'core-chat-message--user': message.isUser,
+              'core-chat-message--assistant': !message.isUser,
+              'core-chat-message--rich':
+                !message.isUser &&
+                (message.files?.length || message.actions?.length || message.selections?.length),
+            }"
           >
             <img
               v-if="message.imagePreview"
@@ -466,10 +562,15 @@ function onKeydown(event: KeyboardEvent) {
               <AudioLines :size="18" aria-hidden="true" />{{ message.audioName }}
             </div>
             <div
-              class="message-content text-sm leading-relaxed"
+              class="message-content leading-[1.65]"
+              :class="embedded ? 'text-sm' : 'text-base sm:text-[15px]'"
               v-html="formatCoreIaMessage(message.text)"
             ></div>
-            <div v-if="message.files?.length" class="mt-3 space-y-2" aria-label="Relatórios anexados">
+            <div
+              v-if="message.files?.length"
+              class="mt-3 space-y-2"
+              aria-label="Relatórios anexados"
+            >
               <CoreIaReportFile v-for="file in message.files" :key="file.id" :file="file" />
             </div>
             <details
@@ -480,6 +581,15 @@ function onKeydown(event: KeyboardEvent) {
               <summary class="min-h-8 cursor-pointer font-medium">Ver transcrição</summary>
               <p class="mt-2 whitespace-pre-wrap leading-relaxed">{{ message.transcript }}</p>
             </details>
+            <CoreIaChoiceCard
+              v-for="choice in message.selections"
+              :key="choice.id"
+              :choice="choice"
+              :busy="busy"
+              @submit="
+                (decision, recordId, values) => selectChoice(choice, decision, recordId, values)
+              "
+            />
             <div
               v-for="action in message.actions"
               :key="action.id"
@@ -528,27 +638,6 @@ function onKeydown(event: KeyboardEvent) {
               </div>
             </div>
           </div>
-          <div v-if="!message.isUser" class="mt-1 flex w-full items-start justify-between gap-2">
-            <details v-if="message.sources?.length" class="min-w-0 text-xs text-muted-foreground">
-              <summary class="min-h-9 cursor-pointer py-2">
-                Referências do sistema ({{ message.sources.length }})
-              </summary>
-              <ul class="space-y-2 py-2">
-                <li v-for="source in message.sources" :key="source.id">{{ source.title }}</li>
-              </ul>
-            </details>
-            <span v-else />
-            <Button
-              variant="ghost"
-              size="icon"
-              class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-              aria-label="Copiar resposta"
-              title="Copiar resposta"
-              @click="copy(message.text)"
-            >
-              <Copy :size="15" />
-            </Button>
-          </div>
         </article>
         <div
           v-if="busy"
@@ -564,9 +653,10 @@ function onKeydown(event: KeyboardEvent) {
     </main>
 
     <footer
-      class="core-chat-footer shrink-0 border-t border-border bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-4"
+      class="core-chat-footer shrink-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6"
+      :class="embedded ? 'border-t border-border bg-card' : 'bg-background'"
     >
-      <div class="mx-auto max-w-4xl space-y-2">
+      <div class="mx-auto space-y-2" :class="embedded ? 'max-w-4xl' : 'max-w-[720px]'">
         <Alert v-if="error" variant="destructive" class="text-sm">
           <p>{{ error }}</p>
           <Button
@@ -580,7 +670,8 @@ function onKeydown(event: KeyboardEvent) {
           </Button>
         </Alert>
         <p v-if="pending" class="text-xs text-muted-foreground">
-          Há um cadastro aguardando revisão. Você pode consultar outros assuntos; isso não confirma o cadastro. Use Corrigir ou Cancelar quando necessário.
+          Há um cadastro aguardando revisão. Você pode consultar outros assuntos; isso não confirma
+          o cadastro. Use Corrigir ou Cancelar quando necessário.
         </p>
         <div v-if="selectedImage" class="flex items-center gap-3 rounded-lg border p-2">
           <img
@@ -638,7 +729,12 @@ function onKeydown(event: KeyboardEvent) {
           </Button>
         </div>
         <form
-          class="core-chat-composer rounded-xl border border-input bg-background p-1 shadow-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15"
+          class="core-chat-composer p-1 transition-colors focus-within:ring-2 focus-within:ring-ring/25"
+          :class="
+            embedded
+              ? 'rounded-xl border border-input bg-background shadow-sm focus-within:border-ring'
+              : 'rounded-2xl bg-muted/35'
+          "
           @submit.prevent="sendMessage"
         >
           <label :for="embedded ? 'core-message-widget' : 'core-message'" class="sr-only"
@@ -648,12 +744,13 @@ function onKeydown(event: KeyboardEvent) {
             :id="embedded ? 'core-message-widget' : 'core-message'"
             ref="composer"
             v-model="draft"
-            rows="2"
+            :rows="embedded ? 2 : 1"
             maxlength="8000"
             aria-label="Mensagem para o Core IA"
             :disabled="blocked"
             placeholder="Descreva o que você precisa…"
-            class="max-h-28 min-h-16 resize-none border-0 bg-transparent px-3 py-2 text-base leading-relaxed shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 md:text-sm"
+            class="min-h-11 resize-none border-0 bg-transparent px-3 py-2 text-base leading-relaxed shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            :class="embedded ? 'max-h-28 md:text-sm' : 'max-h-40'"
             @keydown="onKeydown"
           />
           <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
@@ -701,13 +798,12 @@ function onKeydown(event: KeyboardEvent) {
             </div>
             <Button
               type="submit"
-              class="h-11 min-w-11 rounded-lg text-white"
+              class="h-11 min-w-11 text-white"
+              :class="embedded ? 'rounded-lg' : 'w-11 rounded-full p-0'"
               aria-label="Enviar mensagem"
               :disabled="!canSend"
             >
-              <SendHorizontal :size="18" /><span v-if="!embedded" class="hidden sm:inline"
-                >Enviar</span
-              >
+              <SendHorizontal :size="18" aria-hidden="true" />
             </Button>
           </div>
         </form>
@@ -715,7 +811,7 @@ function onKeydown(event: KeyboardEvent) {
           {{
             embedded
               ? 'Áudio, imagem ou texto. Você confirma cada cadastro.'
-              : 'Enter envia · Shift + Enter quebra a linha. Áudios de até 8 MB; gravações de até 90 segundos.'
+              : 'Você revisa e confirma cada cadastro.'
           }}
         </p>
         <input
@@ -736,17 +832,61 @@ function onKeydown(event: KeyboardEvent) {
         />
       </div>
     </footer>
-  </Card>
+  </section>
 </template>
 
 <style scoped>
+.core-chat-message {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 1.125rem;
+}
+.core-chat-message--user {
+  max-width: 85%;
+  border-bottom-right-radius: 0.375rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.core-chat-message--assistant {
+  max-width: calc(100% - 2rem);
+  border-bottom-left-radius: 0.375rem;
+  background: hsl(var(--muted) / 0.55);
+  color: hsl(var(--foreground));
+}
+.core-chat-message--rich {
+  width: 100%;
+  max-width: 100%;
+}
+@media (max-width: 639px) {
+  .core-chat-message {
+    padding: 0.75rem 0.875rem;
+  }
+  .core-chat-message--user {
+    max-width: 90%;
+  }
+  .core-chat-message--assistant {
+    max-width: calc(100% - 0.75rem);
+  }
+  .core-chat-message--rich {
+    max-width: 100%;
+  }
+}
 .core-chat-page {
   min-height: 0;
 }
+.core-chat-page .core-chat-messages {
+  scrollbar-gutter: stable both-edges;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+}
+.core-chat-page .core-chat-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+.core-chat-page .core-chat-messages::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 999px;
+}
 @media (max-height: 540px) {
-  .core-chat-page {
-    height: calc(100dvh - 3rem);
-  }
   .core-chat-footer {
     padding-top: 0.375rem;
     padding-bottom: 0.375rem;
@@ -762,6 +902,13 @@ function onKeydown(event: KeyboardEvent) {
 
 .message-content {
   overflow-wrap: anywhere;
+}
+.core-chat-message--user .message-content :deep(a) {
+  color: inherit;
+  text-decoration: underline;
+}
+.message-content :deep(:is(h1, h2, h3):first-child) {
+  margin-top: 0;
 }
 .message-content :deep(pre) {
   max-width: 100%;
@@ -788,7 +935,9 @@ function onKeydown(event: KeyboardEvent) {
 .message-content :deep(th) {
   background: hsl(var(--muted));
 }
-.message-content :deep(li) + :deep(br) {
+.message-content :deep(li + br),
+.message-content :deep(:is(h1, h2, h3, pre, blockquote, .md-table-wrap) + br),
+.message-content :deep(.md-table-wrap + br + br) {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {

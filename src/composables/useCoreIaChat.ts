@@ -7,7 +7,11 @@ import {
   type CoreIaAction,
   type CoreIaSource,
   type CoreIaReportFile,
+  type CoreIaChoice,
+  type CoreIaChoiceValues,
   type GeminiChatImage,
+  type CoreIaTask,
+  type CoreIaReply,
 } from '@/repositories/gemini-repository'
 
 export type CoreIaMessage = {
@@ -20,9 +24,12 @@ export type CoreIaMessage = {
   actions?: CoreIaAction[]
   sources?: CoreIaSource[]
   files?: CoreIaReportFile[]
+  selections?: CoreIaChoice[]
 }
 const messages = ref<CoreIaMessage[]>([])
 const history = ref<any[]>([])
+const conversationId = ref<string>()
+const tasks = ref<CoreIaTask[]>([])
 const busy = ref(false)
 const phase = ref('')
 const error = ref('')
@@ -39,6 +46,13 @@ let retry: {
   messageId: string
 } | null = null
 let retryDecision: { id: string; decision: 'confirm' | 'cancel' } | null = null
+let retrySelection: {
+  id: string
+  decision: 'select' | 'cancel'
+  recordId?: number
+  values?: CoreIaChoiceValues
+} | null = null
+let retryTask: { id: string; decision: 'resume' | 'cancel' } | null = null
 function reportFiles(value: unknown): CoreIaReportFile[] {
   if (!Array.isArray(value)) return []
   return value
@@ -75,12 +89,56 @@ function add(text: string, isUser = false, extra: Partial<CoreIaMessage> = {}) {
   messages.value.push(message)
   return message
 }
+function acceptReply(data: CoreIaReply) {
+  if (data.conversationId) conversationId.value = data.conversationId
+  if (data.tasks) tasks.value = data.tasks
+  history.value = data.history || history.value
+  const choices = messages.value.flatMap((m) => m.selections ?? [])
+  const activeIds = new Set(data.selections?.map((c) => c.id) ?? [])
+  choices.forEach((c) => {
+    if (c.state !== 'done')
+      c.state = activeIds.has(c.id)
+        ? 'pending'
+        : data.tasks?.some((t) => t.choiceId === c.id)
+          ? 'paused'
+          : 'done'
+  })
+  if (data.tasks)
+    messages.value
+      .flatMap((m) => m.actions ?? [])
+      .forEach((a) => {
+        if (!data.tasks!.some((t) => t.reviewId === a.id)) a.state = 'done'
+      })
+  const selections = data.selections?.map((c) => {
+    const previous = choices.find((old) => old.id === c.id)
+    if (!previous) return c
+    previous.state = 'pending'
+    return previous
+  })
+  const actions = data.pendingActions?.map(
+    (a) => messages.value.flatMap((m) => m.actions ?? []).find((old) => old.id === a.id) ?? a,
+  )
+  messages.value.forEach((m) => {
+    if (selections?.length) m.selections = m.selections?.filter((c) => !activeIds.has(c.id))
+    if (actions?.length)
+      m.actions = m.actions?.filter((a) => !actions.some((current) => current.id === a.id))
+  })
+  add(data.reply, false, {
+    actions,
+    selections,
+    sources: data.sources,
+    files: reportFiles(data.attachments),
+  })
+  trimReportMemory()
+}
 export function useCoreIaChat() {
   const ui = useUiStore()
   function clear() {
     epoch++
     messages.value = []
     history.value = []
+    conversationId.value = undefined
+    tasks.value = []
     busy.value = false
     error.value = ''
     draft.value = ''
@@ -89,6 +147,8 @@ export function useCoreIaChat() {
     selectedAudio.value = null
     retry = null
     retryDecision = null
+    retrySelection = null
+    retryTask = null
   }
   watch(
     () => `${ui.usuarioLogged?.contaId || ''}:${ui.usuarioLogged?.id || ''}`,
@@ -118,25 +178,35 @@ export function useCoreIaChat() {
           })
     retry = { text, image, audio, preview, messageId: message.id }
     retryDecision = null
+    retrySelection = null
+    retryTask = null
     error.value = ''
     busy.value = true
     phase.value = audio
       ? 'Transcrevendo áudio e preparando resposta…'
       : 'Consultando o sistema e preparando resposta…'
     try {
-      const response = await GeminiRepository.chat(text, history.value, image, audio)
+      const activeChoice = messages.value
+        .flatMap((m) => m.selections ?? [])
+        .find((c) => c.state !== 'done' && c.state !== 'paused')
+      const response = conversationId.value
+        ? await GeminiRepository.chat(
+            text,
+            history.value,
+            image,
+            audio,
+            activeChoice?.id,
+            conversationId.value,
+          )
+        : activeChoice
+          ? await GeminiRepository.chat(text, history.value, image, audio, activeChoice.id)
+          : await GeminiRepository.chat(text, history.value, image, audio)
       if (requestEpoch !== epoch) return false
       if (response.status !== 200 || !response.data?.reply)
         throw new Error(response.message || 'Não foi possível processar a mensagem.')
       const data = response.data
-      history.value = data.history || []
       message.transcript = data.transcript
-      add(data.reply, false, {
-        actions: data.pendingActions,
-        sources: data.sources,
-        files: reportFiles(data.attachments),
-      })
-      trimReportMemory()
+      acceptReply(data)
       retry = null
       return true
     } catch (err: any) {
@@ -150,6 +220,47 @@ export function useCoreIaChat() {
       if (requestEpoch === epoch) busy.value = false
     }
   }
+  async function selectChoice(
+    choice: CoreIaChoice,
+    decision: 'select' | 'cancel',
+    recordId?: number,
+    values?: CoreIaChoiceValues,
+  ) {
+    if (busy.value || choice.state === 'done' || choice.state === 'paused') return
+    const requestEpoch = epoch
+    busy.value = true
+    error.value = ''
+    phase.value =
+      decision === 'cancel' ? 'Cancelando a seleção…' : 'Conferindo o cadastro selecionado…'
+    retrySelection = { id: choice.id, decision, recordId, values }
+    retry = null
+    retryDecision = null
+    retryTask = null
+    try {
+      const response = conversationId.value
+        ? await GeminiRepository.select(choice.id, decision, recordId, values, conversationId.value)
+        : await GeminiRepository.select(choice.id, decision, recordId, values)
+      if (requestEpoch !== epoch) return
+      if (response.status !== 200 || !response.data?.reply)
+        throw new Error(response.message || 'Não foi possível usar esta seleção.')
+      choice.state = 'done'
+      retrySelection = null
+      acceptReply(response.data)
+    } catch (err: any) {
+      if (requestEpoch === epoch) {
+        if (err?.response?.status === 410) {
+          choice.state = 'done'
+          retrySelection = null
+        }
+        error.value =
+          err?.response?.data?.message ||
+          err?.message ||
+          'Não foi possível concluir a seleção. Tente novamente.'
+      }
+    } finally {
+      if (requestEpoch === epoch) busy.value = false
+    }
+  }
   async function decide(action: CoreIaAction, decision: 'confirm' | 'cancel') {
     if (busy.value || action.state === 'done') return
     const requestEpoch = epoch
@@ -158,15 +269,18 @@ export function useCoreIaChat() {
     phase.value =
       decision === 'confirm' ? 'Registrando a operação revisada…' : 'Cancelando a operação…'
     retryDecision = { id: action.id, decision }
+    retrySelection = null
+    retryTask = null
     retry = null
     try {
-      const response = await GeminiRepository.decide(action.id, decision, history.value)
+      const response = conversationId.value
+        ? await GeminiRepository.decide(action.id, decision, history.value, conversationId.value)
+        : await GeminiRepository.decide(action.id, decision, history.value)
       if (requestEpoch !== epoch) return
       if (response.status !== 200 || !response.data?.reply)
         throw new Error(response.message || 'Não foi possível processar a confirmação.')
       action.state = 'done'
-      history.value = response.data.history || history.value
-      add(response.data.reply)
+      acceptReply(response.data)
       retryDecision = null
     } catch (err: any) {
       if (requestEpoch === epoch) {
@@ -184,12 +298,50 @@ export function useCoreIaChat() {
     }
   }
   async function retryLast() {
-    if (retryDecision) {
+    if (retryTask) {
+      await taskDecision(retryTask.id, retryTask.decision)
+    } else if (retrySelection) {
+      const selection = messages.value
+        .flatMap((message) => message.selections ?? [])
+        .find((choice) => choice.id === retrySelection!.id)
+      if (selection)
+        await selectChoice(
+          selection,
+          retrySelection.decision,
+          retrySelection.recordId,
+          retrySelection.values,
+        )
+    } else if (retryDecision) {
       const action = messages.value
         .flatMap((message) => message.actions || [])
         .find((action) => action.id === retryDecision!.id)
       if (action) await decide(action, retryDecision.decision)
     } else if (retry) await send(retry.text, retry.image, retry.audio, retry.preview, true)
+  }
+  async function taskDecision(id: string, decision: 'resume' | 'cancel') {
+    if (busy.value || !conversationId.value) return
+    const requestEpoch = epoch
+    busy.value = true
+    error.value = ''
+    phase.value = decision === 'resume' ? 'Retomando a tarefa…' : 'Cancelando a tarefa…'
+    retryTask = { id, decision }
+    retry = null
+    retrySelection = null
+    retryDecision = null
+    try {
+      const response = await GeminiRepository.task(conversationId.value, id, decision)
+      if (requestEpoch !== epoch) return
+      if (response.status !== 200 || !response.data?.reply)
+        throw new Error(response.message || 'Não foi possível atualizar a tarefa.')
+      acceptReply(response.data)
+      retryTask = null
+    } catch (err: any) {
+      if (requestEpoch === epoch)
+        error.value =
+          err?.response?.data?.message || err?.message || 'Não foi possível atualizar a tarefa.'
+    } finally {
+      if (requestEpoch === epoch) busy.value = false
+    }
   }
   function revisionDraft(action: CoreIaAction) {
     const index = messages.value.findIndex((message) =>
@@ -217,8 +369,11 @@ export function useCoreIaChat() {
     selectedAudio,
     send,
     decide,
+    selectChoice,
     retryLast,
     clear,
     revisionDraft,
+    tasks,
+    taskDecision,
   }
 }
