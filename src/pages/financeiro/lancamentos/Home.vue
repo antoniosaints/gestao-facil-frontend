@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { provideListingContext } from '@/composables/useListingContext'
+const props = defineProps<{ clienteId?: number }>()
 import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
@@ -65,6 +67,9 @@ import type { CategoriaFinanceiro, ContasFinanceiro } from '@/types/schemas'
 import { useSocketEvent } from '@/composables/useSocketEvent'
 
 const store = useLancamentosStore()
+const listing = provideListingContext(store, { name: 'lancamentos', clienteId: props.clienteId, defaults: { update: false, tipo: 'TODOS', status: 'TODOS', modalidade: 'TODOS', origem: 'TODOS', ignorado: 'TODOS', contaFinanceiraId: null, categoriaId: null, clienteId: null, inicio: null, fim: null, valorMinimo: null, valorMaximo: null } })
+const { filters } = listing
+
 const uiStore = useUiStore()
 const toast = useToast()
 
@@ -195,23 +200,24 @@ const quickFiltersVisiveis = computed(() => quickFilters.slice(0, visibleQuickFi
 const quickFiltersNoMenu = computed(() => quickFilters.slice(visibleQuickFiltersCount.value))
 
 const filtros = reactive({
-  tipo: (store.filters.tipo as TipoFiltro) || 'TODOS',
-  status: (store.filters.status as StatusFiltro) || 'TODOS',
-  modalidade: (store.filters.modalidade as ModalidadeFiltro) || 'TODOS',
-  origem: (store.filters.origem as 'TODOS' | 'ASSINATURA_PAGAR') || 'TODOS',
-  ignorado: (store.filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS',
-  contaFinanceiraId: store.filters.contaFinanceiraId ? String(store.filters.contaFinanceiraId) : 'all',
-  categoriaId: store.filters.categoriaId ? String(store.filters.categoriaId) : 'all',
-  clienteId: store.filters.clienteId || null,
-  inicio: store.filters.inicio || '',
-  fim: store.filters.fim || '',
-  valorMinimo: store.filters.valorMinimo || '',
-  valorMaximo: store.filters.valorMaximo || '',
+  tipo: (filters.tipo as TipoFiltro) || 'TODOS',
+  status: (filters.status as StatusFiltro) || 'TODOS',
+  modalidade: (filters.modalidade as ModalidadeFiltro) || 'TODOS',
+  origem: (filters.origem as 'TODOS' | 'ASSINATURA_PAGAR') || 'TODOS',
+  ignorado: (filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS',
+  contaFinanceiraId: filters.contaFinanceiraId ? String(filters.contaFinanceiraId) : 'all',
+  categoriaId: filters.categoriaId ? String(filters.categoriaId) : 'all',
+  clienteId: filters.clienteId || null,
+  inicio: filters.inicio || '',
+  fim: filters.fim || '',
+  valorMinimo: filters.valorMinimo || '',
+  valorMaximo: filters.valorMaximo || '',
 })
 
 const openByTipo = (tipo: 'RECEITA' | 'DESPESA') => {
   store.form.tipo = tipo
   store.openSave()
+  if (props.clienteId) store.form.clienteId = props.clienteId
 }
 
 async function loadFilterOptions() {
@@ -264,18 +270,18 @@ function applyFilters() {
     toast.warning('O valor mínimo deve ser menor ou igual ao valor máximo.')
     return
   }
-  store.filters.tipo = filtros.tipo
-  store.filters.status = filtros.status
-  store.filters.modalidade = filtros.modalidade
-  store.filters.origem = filtros.origem
-  store.filters.ignorado = filtros.ignorado
-  store.filters.contaFinanceiraId = filtros.contaFinanceiraId !== 'all' ? Number(filtros.contaFinanceiraId) : null
-  store.filters.categoriaId = filtros.categoriaId !== 'all' ? Number(filtros.categoriaId) : null
-  store.filters.clienteId = filtros.clienteId || null
-  store.filters.inicio = formatFilterDate(filtros.inicio)
-  store.filters.fim = formatFilterDate(filtros.fim)
-  store.filters.valorMinimo = formatFilterAmount(filtros.valorMinimo)
-  store.filters.valorMaximo = formatFilterAmount(filtros.valorMaximo)
+  filters.tipo = filtros.tipo
+  filters.status = filtros.status
+  filters.modalidade = filtros.modalidade
+  filters.origem = filtros.origem
+  filters.ignorado = filtros.ignorado
+  filters.contaFinanceiraId = filtros.contaFinanceiraId !== 'all' ? Number(filtros.contaFinanceiraId) : null
+  filters.categoriaId = filtros.categoriaId !== 'all' ? Number(filtros.categoriaId) : null
+  filters.clienteId = filtros.clienteId || null
+  filters.inicio = formatFilterDate(filtros.inicio)
+  filters.fim = formatFilterDate(filtros.fim)
+  filters.valorMinimo = formatFilterAmount(filtros.valorMinimo)
+  filters.valorMaximo = formatFilterAmount(filtros.valorMaximo)
   openFiltersModal.value = false
   store.updateTable()
 }
@@ -318,18 +324,18 @@ function isQuickFilterActive(quickFilter: (typeof quickFilters)[number]) {
   if (quickFilter.grupo === 'PERIODO') {
     const periodo = getMonthRange(quickFilter.periodo!)
     return (
-      formatFilterDate(store.filters.inicio) === periodo.inicio &&
-      formatFilterDate(store.filters.fim) === periodo.fim
+      formatFilterDate(filters.inicio) === periodo.inicio &&
+      formatFilterDate(filters.fim) === periodo.fim
     )
   }
-  if (quickFilter.grupo === 'TIPO') return store.filters.tipo === quickFilter.tipo
-  if (quickFilter.grupo === 'STATUS') return store.filters.status === quickFilter.status
-  return store.filters.modalidade === quickFilter.modalidade
+  if (quickFilter.grupo === 'TIPO') return filters.tipo === quickFilter.tipo
+  if (quickFilter.grupo === 'STATUS') return filters.status === quickFilter.status
+  return filters.modalidade === quickFilter.modalidade
 }
 
 const hasActiveFilters = computed(
-  () => Boolean(store.tableSearch.trim()) || Object.entries(store.filters).some(
-    ([key, value]) => key !== 'update' && value != null && value !== '' && value !== 'TODOS',
+  () => Boolean(listing.tableSearch.value.trim()) || Object.entries(filters).some(
+    ([key, value]) => key !== 'update' && !(props.clienteId && key === 'clienteId') && value != null && value !== '' && value !== 'TODOS',
   ),
 )
 
@@ -361,18 +367,18 @@ function recalcularFiltrosRapidosVisiveis() {
 }
 
 function syncLocalFiltersFromStore() {
-  filtros.tipo = (store.filters.tipo as TipoFiltro) || 'TODOS'
-  filtros.status = (store.filters.status as StatusFiltro) || 'TODOS'
-  filtros.modalidade = (store.filters.modalidade as ModalidadeFiltro) || 'TODOS'
-  filtros.origem = (store.filters.origem as 'TODOS' | 'ASSINATURA_PAGAR') || 'TODOS'
-  filtros.ignorado = (store.filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS'
-  filtros.contaFinanceiraId = store.filters.contaFinanceiraId ? String(store.filters.contaFinanceiraId) : 'all'
-  filtros.categoriaId = store.filters.categoriaId ? String(store.filters.categoriaId) : 'all'
-  filtros.clienteId = store.filters.clienteId || null
-  filtros.inicio = store.filters.inicio || ''
-  filtros.fim = store.filters.fim || ''
-  filtros.valorMinimo = store.filters.valorMinimo || ''
-  filtros.valorMaximo = store.filters.valorMaximo || ''
+  filtros.tipo = (filters.tipo as TipoFiltro) || 'TODOS'
+  filtros.status = (filters.status as StatusFiltro) || 'TODOS'
+  filtros.modalidade = (filters.modalidade as ModalidadeFiltro) || 'TODOS'
+  filtros.origem = (filters.origem as 'TODOS' | 'ASSINATURA_PAGAR') || 'TODOS'
+  filtros.ignorado = (filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS'
+  filtros.contaFinanceiraId = filters.contaFinanceiraId ? String(filters.contaFinanceiraId) : 'all'
+  filtros.categoriaId = filters.categoriaId ? String(filters.categoriaId) : 'all'
+  filtros.clienteId = filters.clienteId || null
+  filtros.inicio = filters.inicio || ''
+  filtros.fim = filters.fim || ''
+  filtros.valorMinimo = filters.valorMinimo || ''
+  filtros.valorMaximo = filters.valorMaximo || ''
 }
 
 function applyQuickFilter(quickFilter: (typeof quickFilters)[number]) {
@@ -394,7 +400,7 @@ function applyQuickFilter(quickFilter: (typeof quickFilters)[number]) {
 
 function clearAndApplyFilters() {
   clearFilters()
-  store.clearTableSearch()
+  listing.clearTableSearch()
   applyFilters()
 }
 
@@ -680,7 +686,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2 md:col-span-2">
+        <div v-if="!clienteId" class="space-y-2 md:col-span-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Users class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Cliente / fornecedor</label>
           <Select2Ajax v-model="filtros.clienteId" url="/clientes/select2" allowClear />
         </div>
@@ -696,7 +702,7 @@ useSocketEvent('financeiro:updated', () => {
 
     <LancamentoModal />
     <ModalLoteLancamentos />
-    <ClientesModal />
+    <ClientesModal v-if="!clienteId" />
     <GerarDRE />
   </div>
 </template>

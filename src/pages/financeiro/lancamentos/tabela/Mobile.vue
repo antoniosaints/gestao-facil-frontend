@@ -208,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import { useListingContext } from '@/composables/useListingContext'
 import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
@@ -235,6 +236,8 @@ import router from '@/router'
 import { getResumoValorLancamento } from './valorExibido'
 
 const store = useLancamentosStore()
+const listing = useListingContext(store)
+const { filters } = listing
 const toast = useToast()
 const dataMobile = shallowRef<LancamentoFinanceiro[]>([])
 const currentPage = ref(1)
@@ -244,7 +247,7 @@ const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
 watch(loading, (value) => emit('loading-change', value), { immediate: true })
 
 const requestedPage = ref(1)
-const searchQuery = ref(store.tableSearch || '')
+const searchQuery = ref(listing.tableSearch.value || '')
 const showModalBuscar = ref(false)
 const showDrawer = ref(false)
 
@@ -259,10 +262,11 @@ function getValorLabel(row: LancamentoFinanceiro) {
 function openSave(tipo: 'RECEITA' | 'DESPESA') {
   store.form.tipo = tipo
   store.openSave()
+  if (listing.clienteId) store.form.clienteId = listing.clienteId
 }
 
 async function renderListaVendas(page = 1) {
-  store.setTableSearch(searchQuery.value)
+  listing.setTableSearch(searchQuery.value)
   requestedPage.value = page
   const success = await run(
     async (signal) => {
@@ -270,18 +274,18 @@ async function renderListaVendas(page = 1) {
         search: searchQuery.value,
         limit: 10,
         page,
-        tipo: store.filters.tipo,
-        status: store.filters.status,
-        modalidade: store.filters.modalidade,
-        origem: store.filters.origem,
-        ignorado: store.filters.ignorado,
-        contaFinanceiraId: store.filters.contaFinanceiraId,
-        categoriaId: store.filters.categoriaId,
-        clienteId: store.filters.clienteId,
-        inicio: store.filters.inicio,
-        fim: store.filters.fim,
-        valorMinimo: store.filters.valorMinimo,
-        valorMaximo: store.filters.valorMaximo,
+        tipo: filters.tipo,
+        status: filters.status,
+        modalidade: filters.modalidade,
+        origem: filters.origem,
+        ignorado: filters.ignorado,
+        contaFinanceiraId: filters.contaFinanceiraId,
+        categoriaId: filters.categoriaId,
+        clienteId: filters.clienteId,
+        inicio: filters.inicio,
+        fim: filters.fim,
+        valorMinimo: filters.valorMinimo,
+        valorMaximo: filters.valorMaximo,
       }
       let response = await http.get('/lancamentos/mobile/data', { signal, params })
       const lastPage = Math.max(1, response.data.pagination.totalPages)
@@ -300,7 +304,7 @@ async function renderListaVendas(page = 1) {
   if (success) showModalBuscar.value = false
 }
 
-watch(() => store.clearSearchToken, () => { searchQuery.value = '' })
+watch(() => listing.clearSearchToken.value, () => { searchQuery.value = '' })
 
 function previousPage() {
   if (currentPage.value > 1) renderListaVendas(currentPage.value - 1)
@@ -326,7 +330,7 @@ function openLote() {
 }
 
 watch(
-  () => store.filters.update,
+  () => filters.update,
   () => {
     renderListaVendas()
   },

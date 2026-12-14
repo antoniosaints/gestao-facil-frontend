@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useListingContext } from '@/composables/useListingContext'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
@@ -10,6 +11,8 @@ import { format, isValid, parseISO } from 'date-fns'
 
 const open = inject('openModalFiltroVendas', ref(false))
 const store = useVendasStore()
+const listing = useListingContext(store)
+const { filters } = listing
 
 const periodo = ref<Date[] | null>(null)
 const status = ref<string | number | null>(null)
@@ -30,17 +33,17 @@ function parseDate(value?: string | null) {
 }
 
 function syncFromStore() {
-  const inicio = parseDate(store.filters.periodo?.inicio || null)
-  const fim = parseDate(store.filters.periodo?.fim || null)
+  const inicio = parseDate(filters.periodo?.inicio || null)
+  const fim = parseDate(filters.periodo?.fim || null)
 
   periodo.value = inicio && fim ? [inicio, fim] : null
-  status.value = store.filters.status || null
-  clienteId.value = store.filters.clienteId || null
-  produtoId.value = store.filters.produtoId || null
-  servicoId.value = store.filters.servicoId || null
-  vendedorId.value = store.filters.vendedorId || null
-  caixaId.value = store.filters.caixaId || null
-  desconto.value = store.filters.desconto || null
+  status.value = filters.status || null
+  clienteId.value = filters.clienteId || null
+  produtoId.value = filters.produtoId || null
+  servicoId.value = filters.servicoId || null
+  vendedorId.value = filters.vendedorId || null
+  caixaId.value = filters.caixaId || null
+  desconto.value = filters.desconto || null
 }
 
 watch(
@@ -65,14 +68,14 @@ function aplicarFiltro() {
     formated.fim = format(periodo.value[1], 'yyyy-MM-dd')
   }
 
-  store.filters.periodo = formated
-  store.filters.status = (status.value as string) || ''
-  store.filters.clienteId = clienteId.value ? Number(clienteId.value) : null
-  store.filters.produtoId = produtoId.value ? Number(produtoId.value) : null
-  store.filters.servicoId = servicoId.value ? Number(servicoId.value) : null
-  store.filters.vendedorId = vendedorId.value ? Number(vendedorId.value) : null
-  store.filters.caixaId = caixaId.value ? Number(caixaId.value) : null
-  store.filters.desconto = (desconto.value as string) || ''
+  filters.periodo = formated
+  filters.status = (status.value as string) || ''
+  filters.clienteId = clienteId.value ? Number(clienteId.value) : null
+  filters.produtoId = produtoId.value ? Number(produtoId.value) : null
+  filters.servicoId = servicoId.value ? Number(servicoId.value) : null
+  filters.vendedorId = vendedorId.value ? Number(vendedorId.value) : null
+  filters.caixaId = caixaId.value ? Number(caixaId.value) : null
+  filters.desconto = (desconto.value as string) || ''
   store.updateTable()
   open.value = false
 }
@@ -87,14 +90,14 @@ function limparFiltro() {
   caixaId.value = null
   desconto.value = null
 
-  store.filters.periodo = { inicio: null, fim: null }
-  store.filters.status = ''
-  store.filters.clienteId = null
-  store.filters.produtoId = null
-  store.filters.servicoId = null
-  store.filters.vendedorId = null
-  store.filters.caixaId = null
-  store.filters.desconto = ''
+  filters.periodo = { inicio: null, fim: null }
+  filters.status = ''
+  filters.clienteId = null
+  filters.produtoId = null
+  filters.servicoId = null
+  filters.vendedorId = null
+  filters.caixaId = null
+  filters.desconto = ''
   store.updateTable()
   open.value = false
 }
@@ -128,7 +131,7 @@ function limparFiltro() {
           />
         </div>
 
-        <div class="md:col-span-6">
+        <div v-if="!listing.clienteId" class="md:col-span-6">
           <label class="mb-1 flex items-center gap-1.5 text-sm"><UserRound class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Cliente</label>
           <Select2Ajax
             v-model="clienteId"

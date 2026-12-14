@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useListingContext } from '@/composables/useListingContext'
 import { financialDateInput, financialDatePayload } from '@/utils/financialDate'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue';
 import ModalView from '@/components/formulario/ModalView.vue';
@@ -10,6 +11,7 @@ import { ref } from 'vue';
 import { useToast } from 'vue-toastification';
 
 const store = useLancamentosStore()
+const listing = useListingContext(store)
 const toast = useToast()
 const filtroPeriodo = ref([startOfMonth(financialDateInput()), endOfMonth(financialDateInput())])
 
@@ -19,10 +21,10 @@ async function generateDre(type: "01" | "02") {
             return toast.error('Selecione um periodo!')
         }
         if (type === '01') {
-            await LancamentosRepository.gerarDREPDF(financialDatePayload(filtroPeriodo.value[0]), financialDatePayload(filtroPeriodo.value[1]))
+            await LancamentosRepository.gerarDREPDF(financialDatePayload(filtroPeriodo.value[0]), financialDatePayload(filtroPeriodo.value[1]), listing.clienteId)
         }
         if (type === '02') {
-            await LancamentosRepository.gerarDREPDF2(financialDatePayload(filtroPeriodo.value[0]), financialDatePayload(filtroPeriodo.value[1]))
+            await LancamentosRepository.gerarDREPDF2(financialDatePayload(filtroPeriodo.value[0]), financialDatePayload(filtroPeriodo.value[1]), listing.clienteId)
         }
 
         toast.success('DRE gerado com sucesso!')

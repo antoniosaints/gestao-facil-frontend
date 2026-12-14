@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { provideListingContext } from '@/composables/useListingContext'
+const props = defineProps<{ clienteId?: number }>()
 import { Button } from '@/components/ui/button'
 import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
+import { useRoute } from 'vue-router'
 import { useLinkedRecordModal } from '@/composables/useLinkedRecordModal'
 import MobileVendas from '@/pages/vendas/Home/MobileVendas.vue';
 import TabelaVendas from './Home/TabelaVendas.vue';
@@ -23,6 +26,8 @@ import GerarCobranca from '../financeiro/lancamentos/modais/GerarCobranca.vue';
 import { useToast } from 'vue-toastification';
 import ModalRelatorioVendas from './formulario/ModalRelatorioVendas.vue';
 const store = useVendasStore();
+provideListingContext(store, { name: 'vendas', clienteId: props.clienteId, defaults: { periodo: { inicio: null, fim: null }, status: '', clienteId: null, produtoId: null, servicoId: null, vendedorId: null, caixaId: null, desconto: '', update: false } })
+
 const storeUi = useUiStore();
 const openFilter = ref(false);
 const openReport = ref(false);
@@ -41,12 +46,18 @@ onMounted(() => {
 })
 
 provide('openModalFiltroVendas', openFilter);
+const route = useRoute()
 useLinkedRecordModal({
+  getId: () => props.clienteId ? undefined : route.params.id,
   isOpen: () => store.openModalDetalhes,
   show: store.openDetalhes,
   close: () => store.fecharDetalhes?.(),
   returnTo: () => ({ name: 'vendas-home' }),
 })
+function openSave() {
+  store.openSave()
+  if (props.clienteId) store.form.clienteId = props.clienteId
+}
 </script>
 
 <template>
@@ -69,7 +80,7 @@ useLinkedRecordModal({
                     <FileDown class="w-4 h-4 inline-flex" />
                     <span class="hidden lg:inline">Relatório</span>
                 </button>
-                <button data-tour="nova-venda" @click="store.openSave"
+                <button data-tour="nova-venda" @click="openSave"
                     class="bg-primary text-white px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
                     <BadgePlus class="h-5 w-5 inline-flex" /> <span class="hidden md:inline">Nova Venda</span>
                 </button>
@@ -90,7 +101,7 @@ useLinkedRecordModal({
         <ModalProporValor />
         <ModalFaturar />
         <ModalFiltro />
-        <ClientesModal />
+        <ClientesModal v-if="!clienteId" />
         <DetalhesVenda :acoes-host="['faturar', 'editar', 'comprovante', 'cobranca']" />
         <ModalEnvioComprovante v-model:open="store.openModalComprovante" :venda-id="store.vendaComprovante?.id"
             :uid="store.vendaComprovante?.uid" :total="store.vendaComprovante?.total"

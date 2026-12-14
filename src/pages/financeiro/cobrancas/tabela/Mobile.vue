@@ -130,6 +130,7 @@
 </template>
 
 <script setup lang="ts">
+import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ref, onMounted } from "vue";
 import http from "@/utils/axios";
@@ -146,6 +147,8 @@ import { useCobrancasFinanceirasStore } from "@/stores/lancamentos/useCobrancas"
 import { useUiStore } from '@/stores/ui/uiStore';
 
 const store = useCobrancasFinanceirasStore();
+const listing = useListingContext(store)
+const { filters } = listing
 const uiStore = useUiStore();
 const toast = useToast();
 const dataMobile = ref<CobrancaFinanceira[]>([]);
@@ -160,6 +163,7 @@ function renderMobile(page: number = 1) {
     loading.value = true;
     http.get(`/lancamentos/cobrancas/lista/mobile`, {
         params: {
+            ...filters,
             search: searchQuery.value,
             limit: 10,
             page
@@ -187,11 +191,12 @@ function nextPage() {
 
 function openSave() {
     // showDrawer.value = false;
-    store.openSave();
+    store.openSave()
+    if (listing.clienteId) store.form.clienteId = listing.clienteId
 }
 
 
-watch(() => store.filters.update, () => {
+watch(() => filters.update, () => {
     renderMobile();
 })
 

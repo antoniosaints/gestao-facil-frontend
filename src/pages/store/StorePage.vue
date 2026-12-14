@@ -522,7 +522,7 @@ async function adicionarAoPlano(modulo: StoreModule) {
     actionLoadingId.value = modulo.id
     const response = await StoreRepository.ativar(modulo.id, billingMode.value)
     await carregarModulos()
-    await storeUi.loadAppModules(true)
+    await Promise.all([storeUi.loadAppModules(true), storeUi.loadFinanceiroFlags()])
     setModuloSelecionado(modulo.id)
     toast.success(response.message || 'App selecionado com sucesso.')
 

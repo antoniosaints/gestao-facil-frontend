@@ -116,31 +116,9 @@
               </div>
             </TabsContent>
 
-            <template v-if="displayTab !== 'resumo'">
-              <div class="mt-5 flex flex-col gap-3 rounded-lg border bg-muted/15 p-3 sm:flex-row sm:items-end">
-                <div class="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
-                  <div class="space-y-1.5"><Label>Data inicial</Label><Calendarpicker v-model="filters.inicio" :required="false" placeholder="Data inicial" :teleport="true" /></div>
-                  <div class="space-y-1.5"><Label>Data final</Label><Calendarpicker v-model="filters.fim" :required="false" placeholder="Data final" :teleport="true" /></div>
-                </div>
-                <div class="flex gap-2">
-                  <Button type="button" variant="outline" @click="clearFilters">Limpar</Button>
-                  <Button type="button" class="gap-2 text-white" @click="applyFilters"><Filter class="h-4 w-4" />Aplicar período</Button>
-                </div>
-              </div>
-              <div class="mt-4 min-w-0">
-                <DataTable
-                  :key="`${clienteId}:${displayTab}`"
-                  :columns="detailsColumns"
-                  :api="`/clientes/${clienteId}/detalhes-operacionais`"
-                  :filters="tableFilters"
-                  :state-key="`cliente:${clienteId}:${displayTab}`"
-                  :clear-search-token="clearSearchToken"
-                  :empty-title="emptyLabels[displayTab]"
-                  empty-description="Altere a busca ou o período para conferir outros registros deste cliente."
-                  search-placeholder="Buscar nesta listagem"
-                />
-              </div>
-            </template>
+            <div v-if="displayTab !== 'resumo'" class="mt-5 min-w-0">
+              <component :is="listingComponents[displayTab]" :key="`${clienteId}:${displayTab}`" :cliente-id="clienteId" />
+            </div>
           </Tabs>
         </CardContent>
       </Card>
@@ -194,24 +172,7 @@
       </form>
     </ModalView>
 
-    <ModalView v-model:open="quickSend.open" title="Confirmar envio por WhatsApp" description="Confira os dados e a instância antes de enviar." size="lg">
-      <div class="space-y-5 px-2 pb-4 sm:px-4">
-        <div class="rounded-md border bg-muted/30 p-3 text-sm">
-          Enviar {{ quickSend.resumo }} para
-          <strong>{{ contatoPrincipal || 'cliente sem telefone cadastrado' }}</strong>?
-        </div>
-        <WhatsAppInstanceSelect v-model="quickSend.instanciaId" :instances="senderInstances" :module-active="whatsappActive" :loading="whatsappContextLoading" :disabled="quickSend.sending" @refresh="refreshWhatsAppInstances" />
-        <p v-if="!contatoPrincipal" class="text-sm text-destructive" role="alert">Adicione um telefone ao cadastro do cliente antes de enviar.</p>
-        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" :disabled="quickSend.sending" @click="quickSend.open = false">Cancelar</Button>
-          <Button type="button" class="text-white" :disabled="!canQuickSend" @click="confirmQuickSend">
-            <Send class="h-4 w-4" />
-            {{ quickSend.sending ? 'Enviando...' : 'Confirmar envio' }}
-          </Button>
-        </div>
-      </div>
-    </ModalView>
-    <MobileBottomBar>
+    <MobileBottomBar v-if="displayTab === 'resumo'">
       <button type="button" class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300" @click="$router.push({ name: 'clientes-tabela' })">
         <ChevronLeft class="h-5 w-5" />
         <span class="text-xs">Voltar</span>
@@ -224,10 +185,6 @@
         <MessageCircleMore class="h-5 w-5" />
         <span class="text-xs">Lembrete</span>
       </button>
-      <button type="button" class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300" @click="clearFilters">
-        <Filter class="h-5 w-5" />
-        <span class="text-xs">Limpar</span>
-      </button>
       <button type="button" class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300" @click="refreshClienteDetalhes">
         <RefreshCcw class="h-5 w-5" />
         <span class="text-xs">Atualizar</span>
@@ -238,7 +195,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import {
@@ -250,6 +207,10 @@ import ClientesModal from '@/pages/clientes/modais/ClientesModal.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useClientesStore } from '@/stores/clientes/useClientes'
 import { useUiStore } from '@/stores/ui/uiStore'
+import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'
+import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
+import { useVendasStore } from '@/stores/vendas/useVenda'
+import { useOrdemServicoStore } from '@/stores/servicos/useOrdensServicos'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -257,7 +218,6 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -267,15 +227,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import ModalView from '@/components/formulario/ModalView.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
-import DataTable from '@/components/tabela/DataTable.vue'
-import { Label } from '@/components/ui/label'
 import WhatsAppInstanceSelect from './partials/WhatsAppInstanceSelect.vue'
-import { clienteDetailsColumns } from './partials/detailsColumns'
-import { formatCurrencyBR as formatCurrency, formatDateToPtBR } from '@/utils/formatters'
+import { formatCurrencyBR as formatCurrency } from '@/utils/formatters'
 import {
   AlertCircle as AlertCircleIcon,
   ChevronLeft,
-  Filter,
   Headset,
   MessageCircleMore,
   MoreVertical,
@@ -307,22 +263,21 @@ const sendingReminder = ref(false)
 const clienteActionLoading = ref(false)
 const error = ref('')
 const stats = ref<any>(null)
-const activeTab = ref<ClienteDetalhesTab>('cobrancas')
 const displayTab = ref<'resumo' | ClienteDetalhesTab>('resumo')
 const reminderOpen = ref(false)
-const tableVersion = ref(0)
-const clearSearchToken = ref(0)
 const whatsappContextLoading = ref(false)
-const appliedPeriod = reactive({ inicio: null as string | null, fim: null as string | null })
-const emptyLabels = { cobrancas: 'Nenhuma cobrança encontrada', lancamentos: 'Nenhum lançamento encontrado', vendas: 'Nenhuma venda encontrada', ordens: 'Nenhuma ordem de serviço encontrada' }
-const tableFilters = computed(() => ({ tab: displayTab.value, ...appliedPeriod, update: tableVersion.value }))
-const detailsColumns = computed(() => clienteDetailsColumns(activeTab.value, {
-  send: openQuickSend,
-}))
-const filters = ref({
-  inicio: null as Date | null,
-  fim: null as Date | null,
-})
+const listingComponents = {
+  cobrancas: defineAsyncComponent(() => import('@/pages/financeiro/cobrancas/Home.vue')),
+  lancamentos: defineAsyncComponent(() => import('@/pages/financeiro/lancamentos/Home.vue')),
+  vendas: defineAsyncComponent(() => import('@/pages/vendas/VendasHome.vue')),
+  ordens: defineAsyncComponent(() => import('@/pages/servicos/os/Home.vue')),
+}
+const listingStores = {
+  cobrancas: useCobrancasFinanceirasStore(),
+  lancamentos: useLancamentosStore(),
+  vendas: useVendasStore(),
+  ordens: useOrdemServicoStore(),
+}
 const reminderForm = ref<{
   tipo: ReminderType
   instanciaId: number | null
@@ -344,20 +299,6 @@ const reminderOptions = ref<{ cobrancas: any[]; vendas: any[]; lancamentos: any[
   lancamentos: [],
 })
 const reminderOptionsLoading = ref(false)
-const quickSend = ref<{
-  open: boolean
-  sending: boolean
-  payload: ClienteWhatsappPayload | null
-  resumo: string
-  instanciaId: number | null
-}>({
-  open: false,
-  sending: false,
-  payload: null,
-  resumo: '',
-  instanciaId: null,
-})
-
 const clienteId = computed(() => Number(route.params.id))
 const contatoPrincipal = computed(() => stats.value?.cliente?.whastapp || stats.value?.cliente?.telefone || '')
 const podeIniciarAtendimento = computed(
@@ -377,7 +318,6 @@ const whatsappActive = computed(() => stats.value?.whatsapp?.ativo ?? storeUi.ha
 const senderInstances = computed<Array<{ id: number; nome: string; status: string; numeroConectado?: string }>>(() => stats.value?.whatsapp?.instancias || [])
 const hasConnectedSender = (id: number | null) => whatsappActive.value && senderInstances.value.some(instance => instance.id === id && instance.status === 'CONECTADA')
 const canSendReminder = computed(() => Boolean(contatoPrincipal.value) && hasConnectedSender(reminderForm.value.instanciaId) && !sendingReminder.value && !whatsappContextLoading.value)
-const canQuickSend = computed(() => Boolean(contatoPrincipal.value) && hasConnectedSender(quickSend.value.instanciaId) && !quickSend.value.sending && !whatsappContextLoading.value)
 function defaultSender() {
   const connected = senderInstances.value.filter(instance => instance.status === 'CONECTADA')
   return connected.find(instance => instance.id === stats.value?.whatsapp?.instanciaPadraoId)?.id ?? (connected.length === 1 ? connected[0].id : null)
@@ -427,26 +367,14 @@ function initials(name: string) {
   return name ? name.substring(0, 2).toUpperCase() : '??'
 }
 
-function formatDate(value?: string | Date | null) {
-  return value ? formatDateToPtBR(value) : '-'
-}
-
 function totalVenda(venda: any) {
   return Math.max(0, Number(venda?.valor || 0) - Number(venda?.desconto || 0))
 }
 
-function toDateTime(value: Date | string | null, endOfDay = false) {
-  if (!value) return null
-  if (value instanceof Date) {
-    const date = new Date(value)
-    date.setHours(endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0)
-    return date.toISOString()
-  }
-  return `${value}T${endOfDay ? '23:59:59' : '00:00:00'}`
-}
-
 async function reloadClienteStats() {
-  stats.value = await ClienteRepository.getStats(clienteId.value)
+  const id = clienteId.value
+  const result = await ClienteRepository.getStats(id)
+  if (clienteId.value === id) stats.value = result
 }
 
 function editarCliente() {
@@ -501,25 +429,9 @@ async function excluirCliente() {
   }
 }
 
-function applyFilters() {
-  if (filters.value.inicio && filters.value.fim && new Date(filters.value.inicio) > new Date(filters.value.fim)) {
-    toast.warning('A data inicial deve ser anterior à data final.')
-    return
-  }
-  appliedPeriod.inicio = toDateTime(filters.value.inicio)
-  appliedPeriod.fim = toDateTime(filters.value.fim, true)
-  tableVersion.value++
-}
-function clearFilters() {
-  filters.value = { inicio: null, fim: null }
-  appliedPeriod.inicio = null
-  appliedPeriod.fim = null
-  clearSearchToken.value++
-  tableVersion.value++
-}
 async function refreshClienteDetalhes() {
   await reloadClienteStats()
-  tableVersion.value++
+  if (displayTab.value !== 'resumo') listingStores[displayTab.value].updateTable()
 }
 
 async function loadReminderOptions() {
@@ -575,25 +487,6 @@ function openReminderModal(
   loadReminderOptions()
 }
 
-function openQuickSend(payload: ClienteWhatsappPayload, resumo: string) {
-  quickSend.value = { open: true, sending: false, payload, resumo, instanciaId: defaultSender() }
-}
-
-async function confirmQuickSend() {
-  if (!quickSend.value.payload || !canQuickSend.value) return
-
-  try {
-    quickSend.value.sending = true
-    await ClienteRepository.enviarWhatsapp(clienteId.value, { ...quickSend.value.payload, instanciaId: quickSend.value.instanciaId! })
-    toast.success('Mensagem enviada pela instância selecionada')
-    quickSend.value.open = false
-  } catch (e: any) {
-    toast.error(e?.response?.data?.message || 'Erro ao enviar mensagem')
-  } finally {
-    quickSend.value.sending = false
-  }
-}
-
 function buildReminderPayload(): ClienteWhatsappPayload | null {
   if (reminderForm.value.tipo === 'MENSAGEM') {
     if (!reminderForm.value.mensagem.trim()) {
@@ -646,14 +539,8 @@ async function sendReminder() {
   }
 }
 
-watch(displayTab, (tab) => {
-  if (tab === 'resumo') return
-  if (activeTab.value === tab) return
-  activeTab.value = tab
-})
-
 watch(
-  () => storeCliente.filters.update,
+  () => [storeCliente.filters.update, ...Object.values(listingStores).map(store => store.filters.update)],
   () => {
     if (!loading.value) {
       reloadClienteStats()
@@ -661,16 +548,19 @@ watch(
   },
 )
 
-onMounted(async () => {
+watch(clienteId, async (id) => {
+  loading.value = true
+  error.value = ''
   try {
-    if (!clienteId.value) throw new Error('ID invalido')
-    storeUi.loadAppModules().catch(() => undefined)
+    if (!id) throw new Error('ID invalido')
     await reloadClienteStats()
   } catch (e: any) {
     console.error(e)
     error.value = 'Falha ao carregar estatisticas'
   } finally {
-    loading.value = false
+    if (clienteId.value === id) loading.value = false
   }
-})
+}, { immediate: true })
+
+onMounted(() => { storeUi.loadAppModules().catch(() => undefined) })
 </script>

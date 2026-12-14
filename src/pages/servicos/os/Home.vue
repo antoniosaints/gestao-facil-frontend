@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { provideListingContext } from '@/composables/useListingContext'
+const props = defineProps<{ clienteId?: number }>()
 import { Button } from '@/components/ui/button'
 import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
+import { useRoute } from 'vue-router'
 import { useLinkedRecordModal } from '@/composables/useLinkedRecordModal'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { BadgePlus, FileDigit, RotateCw } from 'lucide-vue-next'
@@ -17,13 +20,21 @@ import ModalFaturarOs from './ModalFaturarOs.vue'
 import GerarCobranca from '@/pages/financeiro/lancamentos/modais/GerarCobranca.vue'
 
 const store = useOrdemServicoStore()
+provideListingContext(store, { name: 'ordens', clienteId: props.clienteId, defaults: { update: false } })
+
 const uiStore = useUiStore()
+const route = useRoute()
 useLinkedRecordModal({
+  getId: () => props.clienteId ? undefined : route.params.id,
   isOpen: () => store.openModalDetalheOs,
   show: store.openDetalhes,
   close: store.fecharDetalhes,
   returnTo: () => ({ name: 'servicos-ordens-servicos' }),
 })
+function openSave() {
+  store.openSave()
+  if (props.clienteId) store.form.clienteId = props.clienteId
+}
 </script>
 
 <template>
@@ -39,7 +50,7 @@ useLinkedRecordModal({
       <div class="hidden flex-wrap items-center justify-start xl:justify-end gap-2 md:flex">
         <button
           class="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm text-white"
-          @click="store.openSave"
+          @click="openSave"
         >
           <BadgePlus class="inline-flex h-5 w-5" /> <span class="hidden md:inline">Nova OS</span>
         </button>
@@ -58,7 +69,7 @@ useLinkedRecordModal({
 
     <OrdemServicoModal />
     <ModalChecklist />
-    <ClientesModal />
+    <ClientesModal v-if="!clienteId" />
     <ModalDetalhesOrdem />
     <ModalFaturarOs />
     <GerarCobranca />

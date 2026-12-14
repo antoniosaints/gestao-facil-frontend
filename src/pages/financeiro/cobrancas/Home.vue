@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { provideListingContext } from '@/composables/useListingContext'
+const props = defineProps<{ clienteId?: number }>()
 import Tabela from './tabela/Tabela.vue';
 import Mobile from './tabela/Mobile.vue';
 import { useUiStore } from '@/stores/ui/uiStore';
@@ -6,7 +8,13 @@ import { BadgePlus, HandCoins, RotateCw } from 'lucide-vue-next';
 import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas';
 import GerarCobranca from '../lancamentos/modais/GerarCobranca.vue';
 const store = useCobrancasFinanceirasStore();
+provideListingContext(store, { name: 'cobrancas', clienteId: props.clienteId, defaults: { update: false } })
+
 const uiStore = useUiStore()
+function openSave() {
+  store.openSave()
+  if (props.clienteId) store.form.clienteId = props.clienteId
+}
 </script>
 
 <template>
@@ -20,7 +28,7 @@ const uiStore = useUiStore()
                 <p class="text-sm text-muted-foreground">Cobranças cadastrados no sistema</p>
             </div>
             <div class="justify-between gap-2 items-center hidden md:flex">
-                <button v-if="uiStore.canCreateCharge" @click.prevent="store.openSave()"
+                <button v-if="uiStore.canCreateCharge" @click.prevent="openSave"
                     class="bg-primary text-white px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
                     <BadgePlus class="h-5 w-5 inline-flex" /> <span class="hidden md:inline">Nova cobrança</span>
                 </button>

@@ -147,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
 import { Input } from '@/components/ui/input'
@@ -168,6 +169,8 @@ import ModalView from "@/components/formulario/ModalView.vue";
 import { Button } from "@/components/ui/button";
 import { BadgeCheck, BadgePlus, Eye, FileChartLine, PenLine, Send, ShoppingBasket, Trash, Undo2 } from "lucide-vue-next";
 const store = useVendasStore();
+const listing = useListingContext(store)
+const { filters } = listing
 const storeUi = useUiStore();
 const fiscalAtivo = computed(() => storeUi.hasActiveModule('notas-fiscais'));
 const fiscalTypes = ref({ nfe: false, nfce: false });
@@ -207,7 +210,8 @@ async function emitirNota(venda: Vendas, tipo: 'NFE' | 'NFCE') {
 
 function openSaveVenda() {
     showDrawerVendas.value = false;
-    store.openSave();
+    store.openSave()
+    if (listing.clienteId) store.form.clienteId = listing.clienteId
 }
 async function renderListaVendas(page = 1) {
   requestedPage.value = page
@@ -216,14 +220,14 @@ async function renderListaVendas(page = 1) {
             search: searchQuery.value,
             limit: 10,
             page,
-            status: store.filters.status || undefined,
-            clienteId: store.filters.clienteId || undefined,
-            produtoId: store.filters.produtoId || undefined,
-            servicoId: store.filters.servicoId || undefined,
-            vendedorId: store.filters.vendedorId || undefined,
-            caixaId: store.filters.caixaId || undefined,
-            desconto: store.filters.desconto || undefined,
-            periodo: store.filters.periodo,
+            status: filters.status || undefined,
+            clienteId: filters.clienteId || undefined,
+            produtoId: filters.produtoId || undefined,
+            servicoId: filters.servicoId || undefined,
+            vendedorId: filters.vendedorId || undefined,
+            caixaId: filters.caixaId || undefined,
+            desconto: filters.desconto || undefined,
+            periodo: filters.periodo,
     } }),
     (response) => {
       vendas.value = response.data.data
@@ -242,7 +246,7 @@ function nextPage() {
     if (currentPage.value < totalPages.value) renderListaVendas(currentPage.value + 1);
 }
 
-watch(() => store.filters.update, () => {
+watch(() => filters.update, () => {
     renderListaVendas();
 })
 

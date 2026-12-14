@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useListingContext } from '@/composables/useListingContext'
+import { useVendasStore } from '@/stores/vendas/useVenda'
 import { endOfMonth, format, startOfMonth } from 'date-fns'
 import { useToast } from 'vue-toastification'
 import { FileDown, LoaderCircle } from 'lucide-vue-next'
@@ -16,6 +18,7 @@ const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
 
+const listing = useListingContext(useVendasStore())
 const toast = useToast()
 const loading = ref(false)
 const filtroPeriodo = ref<[Date, Date]>([startOfMonth(new Date()), endOfMonth(new Date())])
@@ -39,7 +42,7 @@ async function exportarRelatorio() {
     loading.value = true
 
     const { inicio, fim } = getPeriodoFormatado()
-    await VendaRepository.gerarRelatorioPDF(inicio, fim)
+    await VendaRepository.gerarRelatorioPDF(inicio, fim, listing.clienteId)
     toast.success('Relatório gerado com sucesso.')
     openModel.value = false
   } catch (error) {

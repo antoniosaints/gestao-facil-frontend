@@ -121,7 +121,7 @@
       </button>
       <button
         type="button"
-        @click="store.openSave()"
+        @click="openSave"
         class="flex flex-col items-center text-gray-700 transition hover:text-primary dark:text-gray-300"
       >
         <i class="fa-solid fa-plus text-lg"></i>
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
@@ -173,6 +174,8 @@ import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'
 import { useUiStore } from '@/stores/ui/uiStore'
 
 const store = useOrdemServicoStore()
+const listing = useListingContext(store)
+const { filters } = listing
 const storeCobranca = useCobrancasFinanceirasStore()
 const uiStore = useUiStore()
 const toast = useToast()
@@ -187,6 +190,11 @@ const requestedPage = ref(1)
 const searchQuery = ref('')
 const showModalBuscar = ref(false)
 
+function openSave() {
+  store.openSave()
+  if (listing.clienteId) store.form.clienteId = listing.clienteId
+}
+
 function getTotal(row: OrdensServico & { ItensOrdensServico: ItensOrdensServico[] }) {
   return (
     row.ItensOrdensServico.reduce(
@@ -200,6 +208,7 @@ async function renderMobile(page = 1) {
   requestedPage.value = page
   const success = await run(
     (signal) => http.get('/servicos/lista/ordens/mobile', { signal, params: {
+        ...filters,
         search: searchQuery.value,
         limit: 10,
         page,
@@ -271,7 +280,7 @@ async function estornar(id: number) {
 }
 
 watch(
-  () => store.filters.update,
+  () => filters.update,
   () => {
     renderMobile()
   },

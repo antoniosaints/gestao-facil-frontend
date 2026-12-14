@@ -177,6 +177,8 @@ const contentStyle = computed(() => ({
 <style>
 /* Apenas limites de largura; a disposição de cada formulário continua local. */
 .modal-form-content { overflow: clip; }
+/* O contêiner recebe foco ao abrir; os controles mantêm seus indicadores próprios. */
+.modal-form-content:focus { outline: none; }
 .modal-form-body :where(form, fieldset, .grid > *, .flex > *) { min-width: 0; }
 .modal-form-content :where(h2, p) { overflow-wrap: break-word; }
 .modal-form-body { scroll-padding-block: 1rem; }

@@ -44,11 +44,12 @@ export interface FinalizarVendaPdvPayload {
 }
 
 export class VendaRepository {
-  static async gerarRelatorioPDF(inicio: string, fim: string) {
+  static async gerarRelatorioPDF(inicio: string, fim: string, clienteId?: number) {
     const data = await http.get(`/vendas/relatorios/resumo-pdf`, {
       responseType: 'blob',
       headers: { 'Content-Type': 'application/pdf' },
       params: {
+        ...(clienteId ? { clienteId } : {}),
         inicio,
         fim,
       },

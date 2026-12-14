@@ -443,11 +443,12 @@ export class LancamentosRepository {
     })
     return data.data
   }
-  static async gerarDREPDF(inicio: string, fim: string) {
+  static async gerarDREPDF(inicio: string, fim: string, clienteId?: number) {
     const data = await http.get(`/lancamentos/relatorios/dre-pdf`, {
       responseType: 'blob',
       headers: { 'Content-Type': 'application/pdf' },
       params: {
+        ...(clienteId ? { clienteId } : {}),
         inicio: inicio,
         fim: fim,
       },
@@ -464,11 +465,12 @@ export class LancamentosRepository {
     a.click()
     a.remove()
   }
-  static async gerarDREPDF2(inicio: string, fim: string) {
+  static async gerarDREPDF2(inicio: string, fim: string, clienteId?: number) {
     const data = await http.get(`/lancamentos/relatorios/dre-pdf-2`, {
       responseType: 'blob',
       headers: { 'Content-Type': 'application/pdf' },
       params: {
+        ...(clienteId ? { clienteId } : {}),
         inicio: inicio,
         fim: fim,
       },
