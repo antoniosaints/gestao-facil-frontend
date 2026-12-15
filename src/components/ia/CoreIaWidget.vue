@@ -19,7 +19,9 @@ function focusLauncher() {
 const panel = ref<HTMLElement | null>(null)
 const { habilitado } = useCoreIaWidget()
 const visible = computed(
-  () => ui.hasActiveModule('core-ia') && habilitado.value && route.name !== 'ia',
+  () => ui.hasActiveModule('core-ia') &&
+    (!Array.isArray(ui.visibleMenuKeys) || ui.visibleMenuKeys.includes('core-ia')) &&
+    habilitado.value && route.name !== 'ia',
 )
 async function toggle() {
   open.value = !open.value

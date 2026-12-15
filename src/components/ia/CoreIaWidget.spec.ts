@@ -3,16 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import CoreIaWidget from './CoreIaWidget.vue'
 const route = reactive({ name: 'produtos' })
+const ui = reactive({ visibleMenuKeys: null as string[] | null, active: true, hasActiveModule: () => ui.active })
 vi.mock('vue-router', () => ({ useRoute: () => route }))
-vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => ({ hasActiveModule: () => true }) }))
+vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => ui }))
 vi.mock('@/pages/agente/ChatPage.vue', () => ({ default: {
   props: ['embedded', 'active'], emits: ['close'],
   template: '<div><textarea aria-label="Mensagem de teste" /><button @click="$emit(\'close\')">Fechar chat</button></div>',
 } }))
 let wrapper: ReturnType<typeof mount>
-beforeEach(() => { route.name = 'produtos'; localStorage.setItem('core-ia-widget-habilitado','true') })
+beforeEach(() => { route.name = 'produtos'; ui.visibleMenuKeys = null; ui.active = true; localStorage.setItem('core-ia-widget-habilitado','true') })
 afterEach(() => { wrapper?.unmount(); document.body.innerHTML = '' })
 describe('Core IA flutuante — navegação por teclado', () => {
+  it('não aparece quando o Core IA está oculto ou desinstalado', async () => {
+    ui.visibleMenuKeys = ['clientes']
+    wrapper = mount(CoreIaWidget)
+    expect(wrapper.find('button[aria-controls]').exists()).toBe(false)
+    ui.visibleMenuKeys = ['clientes', 'core-ia']
+    await flushPromises()
+    expect(wrapper.find('button[aria-controls]').exists()).toBe(true)
+    ui.active = false
+    await flushPromises()
+    expect(wrapper.find('button[aria-controls]').exists()).toBe(false)
+  })
   it('hover não abre o painel; clique abre e sair com o mouse não o fecha', async () => {
     wrapper = mount(CoreIaWidget, { attachTo: document.body })
     const launcher = wrapper.get('button[aria-controls="core-ia-panel"]')
