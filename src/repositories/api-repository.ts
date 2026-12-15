@@ -30,4 +30,5 @@ export const ApiRepository = {
     return data as { data: ApiToken; token: string }
   },
   async revogar(id: string) { await http.delete(`/integracao/tokens/${id}`) },
+  async excluir(id: string) { await http.delete(`/integracao/tokens/${id}/excluir`) },
 }

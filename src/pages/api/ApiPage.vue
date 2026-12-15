@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
-import { BookOpen, Check, Copy, KeyRound, LoaderCircle, Plus, RefreshCw, ShieldCheck, Unplug } from 'lucide-vue-next'
+import { BookOpen, Check, Copy, KeyRound, LoaderCircle, Plus, RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { useConfirm } from '@/composables/useConfirm'
 import { isSupportActive } from '@/utils/supportSession'
@@ -15,6 +15,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import DataTable from '@/components/tabela/DataTable.vue'
+import TokenPermissions from './TokenPermissions.vue'
+import TokenActions from './TokenActions.vue'
 
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -22,7 +24,7 @@ const rows = ref<ApiToken[]>([])
 const scopes = ref<{ codigo: ApiScope; nome: string }[]>([])
 const loading = ref(false)
 const saving = ref(false)
-const revoking = ref<string | null>(null)
+const mutating = ref<string | null>(null)
 const loadError = ref('')
 const formError = ref('')
 const total = ref(0)
@@ -45,7 +47,6 @@ const groups = computed(() => [
   { nome: 'Serviços', scopes: scopes.value.filter(scope => scope.codigo.startsWith('servicos:')) },
   { nome: 'Ordens de serviço', scopes: scopes.value.filter(scope => scope.codigo.startsWith('ordens-servico:')) },
 ])
-const scopeLabel = (scope: ApiScope) => scopes.value.find(item => item.codigo === scope)?.nome || scope
 const message = (error: unknown) => (error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Não foi possível concluir a operação. Tente novamente.'
 
 async function load() {
@@ -97,12 +98,26 @@ async function create() {
   } catch (error) { formError.value = message(error) }
   finally { saving.value = false }
 }
-async function revoke(token: ApiToken) {
-  if (!(await confirm({ title: 'Revogar token?', message: `A integração “${token.nome}” perderá o acesso nas próximas requisições. Essa ação é definitiva.`, confirmText: 'Revogar token', colorButton: 'danger' }))) return
-  revoking.value = token.id
-  try { await ApiRepository.revogar(token.id); toast.success('Token revogado.'); refresh() }
-  catch (error) { toast.error(message(error)) }
-  finally { revoking.value = null }
+async function changeToken(token: ApiToken, action: 'revoke' | 'remove') {
+  if (support || mutating.value) return
+  mutating.value = token.id
+  try {
+    const remove = action === 'remove'
+    if (!(await confirm({
+      title: remove ? 'Excluir token?' : 'Revogar token?',
+      message: remove
+        ? `O token “${token.nome}” será excluído da lista e perderá o acesso à API. Essa ação é definitiva. Os registros criados pela integração serão mantidos.`
+        : `A integração “${token.nome}” perderá o acesso nas próximas requisições. Essa ação é definitiva.`,
+      confirmText: remove ? 'Excluir token' : 'Revogar token',
+      colorButton: 'danger',
+    }))) return
+    if (remove) await ApiRepository.excluir(token.id)
+    else await ApiRepository.revogar(token.id)
+    toast.success(remove ? 'Token excluído.' : 'Token revogado.')
+    if (remove && rows.value.length === 1 && page.value > 1) page.value--
+    refresh()
+  } catch (error) { toast.error(message(error)) }
+  finally { mutating.value = null }
 }
 async function copySecret() {
   try { await navigator.clipboard.writeText(secret.value); copied.value = true; toast.success('Token copiado.') }
@@ -110,12 +125,12 @@ async function copySecret() {
 }
 async function changePage(offset: number) { page.value += offset; await load() }
 const columns: ColumnDef<ApiToken>[] = [
-  { accessorKey: 'nome', header: 'Token', enableSorting: false, cell: ({ row }) => h('div', { class: 'space-y-1' }, [h('p', { class: 'font-medium' }, row.original.nome), h('code', { class: 'text-xs text-muted-foreground' }, `${row.original.prefixo}…`)]) },
+  { accessorKey: 'nome', header: 'Token', enableSorting: false, cell: ({ row }) => h('div', { class: 'min-w-32 max-w-64 space-y-1' }, [h('p', { class: 'truncate font-medium', title: row.original.nome }, row.original.nome), h('code', { class: 'text-xs text-muted-foreground' }, `${row.original.prefixo}…`)]) },
   { id: 'status', header: 'Status', enableSorting: false, cell: ({ row }) => h(Badge, { variant: tokenStatus(row.original) === 'Ativo' ? 'default' : 'secondary' }, () => tokenStatus(row.original)) },
-  { accessorKey: 'permissoes', header: 'Permissões', enableSorting: false, cell: ({ row }) => h('div', { class: 'max-w-xs flex flex-wrap gap-1' }, row.original.permissoes.map(scope => h(Badge, { variant: 'outline' }, () => scopeLabel(scope)))) },
-  { accessorKey: 'expiraEm', header: 'Validade (Brasília)', enableSorting: false, cell: ({ row }) => h('div', { class: 'text-xs space-y-1' }, [h('p', `De ${tokenDate(row.original.inicioEm)}`), h('p', `Até ${tokenDate(row.original.expiraEm)}`)]) },
+  { accessorKey: 'permissoes', header: 'Permissões', enableSorting: false, cell: ({ row }) => h(TokenPermissions, { permissions: row.original.permissoes, labels: scopes.value, tokenName: row.original.nome }) },
+  { accessorKey: 'expiraEm', header: 'Validade (Brasília)', enableSorting: false, cell: ({ row }) => h('div', { class: 'whitespace-nowrap text-xs space-y-1' }, [h('p', `De ${tokenDate(row.original.inicioEm)}`), h('p', `Até ${tokenDate(row.original.expiraEm)}`)]) },
   { accessorKey: 'ultimoUsoEm', header: 'Último uso', enableSorting: false, cell: ({ row }) => tokenDate(row.original.ultimoUsoEm) },
-  { id: 'acoes', header: 'Ações', enableSorting: false, enableHiding: false, cell: ({ row }) => h(Button, { variant: 'outline', size: 'sm', disabled: support || !!row.original.revogadoEm || revoking.value === row.original.id, onClick: () => revoke(row.original) }, () => 'Revogar') },
+  { id: 'acoes', header: 'Ações', enableSorting: false, enableHiding: false, cell: ({ row }) => h(TokenActions, { token: row.original, disabled: support || !!mutating.value, busy: mutating.value === row.original.id, onRevoke: () => changeToken(row.original, 'revoke'), onRemove: () => changeToken(row.original, 'remove') }) },
 ]
 onMounted(load)
 </script>
@@ -126,7 +141,7 @@ onMounted(load)
       <div><h1 class="flex items-center gap-2 text-2xl font-bold text-foreground"><KeyRound class="h-6 w-6 text-primary" :stroke-width="2.5" aria-hidden="true" />API</h1><p class="text-sm text-muted-foreground">Tokens de acesso para conectar seus sistemas ao Gestão Fácil.</p></div>
       <div class="flex flex-wrap gap-2"><Button variant="outline" as-child><a :href="apiDocumentationUrl" target="_blank" rel="noopener noreferrer"><BookOpen class="mr-2 size-4" aria-hidden="true" />Documentação</a></Button><Button :disabled="support || !!loadError || loading" @click="openCreate"><Plus class="mr-2 size-4" aria-hidden="true" />Criar token</Button></div>
     </div>
-    <div v-if="support" class="rounded-lg border p-4 text-sm" role="status">A criação e a revogação de tokens estão disponíveis ao administrador fora da sessão de suporte.</div>
+    <div v-if="support" class="rounded-lg border p-4 text-sm" role="status">A criação, a revogação e a exclusão de tokens estão disponíveis ao administrador fora da sessão de suporte.</div>
     <Card class="overflow-hidden"><CardContent class="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div class="space-y-2"><h2 class="flex items-center gap-2 text-base font-semibold"><ShieldCheck class="size-4 text-primary" aria-hidden="true" />Uma credencial para cada integração</h2><p class="text-sm leading-relaxed text-muted-foreground">Defina a validade, selecione as permissões e revogue o acesso quando precisar. O segredo fica visível apenas uma vez, ao criar o token.</p></div>
       <div class="min-w-0 space-y-3 rounded-lg border bg-muted/40 p-4"><p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">URL base · versão 1</p><code class="block break-all text-sm">{{ apiIntegrationUrl }}</code><p class="text-xs leading-relaxed text-muted-foreground">Envie o token em <code>Authorization: Bearer</code>. Consulte exemplos e teste as chamadas na documentação Scalar.</p><a :href="apiDocumentationUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><BookOpen class="size-4" aria-hidden="true" />Explorar a API</a></div>
@@ -137,7 +152,7 @@ onMounted(load)
       <form class="flex gap-2" @submit.prevent="page = 1; load()"><Label for="api-token-search" class="sr-only">Buscar tokens</Label><Input id="api-token-search" v-model="search" placeholder="Buscar token pelo nome" /><Button type="submit" variant="outline" :disabled="loading">Buscar</Button></form>
       <div v-if="loadError" class="rounded-lg border border-destructive/30 p-4 text-sm text-destructive" role="alert">{{ loadError }}<Button variant="outline" size="sm" class="mt-2" @click="load">Tentar novamente</Button></div>
       <p v-else-if="loading" class="py-10 text-center text-sm text-muted-foreground" role="status">Carregando tokens…</p>
-      <Card v-for="token in rows" v-else :key="token.id"><CardContent class="space-y-4 p-4"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="break-words font-medium">{{ token.nome }}</p><code class="text-xs text-muted-foreground">{{ token.prefixo }}…</code></div><Badge :variant="tokenStatus(token) === 'Ativo' ? 'default' : 'secondary'">{{ tokenStatus(token) }}</Badge></div><div class="flex flex-wrap gap-1"><Badge v-for="scope in token.permissoes" :key="scope" variant="outline">{{ scopeLabel(scope) }}</Badge></div><dl class="space-y-1 text-xs text-muted-foreground"><div>Início: {{ tokenDate(token.inicioEm) }}</div><div>Validade: {{ tokenDate(token.expiraEm) }} (Brasília)</div><div>Último uso: {{ tokenDate(token.ultimoUsoEm) }}</div></dl><Button variant="outline" class="w-full" :disabled="support || !!token.revogadoEm || revoking === token.id" @click="revoke(token)"><Unplug class="mr-2 size-4" aria-hidden="true" />{{ revoking === token.id ? 'Revogando…' : 'Revogar token' }}</Button></CardContent></Card>
+      <Card v-for="token in rows" v-else :key="token.id"><CardContent class="space-y-4 p-4"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="break-words font-medium">{{ token.nome }}</p><code class="text-xs text-muted-foreground">{{ token.prefixo }}…</code></div><div class="flex shrink-0 items-center gap-2"><Badge :variant="tokenStatus(token) === 'Ativo' ? 'default' : 'secondary'">{{ tokenStatus(token) }}</Badge><TokenActions :token="token" :disabled="support || !!mutating" :busy="mutating === token.id" @revoke="changeToken(token, 'revoke')" @remove="changeToken(token, 'remove')" /></div></div><TokenPermissions :permissions="token.permissoes" :labels="scopes" :token-name="token.nome" /><dl class="space-y-1 text-xs text-muted-foreground"><div>Início: {{ tokenDate(token.inicioEm) }}</div><div>Validade: {{ tokenDate(token.expiraEm) }} (Brasília)</div><div>Último uso: {{ tokenDate(token.ultimoUsoEm) }}</div></dl></CardContent></Card>
       <Card v-if="!loading && !loadError && !rows.length"><CardContent class="space-y-2 p-8 text-center"><KeyRound class="mx-auto size-8 text-muted-foreground" aria-hidden="true" /><p class="font-medium">Nenhum token encontrado</p><p class="text-sm text-muted-foreground">Crie um token para conectar sua primeira integração.</p></CardContent></Card>
       <div v-if="total > 10" class="flex items-center justify-between gap-2"><Button variant="outline" :disabled="loading || page <= 1" @click="changePage(-1)">Anterior</Button><span class="text-xs">{{ page }} de {{ totalPages }}</span><Button variant="outline" :disabled="loading || page >= totalPages" @click="changePage(1)">Próxima</Button></div>
     </div>
