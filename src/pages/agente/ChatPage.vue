@@ -412,6 +412,15 @@ function onKeydown(event: KeyboardEvent) {
           @click="emit('close')"
           ><X aria-hidden="true"
         /></Button>
+        <Button
+          v-else
+          as-child
+          variant="ghost"
+          size="icon"
+          class="h-11 w-11 md:hidden"
+          ><RouterLink to="/" aria-label="Fechar chat" title="Fechar chat"
+            ><X aria-hidden="true" /></RouterLink
+        ></Button>
       </div>
     </header>
 
