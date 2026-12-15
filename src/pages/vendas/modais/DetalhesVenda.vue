@@ -50,7 +50,7 @@ import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { useVendasStore } from '@/stores/vendas/useVenda'
 import { resolveFileUrl } from '@/utils/fileUrl'
-import { formatCurrencyBR, formatPaymentMethodLabel } from '@/utils/formatters'
+import { formatCurrencyBR, formatPaymentMethodLabel, formatParcelaLabel } from '@/utils/formatters'
 import FormularioEfertivar from '@/pages/financeiro/lancamentos/modais/FormularioEfertivar.vue'
 import VendaNotasFiscais from './VendaNotasFiscais.vue'
 import FiscalDocumentDetails from '@/pages/notas-fiscais/FiscalDocumentDetails.vue'
@@ -720,7 +720,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                   class="flex flex-col gap-1.5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span class="min-w-0"
-                    >Parcela {{ parcela.numero }} • vence {{ formatDate(parcela.vencimento) }}</span
+                    >{{ formatParcelaLabel(parcela.numero, lancamento.parcelas?.length, 'numero') }} • vence {{ formatDate(parcela.vencimento) }}</span
                   >
                   <div class="flex shrink-0 items-center justify-between gap-1.5 sm:justify-end">
                     <span class="tabular-nums">{{

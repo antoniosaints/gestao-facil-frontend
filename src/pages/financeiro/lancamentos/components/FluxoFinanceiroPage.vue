@@ -61,7 +61,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { InadimplenciaRepository } from '@/repositories/inadimplencia-repository'
 import type { CategoriaFinanceiro, ContasFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+import { formatCurrencyBR, formatParcelaLabel } from '@/utils/formatters'
 import { goBack } from '@/hooks/links'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'
@@ -906,12 +906,7 @@ onMounted(async () => {
                         </span>
                         </p>
                         <p class="truncate text-[11px] leading-tight text-muted-foreground">
-                          Parcela
-                          {{
-                            item.numero === 0
-                              ? 'Entrada'
-                              : `${item.numero} de ${item.totalParcelas}`
-                          }}
+                          {{ formatParcelaLabel(item.numero, item.totalParcelas) }}
                           • Venc.
                           {{ formatFinancialDate(item.vencimento) }}
                           <span v-if="item.dataPagamento">

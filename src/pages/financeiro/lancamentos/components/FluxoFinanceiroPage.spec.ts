@@ -9,6 +9,7 @@ const lancamentoDia = {
   uid: 'LAN-10',
   parcelaId: 501,
   numero: 2,
+  totalParcelas: 4,
   descricao: 'Mensalidade cliente',
   categoria: 'Receitas recorrentes',
   cliente: 'Cliente Alpha',
@@ -159,12 +160,28 @@ describe('FluxoFinanceiroPage', () => {
   })
 
   it('opens the quick parcel summary when clicking a launch row', async () => {
+    repositoryMock.getLancamentosMensais.mockResolvedValueOnce({
+      data: {
+        dias: [{
+          dia: '2026-06-18T03:00:00.000Z',
+          lancamentos: [lancamentoDia, { ...lancamentoDia, parcelaId: 502, numero: 1, totalParcelas: 1 }],
+        }],
+        resumo,
+      },
+    })
     const wrapper = await mountPage()
+
+    expect(wrapper.get('[data-testid="lancamento-row-501"]').text()).toContain('Parcela 2 de 4')
+    expect(wrapper.get('[data-testid="lancamento-row-502"]').text()).toContain('À vista')
 
     await wrapper.get('[data-testid="lancamento-row-501"]').trigger('click')
 
     expect(wrapper.get('[data-testid="quick-summary"]').text()).toContain('Mensalidade cliente')
     expect(wrapper.get('[data-testid="quick-summary"]').text()).toContain('Conta principal')
+    expect(wrapper.get('[data-testid="quick-summary"]').text()).toContain('Parcela 2 de 4')
+    await wrapper.get('[data-testid="lancamento-row-502"]').trigger('click')
+    expect(wrapper.get('[data-testid="quick-summary"]').text()).toContain('À vista')
+    expect(wrapper.get('[data-testid="quick-summary"]').text()).not.toContain('Parcela 1 de 1')
   })
 
   it('does not open the quick summary when clicking a row action', async () => {

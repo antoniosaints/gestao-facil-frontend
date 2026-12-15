@@ -2,6 +2,7 @@
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
+import { formatParcelaLabel } from '@/utils/formatters'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import { financialPaymentOptions } from '../application/payments'
@@ -456,7 +457,7 @@ async function reverse() {
           ]"
         >
           <template #number="{ row }"
-            ><strong>Parcela {{ row.numero }}</strong
+            ><strong>{{ formatParcelaLabel(row.numero, parcels.length, 'numero') }}</strong
             ><small v-if="row.descricao">{{ row.descricao }}</small
             ><small v-if="row.Uid">{{ row.Uid }}</small></template
           >
@@ -549,7 +550,7 @@ async function reverse() {
         >
           <template #code="{ row }"
             ><strong>{{ row.Uid || `Cobrança #${row.id}` }}</strong
-            ><small>Parcela {{ row.parcelaNumero }}</small></template
+            ><small>{{ formatParcelaLabel(row.parcelaNumero, parcels.length, 'numero') }}</small></template
           >
           <template #status="{ row }"><StatusBadge :value="row.status" /></template>
           <template #value="{ row }">{{ money(row.valor) }}</template>
@@ -570,7 +571,7 @@ async function reverse() {
     <ModalDialog
       v-if="selected && action === 'pagar'"
       title="Registrar pagamento"
-      :description="`Parcela ${selected.numero} · ${money(selected.valor)}`"
+      :description="`${formatParcelaLabel(selected.numero, parcels.length, 'numero')} · ${money(selected.valor)}`"
       :busy="busy"
       :error="validation || error"
       :uncertain="uncertain"
@@ -644,7 +645,7 @@ async function reverse() {
       danger
       @close="selected = null"
     >
-      <p>Parcela {{ selected.numero }} · {{ money(selected.valor) }}.</p>
+      <p>{{ formatParcelaLabel(selected.numero, parcels.length, 'numero') }} · {{ money(selected.valor) }}.</p>
       <p
         class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"
       >

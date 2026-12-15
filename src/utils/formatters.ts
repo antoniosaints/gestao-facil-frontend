@@ -70,6 +70,19 @@ export function formatPaymentMethodLabel(method?: string | null): string {
     || normalized.toLocaleLowerCase('pt-BR').replace(/_/g, ' ').replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase('pt-BR'))
 }
 
+/** Use o total do lançamento, nunca a quantidade de parcelas filtradas/pendentes. */
+export function formatParcelaLabel(
+  numero: number,
+  total?: number | null,
+  formato: 'completo' | 'curto' | 'numero' = 'completo',
+): string {
+  if (numero === 0) return 'Entrada'
+  if (numero === 1 && total === 1) return 'À vista'
+  const temTotal = total != null && total > 0
+  if (formato === 'curto') return temTotal ? `${numero}/${total}` : String(numero)
+  return temTotal && formato === 'completo' ? `Parcela ${numero} de ${total}` : `Parcela ${numero}`
+}
+
 export const formatLabel = (
   label: string,
   color: string,

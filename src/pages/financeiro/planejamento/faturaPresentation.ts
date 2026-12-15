@@ -1,5 +1,6 @@
 import type { CartaoCredito, FaturaCartao, FaturaDetalhe } from '@/repositories/planejamento-financeiro-repository'
 import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
+import { formatParcelaLabel } from '@/utils/formatters'
 export const saldoDaFatura = (f: FaturaCartao) => f.saldoDevedor ?? (f.paga ? 0 : f.valor)
 /** A fatura vigente no resumo é a primeira pendente por vencimento. */
 export function faturaVigenteDoCartao(cartao: Pick<CartaoCredito, 'faturas'>) {
@@ -28,7 +29,7 @@ export function csvDaFatura(parcelas: FaturaDetalhe['parcelas']) {
       p.dataLancamento ? formatFinancialDate(p.dataLancamento) : '',
       p.descricao,
       p.categoria ?? '',
-      p.numero === 0 ? 'Entrada' : `${p.numero}/${p.totalParcelas ?? p.numero}`,
+      formatParcelaLabel(p.numero, p.totalParcelas, 'curto'),
       p.valor.toFixed(2).replace('.', ','),
       p.pagoIndividualmente ? 'Paga individualmente' : p.pago ? 'Efetivada' : 'Pendente',
     ]),

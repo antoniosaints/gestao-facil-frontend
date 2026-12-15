@@ -29,6 +29,7 @@ import {
   type EmprestimoPublico,
 } from '@/repositories/emprestimo-repository'
 import { resolveFileUrl } from '@/utils/fileUrl'
+import { formatParcelaLabel } from '@/utils/formatters'
 import { dataCurta, descreverAntecipacao, dia, moeda, percentual, resumoAjustes } from './format'
 
 const route = useRoute()
@@ -102,7 +103,7 @@ const marcos = computed(() => {
     pontos.push({ titulo: 'Primeira parcela paga', data: recebimentos[0], estado: 'pago' })
   if (proxima.value) {
     pontos.push({
-      titulo: `Parcela atual (${proxima.value.numero}/${parcelas.length})`,
+      titulo: formatParcelaLabel(proxima.value.numero, parcelas.length),
       data: proxima.value.vencimento,
       estado: 'atual',
     })
@@ -607,11 +608,11 @@ async function copiar() {
                             <label
                               :for="`parcela-${p.id}`"
                               class="cursor-pointer whitespace-nowrap tabular-nums"
-                              >{{ p.numero }}/{{ dados.parcelas.length }}</label
+                              >{{ formatParcelaLabel(p.numero, dados.parcelas.length, 'curto') }}</label
                             >
                           </template>
                           <span v-else class="whitespace-nowrap tabular-nums"
-                            >{{ p.numero }}/{{ dados.parcelas.length }}</span
+                            >{{ formatParcelaLabel(p.numero, dados.parcelas.length, 'curto') }}</span
                           >
                           <span
                             class="block whitespace-nowrap text-[0.68rem] font-medium text-muted-foreground sm:hidden"

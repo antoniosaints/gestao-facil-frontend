@@ -54,7 +54,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatCurrencyBR, formatToNumberValue, formatParcelaLabel } from '@/utils/formatters'
 import {
   LancamentosRepository,
   type ParcelaIgnoradaLote,
@@ -747,9 +747,7 @@ async function excluirSelecionadas() {
 }
 
 function getNumeroParcelaLabel(parcela: ParcelaDetalhe) {
-  if (parcela.numero === 0) return 'Entrada'
-  if (parcela.numero === 1 && parcelasOrdenadas.value.length === 1) return 'À vista'
-  return `Parcela ${parcela.numero}`
+  return formatParcelaLabel(parcela.numero, parcelasOrdenadas.value.length, 'numero')
 }
 
 onMounted(loadLancamento)
@@ -913,7 +911,7 @@ watch(() => store.filters.update, loadLancamento)
           <CardTitle class="text-base md:text-lg">
             {{
               proximaParcela
-                ? `${getNumeroParcelaLabel(proximaParcela)} de ${parcelasOrdenadas.length}`
+                ? formatParcelaLabel(proximaParcela.numero, parcelasOrdenadas.length)
                 : '✅ Sem pendências'
             }}
           </CardTitle>

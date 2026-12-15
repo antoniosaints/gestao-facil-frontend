@@ -32,7 +32,7 @@ import type {
   FaturaDetalhe,
   Pagina,
 } from '@/repositories/planejamento-financeiro-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+import { formatCurrencyBR, formatParcelaLabel } from '@/utils/formatters'
 import { formatFinancialDate, formatFinancialMonth } from '@/utils/financialDate'
 import { includesSearchText } from '@/utils/searchText'
 import { readableForeground } from '@/utils/themeCustomization'
@@ -417,7 +417,7 @@ function exportar() {
                     </p>
                   </td>
                   <td class="whitespace-nowrap px-3 py-3 text-xs">
-                    {{ p.numero === 0 ? 'Entrada' : `${p.numero}/${p.totalParcelas ?? p.numero}` }}
+                    {{ formatParcelaLabel(p.numero, p.totalParcelas, 'curto') }}
                   </td>
                   <td class="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums">
                     {{ formatCurrencyBR(p.valor) }}

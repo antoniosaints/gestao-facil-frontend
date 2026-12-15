@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ContaRepository } from '@/repositories/conta-repository'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import type { LancamentoFinanceiro, ParcelaFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+import { formatCurrencyBR, formatParcelaLabel } from '@/utils/formatters'
 import { useToast } from 'vue-toastification'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -161,7 +161,7 @@ async function exportar() {
               @update:model-value="selecionarParcela(parcela, $event)"
             />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium">{{ parcela.descricao || `Parcela ${parcela.numero}` }}</span>
+              <span class="block truncate text-sm font-medium">{{ parcela.descricao || formatParcelaLabel(parcela.numero, lancamento.parcelas?.length, 'numero') }}</span>
               <span class="text-xs text-muted-foreground">Vencimento: {{ formatFinancialDate(parcela.vencimento) }}</span>
             </span>
             <span class="text-sm font-semibold">{{ formatCurrencyBR(Number(parcela.valor || 0)) }}</span>

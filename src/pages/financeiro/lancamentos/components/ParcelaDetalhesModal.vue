@@ -35,7 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR, formatPaymentMethodLabel } from '@/utils/formatters'
+import { formatCurrencyBR, formatPaymentMethodLabel, formatParcelaLabel } from '@/utils/formatters'
 import type { ParcelaAcompanhamento } from './parcelaAcompanhamento'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -69,9 +69,7 @@ const podeGerar = computed(
     props.podeGerarCobranca && receita.value && !props.parcela.pago && !props.parcela.cobrancaLink,
 )
 const referencia = computed(() =>
-  props.parcela.numero === 0
-    ? 'Entrada'
-    : `Parcela ${props.parcela.numero} de ${props.parcela.totalParcelas || props.parcela.numero || 1}`,
+  formatParcelaLabel(props.parcela.numero, props.parcela.totalParcelas),
 )
 </script>
 
