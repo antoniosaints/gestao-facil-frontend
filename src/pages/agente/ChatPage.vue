@@ -41,13 +41,18 @@ import CoreIaChoiceCard from '@/components/ia/CoreIaChoiceCard.vue'
 
 const props = defineProps<{ embedded?: boolean; active?: boolean }>()
 const chatRoot = ref<HTMLElement | null>(null)
-const chatHeight = ref<string>()
-const viewport = useChatViewport(() => {
-  if (props.embedded) return
-  const root = chatRoot.value
-  if (!root) return
-  const top = Math.max(0, root.getBoundingClientRect().top - viewport.offsetTop)
-  chatHeight.value = `${Math.max(0, viewport.height - top)}px`
+const viewport = useChatViewport()
+// No mobile, a página completa acompanha o viewport visual: quando o
+// teclado abre, o iOS rola a página e encolhe a área visível, e sem isso
+// o chat saía da tela deixando só o rodapé e um fundo em branco.
+const chatStyle = computed(() => {
+  if (props.embedded || !viewport.height) return undefined
+  if (viewport.width > 767)
+    return { height: `${Math.max(0, viewport.height - 64)}px` }
+  return {
+    height: `${viewport.height}px`,
+    top: `${viewport.offsetTop}px`,
+  }
 })
 
 const emit = defineEmits<{ close: [] }>()
@@ -321,13 +326,13 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <section
     ref="chatRoot"
-    :style="!embedded && chatHeight ? { height: chatHeight } : undefined"
+    :style="chatStyle"
     role="region"
     :class="[
       'core-chat flex min-h-0 min-w-0 flex-col overflow-hidden',
       embedded
         ? 'h-full bg-card text-card-foreground'
-        : 'core-chat-page h-[calc(100dvh-4rem)] bg-background text-foreground',
+        : 'core-chat-page h-[calc(100dvh-4rem)] bg-background text-foreground max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:z-30 max-md:h-dvh',
     ]"
     aria-label="Assistente Core IA"
   >
