@@ -4,13 +4,13 @@ import { usePreferredReducedMotion } from '@vueuse/core'
 const reducedMotion = usePreferredReducedMotion()
 
 import {
-  Chart as ChartJS,
   ArcElement,
   Tooltip,
   Legend,
   Title,
   CategoryScale,
 } from 'chart.js'
+import { ChartJS } from './chartDefaults'
 import { Pie } from 'vue-chartjs'
 
 // Registrando componentes do ChartJS

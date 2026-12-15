@@ -56,7 +56,7 @@ export const optionsChartBarStack = computed(() => ({
     y: {
       stacked: true,
       ticks: { color: currentColor.value },
-      grid: { display: true, color: currentColorMuted.value },
+      grid: { display: false, color: currentColorMuted.value },
     },
     x: {
       stacked: true,

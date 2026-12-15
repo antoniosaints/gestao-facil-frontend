@@ -4,7 +4,6 @@ import { usePreferredReducedMotion } from '@vueuse/core'
 const reducedMotion = usePreferredReducedMotion()
 
 import {
-  Chart as ChartJS,
   Title,
   Tooltip,
   Legend,
@@ -15,6 +14,7 @@ import {
   Filler,
   LinearScale
 } from 'chart.js'
+import { ChartJS } from './chartDefaults'
 import { Bar } from 'vue-chartjs'
 
 // Registrando componentes do ChartJS
