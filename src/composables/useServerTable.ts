@@ -19,6 +19,7 @@ export function useServerTable<T>(
   const pageIndex = ref(0)
   const pageSize = ref(10)
   const totalPages = ref(1)
+  const total = ref(0)
   const search = ref('')
   const sorting = ref<SortingState>([])
   const columnVisibility = ref<VisibilityState>({})
@@ -117,6 +118,7 @@ export function useServerTable<T>(
 
       if (requestId !== latestRequestId) return
       data.value = rows
+      total.value = returnedTotal
       totalPages.value = availablePages
       pageIndex.value = Math.min(Math.max(0, returnedPage - 1), availablePages - 1)
     } catch (cause: any) {
@@ -231,6 +233,7 @@ export function useServerTable<T>(
     pageIndex,
     pageSize,
     totalPages,
+    total,
     search,
     setSearch,
     sorting,

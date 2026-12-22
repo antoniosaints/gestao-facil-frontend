@@ -8,6 +8,14 @@
   --scrollbar-thumb: #555555;
 }
 
+/* Reserva a faixa lateral sem forçar uma barra em páginas curtas.
+   O bloqueio dos modais é coordenado por AppConfigProvider. */
+@media (min-width: 768px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
 
 @font-face {
   font-family: 'Roboto';

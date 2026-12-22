@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { financialDateInput, financialDatePayload, formatFinancialDate } from '@/utils/financialDate'
+import {
+  financialDateInput,
+  financialDateKey,
+  financialDatePayload,
+  formatFinancialDate,
+} from '@/utils/financialDate'
 
 import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -37,12 +42,20 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Separator } from '@/components/ui/separator'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Input } from '@/components/ui/input'
@@ -198,12 +211,11 @@ const podeNotificarCliente = computed(
   () => lancamento.value?.tipo === 'RECEITA' && Boolean(lancamento.value?.clienteId),
 )
 
-const tipoAtual = computed(() => lancamento.value?.tipo === 'RECEITA' ? 'receita' : 'despesa')
-const tipoDestino = computed(() => lancamento.value?.tipo === 'RECEITA' ? 'despesa' : 'receita')
+const tipoAtual = computed(() => (lancamento.value?.tipo === 'RECEITA' ? 'receita' : 'despesa'))
+const tipoDestino = computed(() => (lancamento.value?.tipo === 'RECEITA' ? 'despesa' : 'receita'))
 
 const valorTotal = computed(() =>
-  parcelasOrdenadas.value
-    .reduce((acc, parcela) => acc + Number(parcela.valor || 0), 0),
+  parcelasOrdenadas.value.reduce((acc, parcela) => acc + Number(parcela.valor || 0), 0),
 )
 
 const totalPago = computed(() =>
@@ -218,19 +230,26 @@ const totalPendente = computed(() =>
     .reduce((acc, parcela) => acc + Number(parcela.valor || 0), 0),
 )
 
-const parcelasVencidas = computed(() => {
-  const hoje = financialDateInput()
-  hoje.setHours(0, 0, 0, 0)
+function parcelaVencida(parcela: ParcelaDetalhe) {
+  const vencimento = financialDateKey(parcela.vencimento)
+  return !parcela.pago && Boolean(vencimento) && vencimento < financialDateKey()
+}
 
-  return parcelasOrdenadas.value.filter((parcela) => {
-    const vencimento = financialDateInput(parcela.vencimento)
-    vencimento.setHours(0, 0, 0, 0)
-    return !parcela.pago && vencimento < hoje
-  })
-})
+const parcelasVencidas = computed(() => parcelasOrdenadas.value.filter(parcelaVencida))
+const totalVencido = computed(() =>
+  parcelasVencidas.value.reduce((total, parcela) => total + Number(parcela.valor || 0), 0),
+)
+const cobrancasGeradas = computed(
+  () => parcelasOrdenadas.value.filter((parcela) => parcela.CobrancasFinanceiras?.length).length,
+)
 
 const proximaParcela = computed(
-  () => parcelasOrdenadas.value.find((parcela) => !parcela.pago) ?? null,
+  () =>
+    [...parcelasOrdenadas.value]
+      .filter((parcela) => !parcela.pago)
+      .sort((a, b) =>
+        financialDateKey(a.vencimento).localeCompare(financialDateKey(b.vencimento)),
+      )[0] ?? null,
 )
 
 // ---- Recorrência (contas fixas: as ocorrências viram parcelas deste lançamento) ----
@@ -370,7 +389,7 @@ const resumoStatus = computed(() => {
   return {
     label: 'Pendente',
     classes:
-      'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 hover:bg-sky-200 hover:text-sky-900',
+      'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 hover:bg-amber-200 hover:text-amber-900',
   }
 })
 
@@ -481,9 +500,11 @@ async function excluirParcela(parcela: ParcelaDetalhe) {
 
 function efetivarParcela(id: number, valor?: number, contaFinanceira?: number | null) {
   store.idMutation = id
-  store.cartaoParcelaEfetivar = lancamento.value?.parcelas?.find(p => p.id === id)?.cartaoVinculo?.fatura ?? null
+  store.cartaoParcelaEfetivar =
+    lancamento.value?.parcelas?.find((p) => p.id === id)?.cartaoVinculo?.fatura ?? null
   store.valorParcelaEfetivar = Number(valor || 0)
-  store.contaFinanceiraParcelaEfetivar = contaFinanceira ?? lancamento.value?.contasFinanceiroId ?? null
+  store.contaFinanceiraParcelaEfetivar =
+    contaFinanceira ?? lancamento.value?.contasFinanceiroId ?? null
   store.openModalEfetivar = true
 }
 
@@ -608,7 +629,9 @@ async function alternarIgnoradoParcela(parcela: ParcelaDetalhe) {
   if (!parcela.id) return
   try {
     await LancamentosRepository.atualizarIgnoradoParcela(parcela.id, !parcela.ignorado)
-    toast.success(parcela.ignorado ? 'Parcela reativada nos cálculos.' : 'Parcela ignorada nos cálculos.')
+    toast.success(
+      parcela.ignorado ? 'Parcela reativada nos cálculos.' : 'Parcela ignorada nos cálculos.',
+    )
     store.updateTable()
     await loadLancamento()
   } catch (error: any) {
@@ -768,8 +791,20 @@ watch(() => store.filters.update, loadLancamento)
           <Badge class="border-0" :class="resumoStatus.classes">
             {{ resumoStatus.label }}
           </Badge>
-          <EntityLink v-if="lancamento?.vendaId" kind="venda" :record-id="lancamento.vendaId" :label="lancamento.venda?.Uid || `Venda #${lancamento.vendaId}`" class="text-xs font-medium" />
-          <EntityLink v-if="lancamento?.emprestimoId" kind="emprestimo" :record-id="lancamento.emprestimoId" :label="`Empréstimo #${lancamento.emprestimoId}`" class="text-xs font-medium" />
+          <EntityLink
+            v-if="lancamento?.vendaId"
+            kind="venda"
+            :record-id="lancamento.vendaId"
+            :label="lancamento.venda?.Uid || `Venda #${lancamento.vendaId}`"
+            class="text-xs font-medium"
+          />
+          <EntityLink
+            v-if="lancamento?.emprestimoId"
+            kind="emprestimo"
+            :record-id="lancamento.emprestimoId"
+            :label="`Empréstimo #${lancamento.emprestimoId}`"
+            class="text-xs font-medium"
+          />
           <Badge v-if="recorrencia" variant="outline" class="gap-1">
             <Repeat class="h-3 w-3" /> Recorrente
           </Badge>
@@ -778,10 +813,12 @@ watch(() => store.filters.update, loadLancamento)
           </Badge>
         </div>
         <div>
-          <div class="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
-            <BadgeDollarSign class="h-5 w-5 text-primary dark:text-yellow-400" />
-            {{ lancamento?.descricao || 'Detalhes do lançamento' }}
-          </div>
+          <h1 class="flex items-start gap-2 text-xl font-semibold text-foreground">
+            <BadgeDollarSign class="mt-1 h-5 w-5 shrink-0 text-primary" />
+            <span class="min-w-0 break-words">{{
+              lancamento?.descricao || 'Detalhes do lançamento'
+            }}</span>
+          </h1>
           <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span>#{{ lancamento?.Uid || 'N/A' }}</span>
             <button
@@ -791,7 +828,11 @@ watch(() => store.filters.update, loadLancamento)
             >
               <Copy class="h-3.5 w-3.5" /> Copiar UID
             </button>
-            <VinculoCartaoLancamento v-if="lancamento" :lancamento="lancamento" @updated="loadLancamento()" />
+            <VinculoCartaoLancamento
+              v-if="lancamento"
+              :lancamento="lancamento"
+              @updated="loadLancamento()"
+            />
           </p>
         </div>
       </div>
@@ -800,7 +841,6 @@ watch(() => store.filters.update, loadLancamento)
         <Button variant="outline" @click="goBack"> <ArrowLeft class="h-4 w-4" /> Voltar </Button>
         <Button
           v-if="uiStore.canCreateCharge"
-          class="bg-success text-white hover:bg-success/80"
           :disabled="!parcelasOrdenadas.some((parcela) => !parcela.pago)"
           @click="gerarCobrancaFatura"
         >
@@ -864,221 +904,184 @@ watch(() => store.filters.update, loadLancamento)
       </div>
     </div>
 
-    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <Card class="shadow-sm">
-        <CardHeader class="pb-2">
-          <CardDescription>Total lançado</CardDescription>
-          <CardTitle class="text-2xl">{{ formatCurrencyBR(valorTotal) }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">
+    <Card class="shadow-sm" aria-label="Resumo financeiro">
+      <CardContent class="grid grid-cols-2 p-0 xl:grid-cols-4">
+        <div class="min-w-0 border-b border-r border-border/50 p-4 xl:border-b-0">
+          <p class="text-xs font-normal text-muted-foreground">Total lançado</p>
+          <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+            {{ formatCurrencyBR(valorTotal) }}
+          </p>
+          <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{ parcelasOrdenadas.length }} parcela(s) vinculada(s)
           </p>
-        </CardContent>
-      </Card>
-
-      <Card class="shadow-sm">
-        <CardHeader class="pb-2">
-          <CardDescription>{{
-            lancamento?.tipo === 'DESPESA' ? 'Total pago' : 'Total recebido'
-          }}</CardDescription>
-          <CardTitle class="text-2xl text-emerald-600">{{ formatCurrencyBR(totalPago) }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">
+        </div>
+        <div class="min-w-0 border-b border-border/50 p-4 xl:border-b-0 xl:border-r">
+          <p class="text-xs font-normal text-muted-foreground">
+            {{ lancamento?.tipo === 'DESPESA' ? 'Total pago' : 'Total recebido' }}
+          </p>
+          <p
+            class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-3xl"
+          >
+            {{ formatCurrencyBR(totalPago) }}
+          </p>
+          <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{ parcelasOrdenadas.filter((parcela) => parcela.pago).length }} parcela(s) efetivada(s)
           </p>
-        </CardContent>
-      </Card>
-
-      <Card class="shadow-sm">
-        <CardHeader class="pb-2">
-          <CardDescription>Em aberto</CardDescription>
-          <CardTitle class="text-2xl text-amber-600">{{
-            formatCurrencyBR(totalPendente)
-          }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm text-muted-foreground">
-            {{ parcelasOrdenadas.filter((parcela) => !parcela.pago).length }} parcela(s) pendente(s)
+        </div>
+        <div class="min-w-0 border-r border-border/50 p-4">
+          <p class="text-xs font-normal text-muted-foreground">
+            {{ lancamento?.tipo === 'DESPESA' ? 'A pagar' : 'A receber' }}
           </p>
-        </CardContent>
-      </Card>
-
-      <Card class="shadow-sm">
-        <CardHeader class="pb-2">
-          <CardDescription>Próximo passo</CardDescription>
-          <CardTitle class="text-base md:text-lg">
+          <p
+            class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-amber-600 dark:text-amber-400 sm:text-3xl"
+          >
+            {{ formatCurrencyBR(totalPendente) }}
+          </p>
+          <p class="mt-1 text-xs font-normal text-muted-foreground">
+            {{ parcelasEmAberto }} parcela(s) em aberto
+          </p>
+        </div>
+        <div class="min-w-0 p-4">
+          <p class="text-xs font-normal text-muted-foreground">
+            Vencido <span class="font-normal">· incluído no valor em aberto</span>
+          </p>
+          <p
+            class="mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl"
+            :class="
+              parcelasVencidas.length ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'
+            "
+          >
+            {{ formatCurrencyBR(totalVencido) }}
+          </p>
+          <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{
-              proximaParcela
-                ? formatParcelaLabel(proximaParcela.numero, parcelasOrdenadas.length)
-                : '✅ Sem pendências'
+              parcelasVencidas.length
+                ? `${parcelasVencidas.length} parcela(s) vencida(s)`
+                : 'Sem parcelas vencidas'
             }}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p v-if="proximaParcela" class="text-sm text-muted-foreground">
-            Vence em {{ formatFinancialDate(proximaParcela.vencimento) }}
           </p>
-          <p v-else class="text-sm text-muted-foreground">Todas as parcelas já foram concluídas.</p>
-        </CardContent>
-      </Card>
-    </section>
+        </div>
+      </CardContent>
+    </Card>
 
-    <div class="grid gap-4 xl:grid-cols-[1.3fr_0.9fr]">
-      <Card class="shadow-sm">
-        <CardHeader class="p-4">
-          <CardTitle class="flex items-center gap-2 text-lg">
-            <BadgeInfo class="h-5 w-5 text-primary" /> Resumo operacional
-          </CardTitle>
-        </CardHeader>
-        <CardContent class="space-y-4 px-4">
-          <div class="grid gap-4 md:grid-cols-2">
-            <div class="rounded-xl border bg-muted/30 p-4">
-              <p class="mb-3 text-sm font-medium text-foreground">Classificação</p>
-              <div class="space-y-2 text-sm text-muted-foreground">
-                <p class="flex items-center gap-2">
-                  <Tags class="h-4 w-4" /> Categoria:
-                  <EntityLink kind="categoria" :record-id="lancamento?.categoriaId" :label="lancamento?.categoria?.nome" class="font-medium" fallback="Não informada" />
-                </p>
-                <p class="flex items-center gap-2">
-                  <Landmark class="h-4 w-4" /> Conta:
-                  <EntityLink kind="conta" :record-id="lancamento?.contasFinanceiroId" :label="lancamento?.ContasFinanceiro?.nome || 'Não informada'" class="font-medium" />
-                </p>
-                <p class="flex items-center gap-2">
-                  <UserRound class="h-4 w-4" /> Cliente:
-                  <EntityLink kind="cliente" :record-id="lancamento?.clienteId" :label="lancamento?.cliente?.nome || 'Não informado'" class="font-medium" />
-                </p>
-                <p class="flex items-center gap-2">
-                  <Wallet class="h-4 w-4" /> Forma de pagamento padrão:
-                  <span class="font-medium text-foreground">{{
-                    lancamento?.formaPagamento || 'Não informada'
-                  }}</span>
-                </p>
-              </div>
-            </div>
-
-            <div class="rounded-xl border bg-muted/30 p-4">
-              <p class="mb-3 text-sm font-medium text-foreground">Datas e recorrência</p>
-              <div class="space-y-2 text-sm text-muted-foreground">
-                <p class="flex items-center gap-2">
-                  <CalendarDays class="h-4 w-4" /> Lançamento:
-                  <span class="font-medium text-foreground">{{
-                    lancamento?.dataLancamento ? formatFinancialDate(lancamento.dataLancamento) : 'N/A'
-                  }}</span>
-                </p>
-                <p class="flex items-center gap-2">
-                  <Clock3 class="h-4 w-4" /> Cadastro:
-                  <span class="font-medium text-foreground">{{
-                    lancamento?.createdAt ? formatFinancialDate(lancamento.createdAt, true) : 'N/A'
-                  }}</span>
-                </p>
-                <p class="flex items-center gap-2">
-                  <CalendarDays class="h-4 w-4" /> Entrada:
-                  <span class="font-medium text-foreground">{{
-                    lancamento?.dataEntrada
-                      ? formatFinancialDate(lancamento.dataEntrada)
-                      : 'Sem entrada'
-                  }}</span>
-                </p>
-                <p class="flex items-center gap-2">
-                  <BadgeInfo class="h-4 w-4" /> Modelo:
-                  <span class="font-medium text-foreground">{{
-                    recorrencia
-                      ? `Recorrente (${descricaoFrequenciaRecorrencia.toLowerCase()})`
-                      : lancamento?.recorrente
-                        ? 'Parcelado'
-                        : 'Lançamento único'
-                  }}</span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div class="grid gap-4 md:grid-cols-3">
-            <div>
-              <p class="text-sm text-muted-foreground">Desconto aplicado</p>
-              <p class="text-base font-semibold text-foreground">
-                {{ formatCurrencyBR(lancamento?.desconto || 0) }}
-              </p>
-            </div>
-            <div>
-              <p class="text-sm text-muted-foreground">Parcelas vencidas</p>
-              <p class="text-base font-semibold text-foreground">{{ parcelasVencidas.length }}</p>
-            </div>
-            <div>
-              <p class="text-sm text-muted-foreground">Próxima parcela</p>
-              <p class="text-base font-semibold text-foreground">
-                {{
-                  proximaParcela ? formatFinancialDate(proximaParcela.vencimento) : 'Sem pendências'
-                }}
-              </p>
-            </div>
-          </div>
-
-          <div class="rounded-xl border bg-muted/20 p-4">
-            <p class="mb-2 text-sm font-medium text-foreground">Descrição</p>
-            <p class="text-sm leading-relaxed text-muted-foreground">
-              {{ lancamento?.descricao || 'Nenhuma descrição informada.' }}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card class="shadow-sm">
-        <CardHeader class="p-4">
-          <CardTitle class="text-lg">Panorama rápido</CardTitle>
-        </CardHeader>
-        <CardContent class="space-y-3 px-4">
-          <div class="rounded-xl border p-4">
-            <p class="text-sm text-muted-foreground">Saldo do lançamento</p>
-            <p
-              class="text-xl font-semibold"
-              :class="totalPendente > 0 ? 'text-amber-600' : 'text-emerald-600'"
+    <Card class="shadow-sm">
+      <CardHeader class="px-4 pb-3 pt-4">
+        <CardTitle class="flex items-center gap-2 text-base">
+          <BadgeInfo class="h-4 w-4 text-primary" /> Dados do lançamento
+        </CardTitle>
+      </CardHeader>
+      <CardContent class="grid gap-4 px-4 pb-4 md:grid-cols-2 md:gap-6">
+        <div class="min-w-0 space-y-2.5 text-sm md:border-r md:border-border/50 md:pr-6">
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Tags class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Categoria:</span
             >
-              {{ formatCurrencyBR(totalPago - totalPendente) }}
-            </p>
-            <p class="mt-1 text-xs text-muted-foreground">
-              Recebido/pago {{ formatCurrencyBR(totalPago) }} • em aberto
-              {{ formatCurrencyBR(totalPendente) }}
-            </p>
-          </div>
-
-          <div class="rounded-xl border p-4">
-            <p class="text-sm text-muted-foreground">Cobranças geradas</p>
-            <p class="text-xl font-semibold text-foreground">
-              {{
-                parcelasOrdenadas.filter((parcela) => parcela.CobrancasFinanceiras?.length).length
-              }}
-            </p>
-            <p class="mt-1 text-xs text-muted-foreground">
-              Parcelas com link de cobrança disponível.
-            </p>
-          </div>
-
-          <div class="rounded-xl border p-4">
-            <p class="text-sm text-muted-foreground">Risco atual</p>
-            <p
-              class="text-xl font-semibold"
-              :class="parcelasVencidas.length ? 'text-rose-600' : 'text-emerald-600'"
+            <EntityLink
+              kind="categoria"
+              :record-id="lancamento?.categoriaId"
+              :label="lancamento?.categoria?.nome"
+              class="font-medium"
+              fallback="Não informada"
+            />
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Landmark class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Conta:</span
             >
-              {{ parcelasVencidas.length ? `${parcelasVencidas.length} vencida(s)` : 'Sem atraso' }}
-            </p>
-            <p class="mt-1 text-xs text-muted-foreground">
-              Acompanhamento por parcela e conta financeira.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+            <EntityLink
+              kind="conta"
+              :record-id="lancamento?.contasFinanceiroId"
+              :label="lancamento?.ContasFinanceiro?.nome || 'Não informada'"
+              class="font-medium"
+            />
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <UserRound class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Cliente:</span
+            >
+            <EntityLink
+              kind="cliente"
+              :record-id="lancamento?.clienteId"
+              :label="lancamento?.cliente?.nome || 'Não informado'"
+              class="font-medium"
+            />
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Wallet class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Pagamento padrão:</span
+            >
+            <span class="font-medium">{{ lancamento?.formaPagamento || 'Não informado' }}</span>
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <BadgeDollarSign class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Desconto aplicado:</span
+            >
+            <span class="font-medium tabular-nums">{{
+              formatCurrencyBR(lancamento?.desconto || 0)
+            }}</span>
+          </p>
+        </div>
+        <div
+          class="min-w-0 space-y-2.5 border-t border-border/50 pt-4 text-sm md:border-t-0 md:pt-0"
+        >
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <CalendarDays class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Lançamento:</span
+            >
+            <span class="font-medium">{{
+              lancamento?.dataLancamento
+                ? formatFinancialDate(lancamento.dataLancamento)
+                : 'Não informado'
+            }}</span>
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Clock3 class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Cadastro:</span
+            >
+            <span class="font-medium">{{
+              lancamento?.createdAt
+                ? formatFinancialDate(lancamento.createdAt, true)
+                : 'Não informado'
+            }}</span>
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <CalendarDays class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Entrada:</span
+            >
+            <span class="font-medium">{{
+              lancamento?.dataEntrada ? formatFinancialDate(lancamento.dataEntrada) : 'Sem entrada'
+            }}</span>
+          </p>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Repeat class="h-4 w-4 shrink-0 text-muted-foreground" /><span
+              class="font-normal text-muted-foreground"
+              >Modelo:</span
+            >
+            <span class="font-medium">{{
+              recorrencia
+                ? `Recorrente (${descricaoFrequenciaRecorrencia.toLowerCase()})`
+                : lancamento?.recorrente
+                  ? 'Parcelado'
+                  : 'Lançamento único'
+            }}</span>
+          </p>
+        </div>
+      </CardContent>
+    </Card>
 
     <Card v-if="recorrencia" class="shadow-sm">
       <CardHeader
         class="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between"
       >
-        <CardTitle class="flex flex-wrap items-center gap-2 text-lg">
+        <CardTitle class="flex flex-wrap items-center gap-2 text-base">
           <Repeat class="h-5 w-5 text-primary" /> Recorrência
           <Badge class="border-0" :class="situacaoRecorrencia.classes">
             {{ situacaoRecorrencia.label }}
@@ -1113,28 +1116,42 @@ watch(() => store.filters.update, loadLancamento)
           >
             <PenLine class="h-4 w-4" /> Editar
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            class="text-red-600 hover:text-red-600"
-            :disabled="recorrenciaSalvando || !recorrencia.proximoVencimento"
-            @click="encerrarRecorrencia"
-          >
-            <Undo2 class="h-4 w-4" /> Encerrar
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button
+                variant="outline"
+                size="icon"
+                class="h-8 w-8"
+                aria-label="Mais ações da recorrência"
+              >
+                <MoreVertical class="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                class="text-destructive focus:text-destructive"
+                :disabled="recorrenciaSalvando || !recorrencia.proximoVencimento"
+                @click="encerrarRecorrencia"
+              >
+                <Undo2 class="mr-2 h-4 w-4" /> Encerrar recorrência
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </CardHeader>
-      <CardContent class="px-4 pb-4">
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="rounded-xl border bg-muted/30 p-4">
+      <CardContent class="px-4 pb-4 font-normal">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="min-w-0 sm:border-r sm:border-border/50 sm:pr-4">
             <p class="text-sm text-muted-foreground">Valor por ocorrência</p>
-            <p class="text-base font-semibold text-foreground">
+            <p class="text-xl font-semibold tabular-nums text-foreground">
               {{ formatCurrencyBR(Number(recorrencia.valorParcela || 0)) }}
             </p>
             <p class="mt-1 text-xs text-muted-foreground">{{ descricaoFrequenciaRecorrencia }}</p>
           </div>
 
-          <div class="rounded-xl border bg-muted/30 p-4">
+          <div
+            class="min-w-0 border-t border-border/50 pt-3 sm:border-t-0 sm:pt-0 xl:border-r xl:pr-4"
+          >
             <p class="text-sm text-muted-foreground">Próxima geração</p>
             <p class="text-base font-semibold text-foreground">
               {{
@@ -1152,16 +1169,11 @@ watch(() => store.filters.update, loadLancamento)
             </p>
           </div>
 
-          <div class="rounded-xl border bg-muted/30 p-4">
+          <div
+            class="min-w-0 border-t border-border/50 pt-3 sm:border-r sm:pr-4 xl:border-t-0 xl:pt-0"
+          >
             <p class="text-sm text-muted-foreground">Parcelas em aberto</p>
-            <p
-              class="text-base font-semibold"
-              :class="
-                parcelasEmAberto >= Number(recorrencia.maximoEmAberto)
-                  ? 'text-rose-600'
-                  : 'text-foreground'
-              "
-            >
+            <p class="text-base font-semibold text-amber-600 dark:text-amber-400">
               {{ parcelasEmAberto }} de no máx. {{ recorrencia.maximoEmAberto }}
             </p>
             <p class="mt-1 text-xs text-muted-foreground">
@@ -1169,7 +1181,7 @@ watch(() => store.filters.update, loadLancamento)
             </p>
           </div>
 
-          <div class="rounded-xl border bg-muted/30 p-4">
+          <div class="min-w-0 border-t border-border/50 pt-3 xl:border-t-0 xl:pt-0">
             <p class="text-sm text-muted-foreground">Período</p>
             <p class="text-base font-semibold text-foreground">
               {{ formatFinancialDate(recorrencia.dataInicio as string) }} →
@@ -1189,10 +1201,31 @@ watch(() => store.filters.update, loadLancamento)
       <CardHeader
         class="flex flex-col gap-2 px-4 py-2 md:flex-row md:items-center md:justify-between"
       >
-        <CardTitle class="text-lg flex items-center gap-2">
-          <BadgeInfo class="h-4 w-4" />
-          Parcelas e cobranças
-        </CardTitle>
+        <div class="min-w-0 space-y-1">
+          <CardTitle class="flex flex-wrap items-center gap-2 text-base">
+            <BadgeInfo class="h-4 w-4 text-primary" /> Parcelas e cobranças
+            <span class="text-xs font-normal text-muted-foreground"
+              >{{ cobrancasGeradas }} parcela(s) com cobrança gerada</span
+            >
+          </CardTitle>
+          <p v-if="proximaParcela" class="text-xs font-normal text-muted-foreground">
+            Próxima pendência ·
+            {{ formatParcelaLabel(proximaParcela.numero, parcelasOrdenadas.length) }} ·
+            <span
+              :class="
+                parcelaVencida(proximaParcela)
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-amber-600 dark:text-amber-400'
+              "
+            >
+              {{ parcelaVencida(proximaParcela) ? 'Vencida desde' : 'Vence em' }}
+              {{ formatFinancialDate(proximaParcela.vencimento) }}
+            </span>
+          </p>
+          <p v-else class="text-xs font-normal text-emerald-600 dark:text-emerald-400">
+            Todas as parcelas foram concluídas.
+          </p>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <Checkbox
@@ -1233,7 +1266,7 @@ watch(() => store.filters.update, loadLancamento)
           </Button>
         </div>
       </CardHeader>
-      <CardContent class="space-y-2.5 px-4">
+      <CardContent class="px-4 pb-3">
         <ParcelasBulkBar
           :total="selecao.total.value"
           :valor="selecao.valorSelecionado.value"
@@ -1250,218 +1283,277 @@ watch(() => store.filters.update, loadLancamento)
           @limpar="selecao.limpar()"
         />
 
-        <div
-          v-for="parcela in parcelasOrdenadas"
-          :key="parcela.id"
-          class="relative overflow-hidden rounded-r-xl border bg-card px-3 py-1 shadow-sm"
-          :class="selecao.estaSelecionada(parcela.id) ? 'ring-1 ring-primary/40' : ''"
-        >
+        <div class="divide-y divide-border/50">
           <div
-            class="absolute left-0 top-0 h-full w-1"
-            :class="lancamento?.tipo === 'DESPESA' ? 'bg-rose-500' : 'bg-emerald-500'"
-          />
-
-          <div class="flex items-center justify-between gap-3">
-            <Checkbox
-              class="ml-1.5 shrink-0"
-              :model-value="selecao.estaSelecionada(parcela.id)"
-              @update:model-value="selecao.toggle(parcela.id!)"
+            v-for="parcela in parcelasOrdenadas"
+            :key="parcela.id"
+            class="relative px-3 py-2"
+            :class="selecao.estaSelecionada(parcela.id) ? 'ring-1 ring-primary/40' : ''"
+          >
+            <div
+              class="absolute left-0 top-0 h-full w-1"
+              :class="
+                parcela.pago
+                  ? 'bg-emerald-500'
+                  : parcelaVencida(parcela)
+                    ? 'bg-rose-500'
+                    : 'bg-amber-500'
+              "
             />
-            <div class="min-w-0 flex-1 space-y-1.5 pl-1">
-              <div class="flex items-start justify-between gap-3 cursor-pointer" @click="selecao.toggle(parcela.id!)">
-                <div class="min-w-0">
-                  <p
-                    class="text-sm font-semibold text-foreground flex items-center gap-1"
-                    :class="parcela.ignorado ? 'line-through opacity-70' : ''"
-                  >
-                    {{ formatCurrencyBR(parcela.valor || 0) }}
-                    <span class="flex flex-wrap items-center gap-1.5">
-                      <span class="px-2 py-0 text-[10px] border border-border rounded-md">{{
-                        getNumeroParcelaLabel(parcela)
-                      }}</span>
-                      <Badge
-                        class="border-0 px-2 py-0 text-[10px]"
-                        :class="
-                          parcela.pago
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                            : parcelasVencidas.some((item) => item.id === parcela.id)
-                              ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-                              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                        "
+
+            <div class="flex items-center justify-between gap-3">
+              <Checkbox
+                class="ml-1.5 shrink-0"
+                :model-value="selecao.estaSelecionada(parcela.id)"
+                @update:model-value="selecao.toggle(parcela.id!)"
+              />
+              <div class="min-w-0 flex-1 space-y-1.5 pl-1">
+                <div
+                  class="flex items-start justify-between gap-3 cursor-pointer"
+                  @click="selecao.toggle(parcela.id!)"
+                >
+                  <div class="min-w-0">
+                    <p
+                      class="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold tabular-nums"
+                      :class="[
+                        parcela.ignorado ? 'line-through opacity-70' : '',
+                        parcela.pago
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : parcelaVencida(parcela)
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-amber-600 dark:text-amber-400',
+                      ]"
+                    >
+                      {{ formatCurrencyBR(parcela.valor || 0) }}
+                      <span class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-normal text-muted-foreground">{{
+                          getNumeroParcelaLabel(parcela)
+                        }}</span>
+                        <Badge
+                          class="border-0 px-2 py-0 text-[10px]"
+                          :class="
+                            parcela.pago
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : parcelaVencida(parcela)
+                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                                : 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                          "
+                        >
+                          {{
+                            parcela.pago
+                              ? 'Pago'
+                              : parcelaVencida(parcela)
+                                ? 'Atrasado'
+                                : 'Pendente'
+                          }}
+                        </Badge>
+                        <Badge
+                          v-if="parcela.CobrancasFinanceiras?.length"
+                          variant="outline"
+                          class="px-2 py-0 text-[10px]"
+                        >
+                          Cobrança</Badge
+                        >
+                        <Badge
+                          v-if="parcela.ignorado"
+                          variant="outline"
+                          class="px-2 py-0 text-[10px]"
+                        >
+                          Ignorada
+                        </Badge>
+                      </span>
+                    </p>
+                    <div
+                      class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground"
+                    >
+                      <p class="min-w-0 break-words">
+                        Conta:
+                        <EntityLink
+                          kind="conta"
+                          :record-id="parcela.contaFinanceira ?? lancamento?.contasFinanceiroId"
+                          :label="
+                            parcela.ContaFinanceira?.nome ||
+                            lancamento?.ContasFinanceiro?.nome ||
+                            'Não informada'
+                          "
+                        />
+                      </p>
+                      <p
+                        class="flex flex-wrap items-center gap-x-1"
+                        :class="parcelaVencida(parcela) ? 'text-rose-600 dark:text-rose-400' : ''"
                       >
                         {{
                           parcela.pago
-                            ? 'Pago'
-                            : parcelasVencidas.some((item) => item.id === parcela.id)
-                              ? 'Atrasado'
-                              : 'Pendente'
+                            ? 'Vencimento'
+                            : parcelaVencida(parcela)
+                              ? 'Vencida desde'
+                              : 'Vence em'
                         }}
-                      </Badge>
-                      <Badge
-                        v-if="parcela.CobrancasFinanceiras?.length"
-                        variant="outline"
-                        class="px-2 py-0 text-[10px]"
-                      >
-                        Cobrança</Badge
-                      >
-                      <Badge v-if="parcela.ignorado" variant="outline" class="px-2 py-0 text-[10px]">
-                        Ignorada
-                      </Badge>
-                    </span>
-                  </p>
-                  <div class="flex items-center gap-1">
-                    <p class="truncate text-xs text-muted-foreground">
-                      Conta:
-<EntityLink kind="conta" :record-id="parcela.contaFinanceira ?? lancamento?.contasFinanceiroId" :label="parcela.ContaFinanceira?.nome || lancamento?.ContasFinanceiro?.nome || 'Não informada'" />
-                    </p>
-                    -
-                    <p class="truncate text-[11px] text-muted-foreground flex items-center">
-                      Venc. {{ formatFinancialDate(parcela.vencimento) }}
-                      <span v-if="parcela.dataPagamento">
-                        • Pgto {{ formatFinancialDate(parcela.dataPagamento, true) }}
-                      </span>
-                      <span v-if="parcela.formaPagamento"> • {{ parcela.formaPagamento }}</span>
-                    </p>
+                        {{ formatFinancialDate(parcela.vencimento) }}
+                        <span
+                          v-if="parcela.dataPagamento"
+                          class="text-emerald-600 dark:text-emerald-400"
+                        >
+                          • Pgto {{ formatFinancialDate(parcela.dataPagamento, true) }}
+                        </span>
+                        <span v-if="parcela.formaPagamento"> • {{ parcela.formaPagamento }}</span>
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="flex items-center gap-1">
-              <div class="hidden items-center gap-1 md:flex">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  class="h-8 w-8"
-                  v-tooltip="parcela.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos'"
-                  @click="alternarIgnoradoParcela(parcela)"
-                >
-                  <EyeOff class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-if="!parcela.pago"
-                  variant="outline"
-                  size="icon"
-                  class="h-8 w-8"
-                  v-tooltip="'Editar'"
-                  @click="editarParcela(parcela)"
-                >
-                  <PenLine class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-if="!parcela.pago"
-                  variant="outline"
-                  size="icon"
-                  class="h-8 w-8 text-rose-600 hover:text-rose-700"
-                  v-tooltip="'Excluir'"
-                  @click="excluirParcela(parcela)"
-                >
-                  <Trash2 class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-if="
-                    uiStore.canCreateCharge &&
-                    !parcela.pago &&
-                    !parcela.CobrancasFinanceiras?.length
-                  "
-                  size="icon"
-                  class="h-8 w-8 bg-success text-white hover:bg-success/80"
-                  v-tooltip="'Gerar cobrança'"
-                  @click="gerarCobrancaParcela(parcela.id!, Number(parcela.valor || 0))"
-                >
-                  <CircleDollarSign class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-if="parcela.CobrancasFinanceiras?.length"
-                  variant="outline"
-                  size="icon"
-                  class="h-8 w-8"
-                  v-tooltip="'Abrir cobrança'"
-                  @click="openLinkCobranca(parcela.CobrancasFinanceiras[0].externalLink)"
-                >
-                  <ExternalLink class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-if="lancamento?.tipo === 'RECEITA' && lancamento?.clienteId && !parcela.pago"
-                  variant="outline"
-                  size="icon"
-                  class="h-8 w-8"
-                  v-tooltip="'Enviar cobrança pelo WhatsApp'"
-                  @click="abrirCobrancaRapida(parcela)"
-                >
-                  <Send class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-if="!parcela.pago"
-                  size="icon"
-                  class="h-8 w-8 dark:text-white"
-                  v-tooltip="lancamento?.tipo === 'DESPESA' ? 'Pagar' : 'Receber'"
-                  @click="efetivarParcela(parcela.id!, Number(parcela.valor || 0), parcela.contaFinanceira)"
-                >
-                  <CheckCircle2 class="h-4 w-4" />
-                </Button>
-                <Button
-                  v-else
-                  size="icon"
-                  class="h-8 w-8 bg-warning text-white hover:bg-warning/80"
-                  v-tooltip="'Estornar'"
-                  @click="estornarParcela(parcela.id!)"
-                >
-                  <Undo2 class="h-4 w-4" />
-                </Button>
-              </div>
-
-              <DropdownMenu v-if="uiStore.isMobile">
-                <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="icon" class="h-8 w-8">
-                    <MoreVertical class="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="w-44">
-            <DropdownMenuItem v-if="!parcela.pago" @click="editarParcela(parcela)">
-                    <PenLine class="mr-2 h-4 w-4" /> Editar
-            </DropdownMenuItem>
-            <DropdownMenuItem @click="alternarIgnoradoParcela(parcela)">
-              <EyeOff class="mr-2 h-4 w-4" />
-              {{ parcela.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos' }}
-            </DropdownMenuItem>
-                  <DropdownMenuItem v-if="!parcela.pago" @click="excluirParcela(parcela)">
-                    <Trash2 class="mr-2 h-4 w-4" /> Excluir
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    v-if="!parcela.pago"
-                    @click="efetivarParcela(parcela.id!, Number(parcela.valor || 0), parcela.contaFinanceira)"
+              <div class="flex items-center gap-1">
+                <div class="hidden items-center gap-1 md:flex">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    class="h-8 w-8"
+                    v-tooltip="parcela.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos'"
+                    @click="alternarIgnoradoParcela(parcela)"
                   >
-                    <CheckCircle2 class="mr-2 h-4 w-4" />
-                    {{ lancamento?.tipo === 'DESPESA' ? 'Pagar' : 'Receber' }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem v-else @click="estornarParcela(parcela.id!)">
-                    <Undo2 class="mr-2 h-4 w-4" /> Estornar
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <EyeOff class="h-4 w-4" />
+                  </Button>
+                  <Button
+                    v-if="!parcela.pago"
+                    variant="outline"
+                    size="icon"
+                    class="h-8 w-8"
+                    v-tooltip="'Editar'"
+                    @click="editarParcela(parcela)"
+                  >
+                    <PenLine class="h-4 w-4" />
+                  </Button>
+                  <Button
+                    v-if="!parcela.pago"
+                    variant="outline"
+                    size="icon"
+                    class="h-8 w-8 text-rose-600 hover:text-rose-700"
+                    v-tooltip="'Excluir'"
+                    @click="excluirParcela(parcela)"
+                  >
+                    <Trash2 class="h-4 w-4" />
+                  </Button>
+                  <Button
                     v-if="
                       uiStore.canCreateCharge &&
                       !parcela.pago &&
                       !parcela.CobrancasFinanceiras?.length
                     "
+                    size="icon"
+                    class="h-8 w-8"
+                    v-tooltip="'Gerar cobrança'"
                     @click="gerarCobrancaParcela(parcela.id!, Number(parcela.valor || 0))"
                   >
-                    <CircleDollarSign class="mr-2 h-4 w-4" /> Gerar cobrança
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <CircleDollarSign class="h-4 w-4" />
+                  </Button>
+                  <Button
                     v-if="parcela.CobrancasFinanceiras?.length"
+                    variant="outline"
+                    size="icon"
+                    class="h-8 w-8"
+                    v-tooltip="'Abrir cobrança'"
                     @click="openLinkCobranca(parcela.CobrancasFinanceiras[0].externalLink)"
                   >
-                    <ExternalLink class="mr-2 h-4 w-4" /> Abrir cobrança
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <ExternalLink class="h-4 w-4" />
+                  </Button>
+                  <Button
                     v-if="lancamento?.tipo === 'RECEITA' && lancamento?.clienteId && !parcela.pago"
+                    variant="outline"
+                    size="icon"
+                    class="h-8 w-8"
+                    v-tooltip="'Enviar cobrança pelo WhatsApp'"
                     @click="abrirCobrancaRapida(parcela)"
                   >
-                    <Send class="mr-2 h-4 w-4" /> Enviar pelo WhatsApp
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <Send class="h-4 w-4" />
+                  </Button>
+                  <Button
+                    v-if="!parcela.pago"
+                    size="icon"
+                    class="h-8 w-8 dark:text-white"
+                    v-tooltip="lancamento?.tipo === 'DESPESA' ? 'Pagar' : 'Receber'"
+                    @click="
+                      efetivarParcela(
+                        parcela.id!,
+                        Number(parcela.valor || 0),
+                        parcela.contaFinanceira,
+                      )
+                    "
+                  >
+                    <CheckCircle2 class="h-4 w-4" />
+                  </Button>
+                  <Button
+                    v-else
+                    size="icon"
+                    variant="outline"
+                    class="h-8 w-8"
+                    v-tooltip="'Estornar'"
+                    @click="estornarParcela(parcela.id!)"
+                  >
+                    <Undo2 class="h-4 w-4" />
+                  </Button>
+                </div>
+
+                <DropdownMenu v-if="uiStore.isMobile">
+                  <DropdownMenuTrigger as-child>
+                    <Button variant="outline" size="icon" class="h-8 w-8">
+                      <MoreVertical class="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" class="w-44">
+                    <DropdownMenuItem v-if="!parcela.pago" @click="editarParcela(parcela)">
+                      <PenLine class="mr-2 h-4 w-4" /> Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @click="alternarIgnoradoParcela(parcela)">
+                      <EyeOff class="mr-2 h-4 w-4" />
+                      {{ parcela.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos' }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-if="!parcela.pago" @click="excluirParcela(parcela)">
+                      <Trash2 class="mr-2 h-4 w-4" /> Excluir
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-if="!parcela.pago"
+                      @click="
+                        efetivarParcela(
+                          parcela.id!,
+                          Number(parcela.valor || 0),
+                          parcela.contaFinanceira,
+                        )
+                      "
+                    >
+                      <CheckCircle2 class="mr-2 h-4 w-4" />
+                      {{ lancamento?.tipo === 'DESPESA' ? 'Pagar' : 'Receber' }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-else @click="estornarParcela(parcela.id!)">
+                      <Undo2 class="mr-2 h-4 w-4" /> Estornar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-if="
+                        uiStore.canCreateCharge &&
+                        !parcela.pago &&
+                        !parcela.CobrancasFinanceiras?.length
+                      "
+                      @click="gerarCobrancaParcela(parcela.id!, Number(parcela.valor || 0))"
+                    >
+                      <CircleDollarSign class="mr-2 h-4 w-4" /> Gerar cobrança
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-if="parcela.CobrancasFinanceiras?.length"
+                      @click="openLinkCobranca(parcela.CobrancasFinanceiras[0].externalLink)"
+                    >
+                      <ExternalLink class="mr-2 h-4 w-4" /> Abrir cobrança
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-if="
+                        lancamento?.tipo === 'RECEITA' && lancamento?.clienteId && !parcela.pago
+                      "
+                      @click="abrirCobrancaRapida(parcela)"
+                    >
+                      <Send class="mr-2 h-4 w-4" /> Enviar pelo WhatsApp
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </div>
         </div>
@@ -1527,7 +1619,11 @@ watch(() => store.filters.update, loadLancamento)
           >
             <BellOff v-if="lancamento?.notificarClienteVencimento" class="mr-2 h-4 w-4" />
             <Bell v-else class="mr-2 h-4 w-4" />
-            {{ lancamento?.notificarClienteVencimento ? 'Desativar aviso ao cliente' : 'Notificar cliente' }}
+            {{
+              lancamento?.notificarClienteVencimento
+                ? 'Desativar aviso ao cliente'
+                : 'Notificar cliente'
+            }}
           </DropdownMenuItem>
           <DropdownMenuItem
             v-if="uiStore.canCreateCharge"
@@ -1586,7 +1682,8 @@ watch(() => store.filters.update, loadLancamento)
         </div>
         <div>
           <Label>Valor</Label>
-          <Input inputmode="decimal"
+          <Input
+            inputmode="decimal"
             v-model="novaParcela.valor"
             type="text"
             required
@@ -1630,7 +1727,8 @@ watch(() => store.filters.update, loadLancamento)
         <AlertDialogHeader>
           <AlertDialogTitle>Converter lançamento</AlertDialogTitle>
           <AlertDialogDescription>
-            Este lançamento é uma {{ tipoAtual }} e será convertido em uma {{ tipoDestino }}. As parcelas existentes também passarão a ter essa nova natureza financeira.
+            Este lançamento é uma {{ tipoAtual }} e será convertido em uma {{ tipoDestino }}. As
+            parcelas existentes também passarão a ter essa nova natureza financeira.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

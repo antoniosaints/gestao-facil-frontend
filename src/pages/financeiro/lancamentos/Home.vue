@@ -5,8 +5,18 @@ import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
 import { financialDateInput } from '@/utils/financialDate'
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import Tabela from './tabela/Tabela.vue'
+import FiltrosTabela from './tabela/FiltrosTabela.vue'
 import Mobile from './tabela/Mobile.vue'
 import { useUiStore } from '@/stores/ui/uiStore'
 import LancamentoModal from './formulario/LancamentoModal.vue'
@@ -67,7 +77,25 @@ import type { CategoriaFinanceiro, ContasFinanceiro } from '@/types/schemas'
 import { useSocketEvent } from '@/composables/useSocketEvent'
 
 const store = useLancamentosStore()
-const listing = provideListingContext(store, { name: 'lancamentos', clienteId: props.clienteId, defaults: { update: false, tipo: 'TODOS', status: 'TODOS', modalidade: 'TODOS', origem: 'TODOS', ignorado: 'TODOS', contaFinanceiraId: null, categoriaId: null, clienteId: null, inicio: null, fim: null, valorMinimo: null, valorMaximo: null } })
+const listing = provideListingContext(store, {
+  name: 'lancamentos',
+  clienteId: props.clienteId,
+  defaults: {
+    update: false,
+    tipo: 'TODOS',
+    status: 'TODOS',
+    modalidade: 'TODOS',
+    origem: 'TODOS',
+    ignorado: 'TODOS',
+    contaFinanceiraId: null,
+    categoriaId: null,
+    clienteId: null,
+    inicio: null,
+    fim: null,
+    valorMinimo: null,
+    valorMaximo: null,
+  },
+})
 const { filters } = listing
 
 const uiStore = useUiStore()
@@ -204,7 +232,8 @@ const filtros = reactive({
   status: (filters.status as StatusFiltro) || 'TODOS',
   modalidade: (filters.modalidade as ModalidadeFiltro) || 'TODOS',
   origem: (filters.origem as 'TODOS' | 'ASSINATURA_PAGAR') || 'TODOS',
-  ignorado: (filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS',
+  ignorado:
+    (filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS',
   contaFinanceiraId: filters.contaFinanceiraId ? String(filters.contaFinanceiraId) : 'all',
   categoriaId: filters.categoriaId ? String(filters.categoriaId) : 'all',
   clienteId: filters.clienteId || null,
@@ -215,10 +244,12 @@ const filtros = reactive({
 })
 
 const openByTipo = (tipo: 'RECEITA' | 'DESPESA') => {
+  if (props.clienteId) store.reset()
   store.form.tipo = tipo
   store.openSave()
   if (props.clienteId) store.form.clienteId = props.clienteId
 }
+defineExpose({ openSave: () => openByTipo('RECEITA') })
 
 async function loadFilterOptions() {
   try {
@@ -263,10 +294,13 @@ function applyFilters() {
     toast.warning('A data inicial deve ser anterior ou igual à data final.')
     return
   }
-  const amount = (value: string) => Number(value.includes(',')
-    ? value.replace(/\./g, '').replace(',', '.')
-    : value)
-  if (filtros.valorMinimo && filtros.valorMaximo && amount(filtros.valorMinimo) > amount(filtros.valorMaximo)) {
+  const amount = (value: string) =>
+    Number(value.includes(',') ? value.replace(/\./g, '').replace(',', '.') : value)
+  if (
+    filtros.valorMinimo &&
+    filtros.valorMaximo &&
+    amount(filtros.valorMinimo) > amount(filtros.valorMaximo)
+  ) {
     toast.warning('O valor mínimo deve ser menor ou igual ao valor máximo.')
     return
   }
@@ -275,7 +309,8 @@ function applyFilters() {
   filters.modalidade = filtros.modalidade
   filters.origem = filtros.origem
   filters.ignorado = filtros.ignorado
-  filters.contaFinanceiraId = filtros.contaFinanceiraId !== 'all' ? Number(filtros.contaFinanceiraId) : null
+  filters.contaFinanceiraId =
+    filtros.contaFinanceiraId !== 'all' ? Number(filtros.contaFinanceiraId) : null
   filters.categoriaId = filtros.categoriaId !== 'all' ? Number(filtros.categoriaId) : null
   filters.clienteId = filtros.clienteId || null
   filters.inicio = formatFilterDate(filtros.inicio)
@@ -334,20 +369,31 @@ function isQuickFilterActive(quickFilter: (typeof quickFilters)[number]) {
 }
 
 const hasActiveFilters = computed(
-  () => Boolean(listing.tableSearch.value.trim()) || Object.entries(filters).some(
-    ([key, value]) => key !== 'update' && !(props.clienteId && key === 'clienteId') && value != null && value !== '' && value !== 'TODOS',
-  ),
+  () =>
+    Boolean(listing.tableSearch.value.trim()) ||
+    Object.entries(filters).some(
+      ([key, value]) =>
+        key !== 'update' &&
+        !(props.clienteId && key === 'clienteId') &&
+        value != null &&
+        value !== '' &&
+        value !== 'TODOS',
+    ),
 )
 
 function recalcularFiltrosRapidosVisiveis() {
   const container = quickFiltersContainer.value
   if (!container) return
   const containerStyle = getComputedStyle(container)
-  const larguraDisponivel = container.clientWidth - parseFloat(containerStyle.paddingLeft) - parseFloat(containerStyle.paddingRight)
+  const larguraDisponivel =
+    container.clientWidth -
+    parseFloat(containerStyle.paddingLeft) -
+    parseFloat(containerStyle.paddingRight)
   if (!larguraDisponivel) return
 
   const espacamento = 8
-  const larguraRotulo = (quickFiltersLabel.value?.getBoundingClientRect().width ?? 110) + espacamento
+  const larguraRotulo =
+    (quickFiltersLabel.value?.getBoundingClientRect().width ?? 110) + espacamento
   const menuButton = quickFiltersMenuButton.value?.$el as HTMLElement | undefined
   const larguraMaisFiltros = (menuButton?.getBoundingClientRect().width || 126) + espacamento
   const escalaFonte = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
@@ -371,7 +417,8 @@ function syncLocalFiltersFromStore() {
   filtros.status = (filters.status as StatusFiltro) || 'TODOS'
   filtros.modalidade = (filters.modalidade as ModalidadeFiltro) || 'TODOS'
   filtros.origem = (filters.origem as 'TODOS' | 'ASSINATURA_PAGAR') || 'TODOS'
-  filtros.ignorado = (filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS'
+  filtros.ignorado =
+    (filters.ignorado as 'TODOS' | 'COM_PARCELA_IGNORADA' | 'SEM_PARCELA_IGNORADA') || 'TODOS'
   filtros.contaFinanceiraId = filters.contaFinanceiraId ? String(filters.contaFinanceiraId) : 'all'
   filtros.categoriaId = filters.categoriaId ? String(filters.categoriaId) : 'all'
   filtros.clienteId = filters.clienteId || null
@@ -404,6 +451,41 @@ function clearAndApplyFilters() {
   applyFilters()
 }
 
+const periodoTabela = computed(() => {
+  if (!filters.inicio && !filters.fim) return 'TODOS' as const
+  for (const value of ['MES_ATUAL', 'MES_PASSADO'] as const) {
+    const range = getMonthRange(value)
+    if (
+      formatFilterDate(filters.inicio) === range.inicio &&
+      formatFilterDate(filters.fim) === range.fim
+    )
+      return value
+  }
+  return 'PERSONALIZADO' as const
+})
+function filtrarPeriodoTabela(value: string) {
+  syncLocalFiltersFromStore()
+  if (value === 'MES_ATUAL' || value === 'MES_PASSADO') {
+    const range = getMonthRange(value)
+    filtros.inicio = range.inicio
+    filtros.fim = range.fim
+  } else {
+    filtros.inicio = ''
+    filtros.fim = ''
+  }
+  applyFilters()
+}
+function filtrarCategoriaTabela(value: string) {
+  syncLocalFiltersFromStore()
+  filtros.categoriaId = value
+  applyFilters()
+}
+function filtrarStatusTabela(value: string) {
+  syncLocalFiltersFromStore()
+  filtros.status = value as StatusFiltro
+  applyFilters()
+}
+
 function goToCategorias() {
   router.push('/financeiro/categorias')
 }
@@ -412,7 +494,9 @@ function goToContas() {
   router.push('/financeiro/contas')
 }
 
-watch(openFiltersModal, (open) => { if (open) syncLocalFiltersFromStore() })
+watch(openFiltersModal, (open) => {
+  if (open) syncLocalFiltersFromStore()
+})
 
 onMounted(() => {
   loadFilterOptions()
@@ -471,7 +555,9 @@ useSocketEvent('financeiro:updated', () => {
               </DropdownMenuItem>
               <DropdownMenuItem class="cursor-pointer" @click="store.toggleExibicaoValorParcelas">
                 <DollarSign />
-                <span>{{ store.exibirValorParcelasAtuais ? 'Mostrar total' : 'Mostrar parcelas' }}</span>
+                <span>{{
+                  store.exibirValorParcelasAtuais ? 'Mostrar total' : 'Mostrar parcelas'
+                }}</span>
               </DropdownMenuItem>
               <DropdownMenuItem class="cursor-pointer" @click="store.openModalLote = true">
                 <Upload />
@@ -480,16 +566,6 @@ useSocketEvent('financeiro:updated', () => {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <button
-          class="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm"
-          @click="openFiltersModal = true"
-        >
-          <Filter class="h-5 w-5" /> <span class="hidden md:inline">Filtros</span>
-        </button>
-        <Button v-if="hasActiveFilters" variant="outline" size="sm" @click="clearAndApplyFilters">
-          <FilterX class="h-4 w-4" />
-          Limpar filtros
-        </Button>
 
         <button
           class="flex items-center gap-2 rounded-md bg-warning px-3 py-1.5 text-sm text-white"
@@ -509,15 +585,29 @@ useSocketEvent('financeiro:updated', () => {
         >
           <BadgePlus class="inline-flex h-5 w-5" /> <span class="hidden md:inline">Despesa</span>
         </button>
-        <Button variant="outline" size="icon" aria-label="Atualizar listagem" :disabled="tableLoading" @click="store.updateTable">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Atualizar listagem"
+          :disabled="tableLoading"
+          @click="store.updateTable"
+        >
           <RotateCw class="h-4 w-4" :class="{ 'motion-safe:animate-spin': tableLoading }" />
         </Button>
       </div>
     </div>
 
-    <section ref="quickFiltersContainer" class="rounded-lg border border-border bg-card px-3 py-1" aria-label="Filtros rápidos de lançamentos">
+    <section
+      ref="quickFiltersContainer"
+      class="rounded-lg border border-border bg-card px-3 py-1"
+      aria-label="Filtros rápidos de lançamentos"
+    >
       <div class="flex min-w-0 flex-nowrap items-center gap-2">
-        <span ref="quickFiltersLabel" class="hidden shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground min-[360px]:inline sm:text-sm">Filtros rápidos:</span>
+        <span
+          ref="quickFiltersLabel"
+          class="hidden shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground min-[360px]:inline sm:text-sm"
+          >Filtros rápidos:</span
+        >
         <Button
           v-for="quickFilter in quickFiltersVisiveis"
           :key="quickFilter.id"
@@ -532,7 +622,13 @@ useSocketEvent('financeiro:updated', () => {
         </Button>
         <DropdownMenu v-if="quickFiltersNoMenu.length || uiStore.isMobile">
           <DropdownMenuTrigger as-child>
-            <Button ref="quickFiltersMenuButton" type="button" variant="outline" size="sm" class="shrink-0">
+            <Button
+              ref="quickFiltersMenuButton"
+              type="button"
+              variant="outline"
+              size="sm"
+              class="shrink-0"
+            >
               Mais filtros
               <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
@@ -550,7 +646,11 @@ useSocketEvent('financeiro:updated', () => {
             <DropdownMenuItem class="md:hidden" @click="openFiltersModal = true">
               <Filter class="mr-2 h-4 w-4" /> Filtros avançados
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="hasActiveFilters" class="md:hidden" @click="clearAndApplyFilters">
+            <DropdownMenuItem
+              v-if="hasActiveFilters"
+              class="md:hidden"
+              @click="clearAndApplyFilters"
+            >
               <FilterX class="mr-2 h-4 w-4" /> Limpar filtros
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -559,34 +659,89 @@ useSocketEvent('financeiro:updated', () => {
     </section>
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
-      <Tabela @loading-change="tableLoading = $event" />
+      <Tabela @loading-change="tableLoading = $event">
+        <template #filters
+          ><FiltrosTabela
+            :periodo="periodoTabela"
+            :categoria-id="filters.categoriaId"
+            :categorias="categorias.data"
+            :status="filters.status"
+            :has-active-filters="hasActiveFilters"
+            @periodo="filtrarPeriodoTabela"
+            @categoria="filtrarCategoriaTabela"
+            @status="filtrarStatusTabela"
+            @advanced="openFiltersModal = true"
+            @clear="clearAndApplyFilters"
+        /></template>
+      </Tabela>
     </div>
     <div v-else class="overflow-x-auto rounded-lg">
       <Mobile @loading-change="tableLoading = $event" />
     </div>
 
-    <ModalView content-class="operations-dialog" v-model:open="openFiltersModal" title="Filtros avançados" description="Aplique filtros estruturados na listagem principal de lançamentos." size="lg" desktop-variant="sheet">
+    <ModalView
+      content-class="operations-dialog"
+      v-model:open="openFiltersModal"
+      title="Filtros avançados"
+      description="Aplique filtros estruturados na listagem principal de lançamentos."
+      size="lg"
+      desktop-variant="sheet"
+    >
       <div class="grid gap-4 px-4 md:grid-cols-2">
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do lançamento: início</label>
-          <Calendarpicker v-model="filtros.inicio" placeholder="Selecione a data inicial" :teleport="true" />
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do
+            lançamento: início</label
+          >
+          <Calendarpicker
+            v-model="filtros.inicio"
+            placeholder="Selecione a data inicial"
+            :teleport="true"
+          />
         </div>
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do lançamento: fim</label>
-          <Calendarpicker v-model="filtros.fim" placeholder="Selecione a data final" :teleport="true" />
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do
+            lançamento: fim</label
+          >
+          <Calendarpicker
+            v-model="filtros.fim"
+            placeholder="Selecione a data final"
+            :teleport="true"
+          />
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><DollarSign class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Valor mínimo</label>
-          <Input v-model="filtros.valorMinimo" v-maska="moneyMaskOptions" type="text" inputmode="decimal" placeholder="0,00" />
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><DollarSign class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Valor
+            mínimo</label
+          >
+          <Input
+            v-model="filtros.valorMinimo"
+            v-maska="moneyMaskOptions"
+            type="text"
+            inputmode="decimal"
+            placeholder="0,00"
+          />
         </div>
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><DollarSign class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Valor máximo</label>
-          <Input v-model="filtros.valorMaximo" v-maska="moneyMaskOptions" type="text" inputmode="decimal" placeholder="0,00" />
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><DollarSign class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Valor
+            máximo</label
+          >
+          <Input
+            v-model="filtros.valorMaximo"
+            v-maska="moneyMaskOptions"
+            type="text"
+            inputmode="decimal"
+            placeholder="0,00"
+          />
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><ArrowDownUp class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Tipo</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><ArrowDownUp class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Tipo</label
+          >
           <Select v-model="filtros.tipo">
             <SelectTrigger>
               <SelectValue placeholder="Tipo" />
@@ -600,7 +755,12 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><CheckCircle2 class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Status</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><CheckCircle2
+              class="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />Status</label
+          >
           <Select v-model="filtros.status">
             <SelectTrigger>
               <SelectValue placeholder="Status" />
@@ -616,7 +776,12 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><GitBranch class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Modalidade</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><GitBranch
+              class="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />Modalidade</label
+          >
           <Select v-model="filtros.modalidade">
             <SelectTrigger>
               <SelectValue placeholder="Modalidade" />
@@ -630,7 +795,9 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><GitBranch class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Origem</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><GitBranch class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Origem</label
+          >
           <Select v-model="filtros.origem">
             <SelectTrigger>
               <SelectValue placeholder="Origem" />
@@ -643,7 +810,10 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><Ban class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Parcelas ignoradas</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><Ban class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Parcelas
+            ignoradas</label
+          >
           <Select v-model="filtros.ignorado">
             <SelectTrigger>
               <SelectValue placeholder="Parcelas ignoradas" />
@@ -657,7 +827,10 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><Wallet class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Conta financeira</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><Wallet class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Conta
+            financeira</label
+          >
           <Select v-model="filtros.contaFinanceiraId">
             <SelectTrigger>
               <SelectValue placeholder="Conta financeira" />
@@ -672,14 +845,20 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div class="space-y-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><Tags class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Categoria</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><Tags class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Categoria</label
+          >
           <Select v-model="filtros.categoriaId">
             <SelectTrigger>
               <SelectValue placeholder="Categoria" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todas</SelectItem>
-              <SelectItem v-for="categoria in categorias.data" :key="categoria.id" :value="String(categoria.id)">
+              <SelectItem
+                v-for="categoria in categorias.data"
+                :key="categoria.id"
+                :value="String(categoria.id)"
+              >
                 {{ categoria.nome }}
               </SelectItem>
             </SelectContent>
@@ -687,15 +866,16 @@ useSocketEvent('financeiro:updated', () => {
         </div>
 
         <div v-if="!clienteId" class="space-y-2 md:col-span-2">
-          <label class="flex items-center gap-1.5 text-sm font-medium"><Users class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Cliente / fornecedor</label>
+          <label class="flex items-center gap-1.5 text-sm font-medium"
+            ><Users class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Cliente /
+            fornecedor</label
+          >
           <Select2Ajax v-model="filtros.clienteId" url="/clientes/select2" allowClear />
         </div>
 
         <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
           <Button variant="outline" @click="openFiltersModal = false">Cancelar</Button>
-          <Button @click="applyFilters">
-            <Filter class="h-4 w-4" /> Aplicar
-          </Button>
+          <Button @click="applyFilters"> <Filter class="h-4 w-4" /> Aplicar </Button>
         </div>
       </div>
     </ModalView>

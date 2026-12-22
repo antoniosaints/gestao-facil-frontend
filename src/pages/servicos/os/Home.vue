@@ -32,9 +32,11 @@ useLinkedRecordModal({
   returnTo: () => ({ name: 'servicos-ordens-servicos' }),
 })
 function openSave() {
+  if (props.clienteId) store.reset()
   store.openSave()
   if (props.clienteId) store.form.clienteId = props.clienteId
 }
+defineExpose({ openSave })
 </script>
 
 <template>

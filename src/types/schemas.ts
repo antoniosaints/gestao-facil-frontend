@@ -189,6 +189,7 @@ export interface Usuarios {
 }
 
 export interface ClientesFornecedores {
+  score?: import('./clienteFinanceiro').ClienteScore
   id?: number
   Uid?: string
   status: Status

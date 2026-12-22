@@ -7,6 +7,7 @@ import { Ban, Building, CircleCheck, UserSearch } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from '@/pages/clientes/tabela/Actions.vue'
 import router from '@/router'
+import ClienteScore from '../partials/ClienteScore.vue'
 
 export const columnsClientes: ColumnDef<ClientesFornecedores>[] = [
   {
@@ -53,6 +54,11 @@ export const columnsClientes: ColumnDef<ClientesFornecedores>[] = [
     header: ({ column }) =>
       render(DataTableColumnHeader, { column, title: 'Nome' }),
     cell: ({ row }) => render(EntityLink, { kind: 'cliente', recordId: row.original.id, label: row.original.nome }),
+  },
+  {
+    accessorKey: 'score',
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Score' }),
+    cell: ({ row }) => render(ClienteScore, { score: row.original.score, compact: true }),
   },
   {
     accessorKey: 'documento',

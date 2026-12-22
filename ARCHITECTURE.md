@@ -19,6 +19,7 @@ Este frontend concentra a interface principal do sistema em Vue 3. A base atual 
 
 ## Entradas e infraestrutura
 - `src/main.ts` monta a aplicação, registra Pinia, Router, Toast e o `DatePicker` global.
+- `src/App.vue` envolve todos os layouts e portais no `components/layout/AppConfigProvider.vue`. Esse provedor coordena a compensação de rolagem do Reka com o `scrollbar-gutter: stable` de `assets/main.css` no desktop (a partir de 768 px), evitando deslocamentos entre páginas e ao abrir modais. O bloqueio do fundo continua ativo; mobile e navegadores sem suporte mantêm a compensação padrão.
 - `src/router/index.ts` centraliza as rotas e usa `meta` para:
   - `layout`;
   - `isPublic`;

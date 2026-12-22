@@ -97,13 +97,86 @@ describe('Atualização automática da tabela fiscal', () => {
   )
 })
 
+describe('Filtros personalizados, resumo e paginação central', () => {
+  it('alinha a paginação à direita por padrão', async () => {
+    vi.useRealTimers()
+    vi.mocked(http.get).mockResolvedValue(response('PAGO') as any)
+    const wrapper = mount(DataTable, {
+      props: { api: '/default-pagination', columns: [{ accessorKey: 'status' }] },
+    })
+    await flushPromises()
+    expect(wrapper.get('[aria-label="Paginação da tabela"]').classes()).toContain('justify-end')
+    expect(wrapper.get('[aria-label="Paginação da tabela"]').classes()).toContain('ml-auto')
+  })
+  it('reutiliza slots de filtros e resumo e permite saltar para uma página numerada', async () => {
+    vi.useRealTimers()
+    vi.mocked(http.get).mockImplementation(async (_url, config) => {
+      const page = Number(config?.params.page || 1)
+      return {
+        data: {
+          data: Array.from({ length: page === 10 ? 5 : 10 }, (_, i) => ({
+            id: (page - 1) * 10 + i + 1,
+            nome: `Registro ${(page - 1) * 10 + i + 1}`,
+          })),
+          page,
+          pageSize: 10,
+          total: 95,
+          totalPages: 10,
+        },
+      } as any
+    })
+    const filter = vi.fn()
+    const wrapper = mount(DataTable, {
+      props: {
+        api: '/footer-qa',
+        columns: [{ accessorKey: 'nome', header: 'Nome' }],
+        paginationAlign: 'center',
+      },
+      slots: {
+        filters: () => h('button', { onClick: filter }, 'Filtro do módulo'),
+        'footer-summary': ({ rows, total }) =>
+          h('span', { 'data-test': 'footer-summary' }, `${rows.length} linhas de ${total}`),
+      },
+    })
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Filtro do módulo')!
+      .trigger('click')
+    expect(filter).toHaveBeenCalledOnce()
+    expect(wrapper.get('[data-test="footer-summary"]').text()).toBe('10 linhas de 95')
+    expect(wrapper.get('[aria-label="Ir para página 1"]').attributes('aria-current')).toBe('page')
+    expect(wrapper.get('[aria-label="Paginação da tabela"]').classes()).toContain('justify-center')
+    await wrapper.get('[aria-label="Ir para página 10"]').trigger('click')
+    await flushPromises()
+    expect(http.get).toHaveBeenLastCalledWith(
+      '/footer-qa',
+      expect.objectContaining({ params: expect.objectContaining({ page: 10 }) }),
+    )
+    expect(wrapper.get('[aria-label="Ir para página 10"]').attributes('aria-current')).toBe('page')
+    expect(wrapper.get('[data-test="footer-summary"]').text()).toBe('5 linhas de 95')
+    expect(wrapper.get('[aria-label="Próximo"]').attributes('disabled')).toBeDefined()
+  })
+})
+
 describe('Busca e recuperação na tabela compartilhada', () => {
   it('mostra o skeleton ao avançar e voltar de página até os novos registros chegarem', async () => {
     let finish: (value: any) => void = () => {}
     const pageResponse = (page: number) => ({
-      data: { data: [{ id: page, nome: `Registro da página ${page}` }], page, pageSize: 10, total: 20, totalPages: 2 },
+      data: {
+        data: [{ id: page, nome: `Registro da página ${page}` }],
+        page,
+        pageSize: 10,
+        total: 20,
+        totalPages: 2,
+      },
     })
-    vi.mocked(http.get).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    vi.mocked(http.get).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
     const wrapper = mount(DataTable, {
       props: { api: '/lancamentos', columns: [{ accessorKey: 'nome', header: 'Descrição' }] },
     })
@@ -112,12 +185,23 @@ describe('Busca e recuperação na tabela compartilhada', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Registro da página 1')
 
-    for (const [button, page, previous] of [['Próximo', 2, 1], ['Anterior', 1, 2]] as const) {
-      await wrapper.findAll('button').find(node => node.text() === button)!.trigger('click')
+    for (const [button, page, previous] of [
+      ['Próximo', 2, 1],
+      ['Anterior', 1, 2],
+    ] as const) {
+      await wrapper
+        .findAll('button')
+        .find((node) => node.text() === button)!
+        .trigger('click')
       expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(10)
       expect(wrapper.text()).not.toContain(`Registro da página ${previous}`)
       expect(wrapper.get('[aria-busy]').attributes('aria-busy')).toBe('true')
-      expect(wrapper.findAll('button').find(node => node.text() === 'Próximo')!.attributes('disabled')).toBeDefined()
+      expect(
+        wrapper
+          .findAll('button')
+          .find((node) => node.text() === 'Próximo')!
+          .attributes('disabled'),
+      ).toBeDefined()
       finish(pageResponse(page))
       await flushPromises()
       expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(0)

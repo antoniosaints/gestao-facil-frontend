@@ -5,7 +5,7 @@
 
 ## Casos atuais
 - `useRouterControl.ts`: controle de navegação, autenticação, status da conta e permissões.
-- `useServerTable.ts`: tabela server-side com busca, ordenação e paginação.
+- `useServerTable.ts`: tabela server-side com busca, ordenação e paginação. Expõe também `total`, com o total filtrado retornado pelo servidor; a mesma resposta atualiza linhas, contagem e número de páginas, descartando respostas antigas.
 - `useConfirm.ts`: confirmação de ações.
 - `useChartOptions.ts`, `useCountUp.ts`, `useScrollReveal.ts`: apoio visual e de experiência.
 

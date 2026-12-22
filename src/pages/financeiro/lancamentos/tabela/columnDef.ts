@@ -77,85 +77,92 @@ export const columnsLancamentos: ColumnDef<
   },
   {
     accessorKey: 'descricao',
-    header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: 'Descrição' }),
-cell: ({ row }) =>
-  render(
-    RouterLink,
-    {
-      to: `/financeiro/detalhes?id=${row.original.id}`,
-      class:
-        'min-w-0 p-1 px-2 pl-4 flex items-center gap-2 cursor-pointer transition-colors',
-      title: 'Ver detalhes',
-    },
-    () => [
-      row.original.notificarVencimento
-        ? render('div', { class: 'flex flex-wrap items-center gap-2 shrink-0' }, [
-            render('i', {
-              class: 'fa-solid fa-bell text-yellow-600',
-            }),
-          ])
-        : null,
-
-      row.original.ignorado ||
-      row.original.parcelas.some((parcela) => parcela.ignorado)
-        ? render(BadgeCell, {
-            label: 'Ignorado',
-            color: 'gray',
-            icon: EyeOff,
-            capitalize: false,
-            size: 'sm',
-          })
-        : null,
-
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Descrição' }),
+    cell: ({ row }) =>
       render(
-        'div',
+        RouterLink,
         {
-          class: 'truncate max-w-[420px] font-medium text-left',
+          to: `/financeiro/detalhes?id=${row.original.id}`,
+          class: 'min-w-0 p-1 px-2 pl-4 flex items-center gap-2 cursor-pointer transition-colors',
+          title: 'Ver detalhes',
         },
-        row.original.vendaId
-          ? `🏷️ ${row.getValue('descricao')}`
-          : `${row.getValue('descricao') as string}`,
-      ),
+        () => [
+          row.original.notificarVencimento
+            ? render('div', { class: 'flex flex-wrap items-center gap-2 shrink-0' }, [
+                render('i', {
+                  class: 'fa-solid fa-bell text-yellow-600',
+                }),
+              ])
+            : null,
 
-      render(
-        'div',
-        {
-          class:
-            'shrink-0 text-gray-600 dark:text-gray-300 border border-border rounded flex items-center transition-colors',
-        },
-        [
-          render(ArrowUpRightSquare, {
-            class: 'w-4 h-4',
-          }),
-        ],
-      ),
-
-      row.original.origemSistema === 'ASSINATURA_PAGAR' &&
-      row.original.assinaturaPagar
-        ? render(
-            'div',
-            {
-              class: 'mt-1 flex flex-wrap items-center gap-2',
-            },
-            [
-              render(BadgeCell, {
-                label: 'Assinatura',
-                color: 'violet',
-                icon: Tag,
+          row.original.ignorado || row.original.parcelas.some((parcela) => parcela.ignorado)
+            ? render(BadgeCell, {
+                label: 'Ignorado',
+                color: 'gray',
+                icon: EyeOff,
                 capitalize: false,
                 size: 'sm',
+              })
+            : null,
+
+          render(
+            'div',
+            {
+              class: 'truncate max-w-[420px] font-medium text-left',
+            },
+            row.original.vendaId
+              ? `🏷️ ${row.getValue('descricao')}`
+              : `${row.getValue('descricao') as string}`,
+          ),
+
+          render(
+            'div',
+            {
+              class:
+                'shrink-0 text-gray-600 dark:text-gray-300 border border-border rounded flex items-center transition-colors',
+            },
+            [
+              render(ArrowUpRightSquare, {
+                class: 'w-4 h-4',
               }),
             ],
-          )
-        : null,
-    ],
-  ),
+          ),
+
+          row.original.origemSistema === 'ASSINATURA_PAGAR' && row.original.assinaturaPagar
+            ? render(
+                'div',
+                {
+                  class: 'mt-1 flex flex-wrap items-center gap-2',
+                },
+                [
+                  render(BadgeCell, {
+                    label: 'Assinatura',
+                    color: 'violet',
+                    icon: Tag,
+                    capitalize: false,
+                    size: 'sm',
+                  }),
+                ],
+              )
+            : null,
+        ],
+      ),
+  },
+  {
+    accessorKey: 'categoriaId',
+    enableColumnFilter: false,
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Categoria' }),
+    cell: ({ row }) => {
+      return render(EntityLink, {
+        kind: 'categoria',
+        recordId: row.original.categoriaId,
+        label: row.original.categoria?.nome,
+      })
+    },
   },
   {
     accessorKey: 'tipo',
-    header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: 'Tipo' }),
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Tipo' }),
     cell: ({ row }) => {
       return render(BadgeCell, {
         label: row.getValue('tipo') as string,
@@ -167,8 +174,7 @@ cell: ({ row }) =>
   },
   {
     accessorKey: 'status',
-    header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: 'Status' }),
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Status' }),
     cell: ({ row }) => {
       let status = row.original.status as string
       const parcelas = row.original.parcelas.filter((p) => p.numero !== 0)
@@ -216,18 +222,26 @@ cell: ({ row }) =>
   {
     accessorKey: 'valorTotal',
     header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: store.exibirValorParcelasAtuais ? 'Pendente/Total' : 'Valor' }),
+      render(DataTableColumnHeader, {
+        column,
+        title: store.exibirValorParcelasAtuais ? 'Pendente/Total' : 'Valor',
+      }),
     cell: ({ row }) => {
       const { temParcelasEmAberto, valorPendente, valorTotal } = getResumoValorLancamento(
         row.original.parcelas,
       )
-      const label = store.exibirValorParcelasAtuais && temParcelasEmAberto
-        ? `${formatCurrencyBR(valorPendente)}/${formatCurrencyBR(valorTotal)}`
-        : formatCurrencyBR(valorTotal)
+      const label =
+        store.exibirValorParcelasAtuais && temParcelasEmAberto
+          ? `${formatCurrencyBR(valorPendente)}/${formatCurrencyBR(valorTotal)}`
+          : formatCurrencyBR(valorTotal)
 
       if (store.exibirValorParcelasAtuais && temParcelasEmAberto) {
         return render('span', { class: 'inline-flex items-center gap-1 font-medium' }, [
-          render('span', { class: 'text-yellow-700 dark:text-yellow-300' }, formatCurrencyBR(valorPendente)),
+          render(
+            'span',
+            { class: 'text-yellow-700 dark:text-yellow-300' },
+            formatCurrencyBR(valorPendente),
+          ),
           render('span', { class: 'text-muted-foreground' }, '/'),
           render(
             'span',
@@ -251,8 +265,7 @@ cell: ({ row }) =>
   },
   {
     id: 'vencimento',
-    header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: 'Vencimento' }),
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Vencimento' }),
     cell: ({ row }) => {
       const { vencimento } = getDatasTabelaLancamento(row.original.parcelas)
       return render(BadgeCell, {
@@ -275,15 +288,6 @@ cell: ({ row }) =>
         icon: Calendar,
         capitalize: false,
       })
-    },
-  },
-  {
-    accessorKey: 'categoriaId',
-    enableColumnFilter: false,
-    header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: 'Categoria' }),
-    cell: ({ row }) => {
-      return render(EntityLink, { kind: 'categoria', recordId: row.original.categoriaId, label: row.original.categoria?.nome })
     },
   },
   {

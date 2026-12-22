@@ -21,6 +21,10 @@
 - `hooks/`: componentes de apoio como confirmações e integrações visuais.
 
 ## Padrão de uso
+
+`hooks/ConfirmModal.vue` mantém as confirmações de `useConfirm` no `ModalView`, com largura `lg`, cabeçalho compacto e ações no slot `footer`. Usa `Button` do kit e duas colunas a partir de `sm`, com quebra de textos longos dentro dos botões; no mobile as ações ocupam toda a largura. A área de corpo vazia fica oculta, evitando espaço extra. Cancelar/fechar continua preservando alterações; confirmar resolve somente a ação afirmativa. Camadas de modais aninhados e comportamento de dialog/drawer permanecem no componente compartilhado.
+
+`tabela/DataTable.vue` oferece o slot `filters` na mesma barra da busca, antes dos controles de tamanho/colunas, e `footer-summary` com `{ rows, total, loading, error }`. `rows` são somente os registros da página atual; cada domínio decide como resumi-los. A prop `recordLabel` personaliza “Exibindo N de T registros”. A paginação numerada fica **à direita por padrão** (`paginationAlign="right"`). `paginationAlign="center"` é uma opção explícita para posicioná-la entre contagem e resumo, usada na listagem financeira. Há setas, página ativa e janela compacta no mobile. Os slots são opcionais e preservam o toolbar de ações em massa. Busca, ordenação, estados de carregamento/erro e persistência continuam no fluxo compartilhado.
 - `mobile/MobileBottomBar.vue` distribui igualmente os botões/links filhos diretos e mantém a área de toque mínima de 44 px. Não envolver as ações em um contêiner extra. Componentes de menu devem usar o trigger `as-child` para manter o botão como filho direto da barra. Limitar a barra a até cinco ações e agrupar ações secundárias em **Mais** para caber em celulares de 320 px.
 - Primeiro tentar compor a tela com `components/ui`.
 - Depois reaproveitar componentes de `layout`, `formulario`, `tabela` e `graficos`.

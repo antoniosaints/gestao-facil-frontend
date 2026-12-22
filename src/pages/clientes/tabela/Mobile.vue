@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
+import ClienteScore from '../partials/ClienteScore.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useElementBounding, useSessionStorage } from '@vueuse/core'
@@ -211,6 +212,7 @@ onUnmounted(() => {
           <p class="mt-2 break-words text-sm text-muted-foreground">
             {{ row.documento || 'Documento não informado' }}
           </p>
+          <ClienteScore :score="row.score" />
           <p class="break-words text-sm text-muted-foreground">
             {{ row.telefone || 'Telefone não informado' }}
           </p>

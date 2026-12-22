@@ -1,5 +1,25 @@
 �### Gestão Fácil ERP
 
+## Listagem financeira
+
+A listagem mantém os filtros rápidos e acrescenta controles de período/categoria/status junto à busca no DataTable. Categoria fica após descrição; o rodapé reúne contagem, paginação centralizada e receitas/despesas/saldo dos valores exibidos **na página atual**. O visual e as regras financeiras existentes são preservados. Uso, escopo e testes no [README dos lançamentos](src/pages/financeiro/lancamentos/README.md); os slots reutilizáveis estão documentados em [componentes](src/components/README.md).
+
+## Rolagem estável no desktop
+
+Em telas a partir de 768 px, `src/assets/main.css` reserva a faixa da barra vertical com `scrollbar-gutter: stable`. Páginas curtas e longas mantêm a mesma largura, inclusive ao abrir/fechar modais. `src/components/layout/AppConfigProvider.vue`, aplicado em `App.vue`, configura o Reka para não acrescentar uma segunda compensação lateral quando o navegador suporta essa reserva, preservando o bloqueio do fundo. No mobile e em navegadores sem suporte, permanece a compensação padrão. Barras de rolagem internas de tabelas, menus e formulários continuam independentes.
+
+Validação: `node node_modules/vitest/vitest.mjs run src/components/layout/AppConfigProvider.spec.ts src/components/formulario/modal-layer.spec.ts --maxWorkers=1`. A prévia `npm run qa:clientes` também usa o provedor global para conferir a largura entre listagem, detalhe e modais reais.
+
+## Score e visão financeira do cliente
+
+No detalhe, **Cobrar / exportar período** permite escolher mês ou intervalo, selecionar parcelas pendentes entre páginas, gerar checkout Mercado Pago e exportar PDF. O cliente escolhe PIX, boleto ou outro meio no checkout; a cobrança só é registrada após o gateway criar o pagamento. O PDF pode incluir o checkout ou PIX manual com a chave salva em configurações, sem baixa automática para pagamentos manuais. Instruções e limites no [README de clientes](src/pages/clientes/README.md).
+
+O detalhe do cliente usa cabeçalho com avatar e ondas na cor da conta, indicadores financeiros compactos, gráfico de compromissos e score em velocímetro. Em desktop amplo, os dados cadastrais e o resumo de movimentações ficam em uma lateral persistente; no mobile, os cards se empilham. O histórico de pagamentos e próximos vencimentos pode ser expandido abaixo do resumo. O design respeita os temas claro/escuro e mantém os formulários existentes e as regras de score. Componentes e cenários de validação estão no [README de clientes](src/pages/clientes/README.md).
+
+No cabeçalho **Score**, escolha **Crescente (ASC)** para menor → maior ou **Decrescente (DESC)** para maior → menor. O ranking é aplicado no servidor a todos os clientes filtrados antes da paginação.
+
+A listagem de clientes tem um medidor de score de 0 a 100, com total a receber no hover/foco/toque, também disponível no mobile. O detalhe reúne resumo a receber/a pagar no mês, gráficos de seis meses, vencimentos, score e dados cadastrais. As ações rápidas abrem lançamento, venda e OS com o cliente selecionado, respeitando criação e visibilidade dos módulos. Prévia isolada: `npm run qa:clientes`. Contratos e validação em [src/pages/clientes/README.md](src/pages/clientes/README.md).
+
 ## Caixinhas e cartões no financeiro
 
 No painel, os resumos compactos de caixinhas e cartões ficam abaixo dos indicadores e antes dos gráficos. Cada resumo exibe até dois itens e oferece acesso à listagem completa. Cartões aparecem uma vez por cartão, com o total aberto e o próximo vencimento. O dinheiro guardado nas caixinhas fica separado do saldo do painel; o resumo por conta financeira é exclusivo das contas operacionais.

@@ -12,6 +12,7 @@ import AppAccessDialog from './components/apps/AppAccessDialog.vue'
 import AppAccessReturn from './components/apps/AppAccessReturn.vue'
 import RouteLoadingViewport from './components/layout/RouteLoadingViewport.vue'
 import { isRouteLoading } from './router'
+import AppConfigProvider from '@/components/layout/AppConfigProvider.vue'
 
 const store = useUiStore()
 const route = useRoute()
@@ -39,23 +40,25 @@ const usesAnimatedRouteLoading = computed(
 </script>
 
 <template>
-  <component :is="layout" v-bind="operationsUi ? { class: 'operations-workspace' } : {}">
-    <AppAccessReturn />
-    <RouteLoadingViewport :loading="isRouteLoading && route.meta.layout !== 'default'">
-      <router-view v-slot="{ Component }">
-        <component v-if="disableRouteTransition" :is="Component" />
-        <transition
-          v-else
-          :name="store.isMobile ? 'fade' : 'slide'"
-          :css="!usesAnimatedRouteLoading"
-          :mode="usesAnimatedRouteLoading ? undefined : 'out-in'"
-        >
-          <component :is="Component" />
-        </transition>
-      </router-view>
-    </RouteLoadingViewport>
-  </component>
-  <AppAccessDialog />
+  <AppConfigProvider>
+    <component :is="layout" v-bind="operationsUi ? { class: 'operations-workspace' } : {}">
+      <AppAccessReturn />
+      <RouteLoadingViewport :loading="isRouteLoading && route.meta.layout !== 'default'">
+        <router-view v-slot="{ Component }">
+          <component v-if="disableRouteTransition" :is="Component" />
+          <transition
+            v-else
+            :name="store.isMobile ? 'fade' : 'slide'"
+            :css="!usesAnimatedRouteLoading"
+            :mode="usesAnimatedRouteLoading ? undefined : 'out-in'"
+          >
+            <component :is="Component" />
+          </transition>
+        </router-view>
+      </RouteLoadingViewport>
+    </component>
+    <AppAccessDialog />
+  </AppConfigProvider>
 </template>
 
 <style scoped>

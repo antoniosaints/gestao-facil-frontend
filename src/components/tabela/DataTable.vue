@@ -1,182 +1,313 @@
 <template>
-    <div class="w-full" :class="{ 'table-subtle': feedback === 'subtle' }">
-        <!-- Busca e menu -->
-        <div class="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex w-full items-center space-x-1 rounded-md border border-border bg-card pl-4 sm:max-w-96 focus-within:ring-2 focus-within:ring-ring">
-                <Search v-if="feedback === 'subtle'" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <i v-else class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
-                <Input type="search" :aria-label="searchPlaceholder || 'Buscar registros'" :placeholder="searchPlaceholder || 'Buscar registros…'" :model-value="search"
-                    @update:model-value="setSearch"
-                    class="border-none outline-none focus-visible:ring-0 shadow-none" />
-            </div>
-            <div class="flex items-center justify-between space-x-2 sm:justify-end">
-                <Select v-model="pageSize">
-                    <SelectTrigger class="border border-border" aria-label="Registros por página">
-                        <SelectValue placeholder="Registros por página" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem :value="10">
-                            10
-                        </SelectItem>
-                        <SelectItem :value="20">
-                            20
-                        </SelectItem>
-                        <SelectItem :value="25">
-                            25
-                        </SelectItem>
-                        <SelectItem :value="50">
-                            50
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-                <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
-                        <Button variant="outline" class="ml-auto bg-card border border-border">
-                            <Eye />
-                            Colunas
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuCheckboxItem v-for="column in table
-                            .getAllColumns()
-                            .filter((column) => column.getCanHide())" :key="column.id" class="capitalize"
-                            :model-value="column.getIsVisible()"
-                            @update:model-value="(value: boolean) => column.toggleVisibility(!!value)">
-                            {{ columnLabel(column) }}
-                        </DropdownMenuCheckboxItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-        </div>
+  <div class="w-full" :class="{ 'table-subtle': feedback === 'subtle' }">
+    <!-- Busca e menu -->
+    <div class="flex flex-wrap items-center gap-2 py-2">
+      <div
+        class="flex w-full items-center space-x-1 rounded-md border border-border bg-card pl-4 sm:w-auto sm:min-w-52 sm:max-w-xl sm:flex-1 focus-within:ring-2 focus-within:ring-ring"
+      >
+        <Search
+          v-if="feedback === 'subtle'"
+          class="size-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <i v-else class="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
+        <Input
+          type="search"
+          :aria-label="searchPlaceholder || 'Buscar registros'"
+          :placeholder="searchPlaceholder || 'Buscar registros…'"
+          :model-value="search"
+          @update:model-value="setSearch"
+          class="border-none outline-none focus-visible:ring-0 shadow-none"
+        />
+      </div>
+      <div
+        v-if="$slots.filters"
+        class="flex min-w-0 flex-wrap items-center gap-2"
+        aria-label="Filtros da tabela"
+      >
+        <slot name="filters" :table="table" :loading="refreshing" />
+      </div>
+      <div class="ml-auto flex items-center justify-end gap-2">
+        <Select v-model="pageSize">
+          <SelectTrigger class="border border-border" aria-label="Registros por página">
+            <SelectValue placeholder="Registros por página" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="10"> 10 </SelectItem>
+            <SelectItem :value="20"> 20 </SelectItem>
+            <SelectItem :value="25"> 25 </SelectItem>
+            <SelectItem :value="50"> 50 </SelectItem>
+          </SelectContent>
+        </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" class="ml-auto bg-card border border-border">
+              <Eye />
+              Colunas
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuCheckboxItem
+              v-for="column in table.getAllColumns().filter((column) => column.getCanHide())"
+              :key="column.id"
+              class="capitalize"
+              :model-value="column.getIsVisible()"
+              @update:model-value="(value: boolean) => column.toggleVisibility(!!value)"
+            >
+              {{ columnLabel(column) }}
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
 
-        <!-- Barra de ações (ex: ações em massa por seleção) -->
-        <div v-if="search.trim()" class="mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span class="min-w-0 break-words">Busca: {{ search }}</span>
-            <Button size="sm" variant="outline" @click="setSearch('')">Limpar busca</Button>
-        </div>
-        <slot name="toolbar" :table="table" :selected-count="table.getSelectedRowModel().rows.length" />
+    <!-- Barra de ações (ex: ações em massa por seleção) -->
+    <div
+      v-if="search.trim()"
+      class="mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+    >
+      <span class="min-w-0 break-words">Busca: {{ search }}</span>
+      <Button size="sm" variant="outline" @click="setSearch('')">Limpar busca</Button>
+    </div>
+    <slot name="toolbar" :table="table" :selected-count="table.getSelectedRowModel().rows.length" />
 
-        <div v-if="feedback === 'subtle'" class="sr-only" role="status" aria-live="polite" aria-atomic="true">
-            <span v-if="refreshing">
-                {{ data.length ? 'Atualizando listagem…' : 'Carregando registros…' }}
-            </span>
-            <span v-else-if="!error && data.length">Listagem atualizada</span>
-        </div>
+    <div
+      v-if="feedback === 'subtle'"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <span v-if="refreshing">
+        {{ data.length ? 'Atualizando listagem…' : 'Carregando registros…' }}
+      </span>
+      <span v-else-if="!error && data.length">Listagem atualizada</span>
+    </div>
 
-        <div v-if="error" class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
-            <span>{{ error }}</span>
-            <Button size="sm" variant="outline" @click="fetchData()">Tentar novamente</Button>
-        </div>
+    <div
+      v-if="error"
+      class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+      role="alert"
+    >
+      <span>{{ error }}</span>
+      <Button size="sm" variant="outline" @click="fetchData()">Tentar novamente</Button>
+    </div>
 
-        <!-- Tabela -->
-        <div class="table-frame relative rounded-lg border bg-background overflow-x-auto"
-            :class="feedback === 'subtle' ? 'border-border/80' : 'border-gray-300 dark:border-gray-600'"
-            :aria-busy="refreshing">
-            <Table class="min-w-full">
-                <TableHeader class="bg-gray-100 dark:bg-gray-800">
-                    <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
-                        <!-- `rowsKey` entra na key para remontar o cabeçalho quando o conjunto de linhas
+    <!-- Tabela -->
+    <div
+      class="table-frame relative rounded-lg border bg-background overflow-x-auto"
+      :class="feedback === 'subtle' ? 'border-border/80' : 'border-gray-300 dark:border-gray-600'"
+      :aria-busy="refreshing"
+    >
+      <Table class="min-w-full">
+        <TableHeader class="bg-gray-100 dark:bg-gray-800">
+          <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
+            <!-- `rowsKey` entra na key para remontar o cabeçalho quando o conjunto de linhas
                              muda. O contexto do header (table/column/header) é estável entre renders, então
                              o Vue nunca atualiza o componente do header por props: sem isso um header que
                              depende das linhas (o checkbox "selecionar tudo") fica preso ao primeiro render,
                              quando os dados ainda não chegaram. -->
-                        <TableHead v-for="(header, i) in headerGroup.headers" :key="`${header.id}-${rowsKey}`"
-                            :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
-                            :class="[
-                                i === headerGroup.headers.length - 1
-                                    ? 'sticky right-0 bg-gray-100 dark:bg-gray-800 z-10'
-                                    : ''
-                            ]">
-                            <FlexRender v-if="!header.isPlaceholder"
-                                :render="header.column.columnDef.header" :props="header.getContext()" />
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
+            <TableHead
+              v-for="(header, i) in headerGroup.headers"
+              :key="`${header.id}-${rowsKey}`"
+              :aria-sort="
+                header.column.getIsSorted() === 'asc'
+                  ? 'ascending'
+                  : header.column.getIsSorted() === 'desc'
+                    ? 'descending'
+                    : undefined
+              "
+              :class="[
+                i === headerGroup.headers.length - 1
+                  ? 'sticky right-0 bg-gray-100 dark:bg-gray-800 z-10'
+                  : '',
+              ]"
+            >
+              <FlexRender
+                v-if="!header.isPlaceholder"
+                :render="header.column.columnDef.header"
+                :props="header.getContext()"
+              />
+            </TableHead>
+          </TableRow>
+        </TableHeader>
 
-                <TableBody>
-                    <template v-if="feedback === 'subtle' && loading">
-                        <TableRow v-for="index in Math.min(pageSize, 10)" :key="`skeleton-${index}`" aria-hidden="true" class="pointer-events-none">
-                            <TableCell v-for="column in table.getVisibleLeafColumns()" :key="column.id" class="h-12 px-3">
-                                <div class="h-3 rounded bg-muted/70" :class="column.id === 'select' ? 'w-4' : 'w-3/4 min-w-10'" />
-                            </TableCell>
-                        </TableRow>
-                    </template>
-                    <template v-else-if="data.length">
-                        <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
-                            <TableCell class="text-nowrap px-2 py-1.5" v-for="(cell, i) in row.getVisibleCells()"
-                                :key="cell.id" :class="[
-                                    i === row.getVisibleCells().length - 1
-                                        ? 'sticky right-0 bg-gray-50 dark:bg-gray-900 z-10'
-                                        : ''
-                                ]">
-                                <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
-                            </TableCell>
-                        </TableRow>
-                    </template>
+        <TableBody>
+          <template v-if="feedback === 'subtle' && loading">
+            <TableRow
+              v-for="index in Math.min(pageSize, 10)"
+              :key="`skeleton-${index}`"
+              aria-hidden="true"
+              class="pointer-events-none"
+            >
+              <TableCell
+                v-for="column in table.getVisibleLeafColumns()"
+                :key="column.id"
+                class="h-12 px-3"
+              >
+                <div
+                  class="h-3 rounded bg-muted/70"
+                  :class="column.id === 'select' ? 'w-4' : 'w-3/4 min-w-10'"
+                />
+              </TableCell>
+            </TableRow>
+          </template>
+          <template v-else-if="data.length">
+            <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
+              <TableCell
+                class="text-nowrap px-2 py-1.5"
+                v-for="(cell, i) in row.getVisibleCells()"
+                :key="cell.id"
+                :class="[
+                  i === row.getVisibleCells().length - 1
+                    ? 'sticky right-0 bg-gray-50 dark:bg-gray-900 z-10'
+                    : '',
+                ]"
+              >
+                <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+              </TableCell>
+            </TableRow>
+          </template>
 
-                    <TableRow v-else-if="!error">
-                        <TableCell v-if="loading" :colspan="columns.length" class="h-48" aria-busy="true" />
-                        <TableCell v-else :colspan="columns.length" class="h-24 text-center">
-                            <Empty>
-                                <EmptyHeader>
-                                    <EmptyMedia variant="icon">
-                                        <BadgeQuestionMark />
-                                    </EmptyMedia>
-                                    <EmptyTitle>{{ search.trim() ? 'Nenhum resultado para esta busca' : (emptyTitle || 'Nenhum registro encontrado') }}</EmptyTitle>
-                                    <EmptyDescription>
-                                        {{ search.trim() ? 'Tente outro termo ou limpe a busca para ver os registros.' : (emptyDescription || 'Não há registros para os filtros atuais. Revise os filtros ou adicione um novo cadastro.') }}
-                                    </EmptyDescription>
-                                </EmptyHeader>
-                            </Empty>
-                        </TableCell>
-                    </TableRow>
-                </TableBody>
-            </Table>
-            <div v-if="loading && feedback !== 'subtle'"
-                class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/90 backdrop-blur-[1px]"
-                role="status">
-                <img src="/images/infinite-spinner.svg" alt="" class="h-14 w-28 object-contain" />
-                <span class="sr-only">Carregando tabela</span>
-            </div>
-        </div>
-
-
-        <!-- Paginação -->
-        <div class="flex items-center justify-end space-x-2 py-2">
-            <div class="flex-1 text-sm text-muted-foreground ml-1">
-                Página {{ pageIndex + 1 }} de {{ totalPages }}
-            </div>
-            <div class="space-x-2">
-                <Button variant="outline" size="sm" :disabled="pageIndex === 0 || loading"
-                    @click="pageIndex = Math.max(pageIndex - 1, 0)">
-                    Anterior
-                </Button>
-                <Button variant="outline" size="sm" :disabled="pageIndex >= totalPages - 1 || loading"
-                    @click="pageIndex = Math.min(pageIndex + 1, totalPages - 1)">
-                    Próximo
-                </Button>
-            </div>
-        </div>
+          <TableRow v-else-if="!error">
+            <TableCell v-if="loading" :colspan="columns.length" class="h-48" aria-busy="true" />
+            <TableCell v-else :colspan="columns.length" class="h-24 text-center">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <BadgeQuestionMark />
+                  </EmptyMedia>
+                  <EmptyTitle>{{
+                    search.trim()
+                      ? 'Nenhum resultado para esta busca'
+                      : emptyTitle || 'Nenhum registro encontrado'
+                  }}</EmptyTitle>
+                  <EmptyDescription>
+                    {{
+                      search.trim()
+                        ? 'Tente outro termo ou limpe a busca para ver os registros.'
+                        : emptyDescription ||
+                          'Não há registros para os filtros atuais. Revise os filtros ou adicione um novo cadastro.'
+                    }}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+      <div
+        v-if="loading && feedback !== 'subtle'"
+        class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/90 backdrop-blur-[1px]"
+        role="status"
+      >
+        <img src="/images/infinite-spinner.svg" alt="" class="h-14 w-28 object-contain" />
+        <span class="sr-only">Carregando tabela</span>
+      </div>
     </div>
+
+    <!-- Paginação -->
+    <div
+      class="items-center gap-3 py-3"
+      :class="
+        paginationAlign === 'center'
+          ? 'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+          : 'flex flex-wrap'
+      "
+    >
+      <div
+        class="min-w-0 text-center text-xs text-muted-foreground md:text-left"
+        aria-live="polite"
+      >
+        Exibindo {{ data.length }} de {{ total }} {{ recordLabel }}
+      </div>
+      <nav
+        class="flex items-center gap-1"
+        :class="paginationAlign === 'center' ? 'justify-center' : 'ml-auto justify-end'"
+        aria-label="Paginação da tabela"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          class="h-8 w-8"
+          :disabled="pageIndex === 0 || refreshing"
+          aria-label="Anterior"
+          @click="pageIndex = Math.max(pageIndex - 1, 0)"
+        >
+          <ChevronLeft class="h-4 w-4" aria-hidden="true" /><span class="sr-only">Anterior</span>
+        </Button>
+        <template v-for="(page, index) in paginationItems" :key="`${page}:${index}`">
+          <span
+            v-if="page === 'ellipsis'"
+            class="hidden px-1 text-xs text-muted-foreground sm:inline"
+            aria-hidden="true"
+            >…</span
+          >
+          <Button
+            v-else
+            type="button"
+            :variant="page === pageIndex + 1 ? 'default' : 'outline'"
+            size="icon"
+            class="h-8 w-8"
+            :class="{
+              'hidden sm:inline-flex': page !== 1 && page !== totalPages && page !== pageIndex + 1,
+            }"
+            :aria-label="`Ir para página ${page}`"
+            :aria-current="page === pageIndex + 1 ? 'page' : undefined"
+            :disabled="refreshing"
+            @click="pageIndex = page - 1"
+            >{{ page }}</Button
+          >
+        </template>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          class="h-8 w-8"
+          :disabled="pageIndex >= totalPages - 1 || refreshing"
+          aria-label="Próximo"
+          @click="pageIndex = Math.min(pageIndex + 1, totalPages - 1)"
+        >
+          <ChevronRight class="h-4 w-4" aria-hidden="true" /><span class="sr-only">Próximo</span>
+        </Button>
+      </nav>
+      <div v-if="$slots['footer-summary']" class="min-w-0 md:justify-self-end">
+        <slot
+          name="footer-summary"
+          :rows="data"
+          :total="total"
+          :loading="refreshing"
+          :error="error"
+        />
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { useServerTable } from '@/composables/useServerTable';
-import { FlexRender, type Column, type ColumnDef } from '@tanstack/vue-table';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Input } from '../ui/input';
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu';
-import { Button } from '../ui/button';
-import { BadgeQuestionMark, Eye } from 'lucide-vue-next';
-import { computed, onUnmounted, watch } from 'vue';
-import { Search } from 'lucide-vue-next';
-import { useRoute } from 'vue-router';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
+import { useServerTable } from '@/composables/useServerTable'
+import { FlexRender, type Column, type ColumnDef } from '@tanstack/vue-table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { Input } from '../ui/input'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu'
+import { Button } from '../ui/button'
+import { BadgeQuestionMark, ChevronLeft, ChevronRight, Eye } from 'lucide-vue-next'
+import { computed, onUnmounted, watch } from 'vue'
+import { Search } from 'lucide-vue-next'
+import { useRoute } from 'vue-router'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty'
 
-const props = withDefaults(defineProps<{
-    columns: ColumnDef<any>[],
-    api: string,
+const props = withDefaults(
+  defineProps<{
+    columns: ColumnDef<any>[]
+    api: string
     filters?: Record<string, any> // 🔑 filtros externos opcionais
     /** Chave opcional para diferenciar tabelas que compartilham rota e endpoint. */
     stateKey?: string
@@ -194,76 +325,106 @@ const props = withDefaults(defineProps<{
     /** Skeleton nas consultas interativas; atualizações em segundo plano preservam os registros. */
     feedback?: 'overlay' | 'subtle'
     initialSearch?: string
-}>(), { feedback: 'subtle' })
+    recordLabel?: string
+    paginationAlign?: 'right' | 'center'
+  }>(),
+  { feedback: 'subtle', recordLabel: 'registros', paginationAlign: 'right' },
+)
 
 const route = useRoute()
 function columnLabel(column: Column<any>) {
-    const meta = column.columnDef.meta as { label?: string } | undefined
-    if (props.columnLabels?.[column.id]) return props.columnLabels[column.id]
-    if (meta?.label) return meta.label
-    if (typeof column.columnDef.header === 'string') return column.columnDef.header
-    return column.id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ')
+  const meta = column.columnDef.meta as { label?: string } | undefined
+  if (props.columnLabels?.[column.id]) return props.columnLabels[column.id]
+  if (meta?.label) return meta.label
+  if (typeof column.columnDef.header === 'string') return column.columnDef.header
+  return column.id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ')
 }
 const stateKey = props.stateKey || `${route.path}:${props.api}`
 
 const {
-    data,
-    pageIndex,
-    pageSize,
-    totalPages,
-    search,
-    setSearch,
-    table,
-    loading,
-    refreshing,
-    error,
-    fetchData,
-} = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch);
+  data,
+  pageIndex,
+  pageSize,
+  totalPages,
+  total,
+  search,
+  setSearch,
+  table,
+  loading,
+  refreshing,
+  error,
+  fetchData,
+} = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch)
+
+const paginationItems = computed<Array<number | 'ellipsis'>>(() => {
+  const last = totalPages.value
+  if (last <= 7) return Array.from({ length: last }, (_, index) => index + 1)
+  const current = pageIndex.value + 1
+  const pages = [...new Set([1, last, current - 1, current, current + 1])]
+    .filter((page) => page >= 1 && page <= last)
+    .sort((a, b) => a - b)
+  const result: Array<number | 'ellipsis'> = []
+  pages.forEach((page, index) => {
+    if (index && page - pages[index - 1] > 1) result.push('ellipsis')
+    result.push(page)
+  })
+  return result
+})
 
 const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
-watch(refreshing, value => emit('loading-change', value), { immediate: true })
+watch(refreshing, (value) => emit('loading-change', value), { immediate: true })
 
 // Identifica as linhas atualmente exibidas; ver o comentário no <TableHead> do cabeçalho.
 // A ordem das mesmas linhas não deve remontar o botão e perder o foco do menu.
-const rowsKey = computed(() => data.value.map((row: any) => String(row?.id)).sort().join(','))
+const rowsKey = computed(() =>
+  data.value
+    .map((row: any) => String(row?.id))
+    .sort()
+    .join(','),
+)
 
 let refreshTimer: ReturnType<typeof setInterval> | undefined
 function stopAutoRefresh() {
-    if (refreshTimer) clearInterval(refreshTimer)
-    refreshTimer = undefined
+  if (refreshTimer) clearInterval(refreshTimer)
+  refreshTimer = undefined
 }
 watch(
-    [() => props.autoRefresh?.intervalMs, () => props.autoRefresh?.when(data.value)],
-    ([intervalMs, active]) => {
-        stopAutoRefresh()
-        if (!active || !intervalMs || intervalMs <= 0) return
-        refreshTimer = setInterval(() => {
-            if (document.visibilityState !== 'hidden') void fetchData({ background: true })
-        }, intervalMs)
-    },
-    { immediate: true },
+  [() => props.autoRefresh?.intervalMs, () => props.autoRefresh?.when(data.value)],
+  ([intervalMs, active]) => {
+    stopAutoRefresh()
+    if (!active || !intervalMs || intervalMs <= 0) return
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') void fetchData({ background: true })
+    }, intervalMs)
+  },
+  { immediate: true },
 )
 onUnmounted(stopAutoRefresh)
 
 watch(
-    () => props.clearSearchToken,
-    () => setSearch(''),
+  () => props.clearSearchToken,
+  () => setSearch(''),
 )
 
-watch(
-    search,
-    (value) => props.onSearchChange?.(value),
-    { immediate: true },
-)
-
+watch(search, (value) => props.onSearchChange?.(value), { immediate: true })
 </script>
 
 <style scoped>
 .table-subtle :deep(thead),
-.table-subtle :deep(thead th) { background: hsl(var(--muted) / 0.4); }
-.table-subtle :deep(tbody td:last-child) { background: hsl(var(--background)); }
+.table-subtle :deep(thead th) {
+  background: hsl(var(--muted) / 0.4);
+}
+.table-subtle :deep(tbody td:last-child) {
+  background: hsl(var(--background));
+}
 .table-subtle :deep(tbody tr:hover),
-.table-subtle :deep(tbody tr:hover td:last-child) { background: hsl(var(--accent)); }
-.table-subtle :deep(tbody tr) { border-color: hsl(var(--border) / 0.65); }
-.table-subtle :deep(tbody td) { font-variant-numeric: tabular-nums; }
+.table-subtle :deep(tbody tr:hover td:last-child) {
+  background: hsl(var(--accent));
+}
+.table-subtle :deep(tbody tr) {
+  border-color: hsl(var(--border) / 0.65);
+}
+.table-subtle :deep(tbody td) {
+  font-variant-numeric: tabular-nums;
+}
 </style>

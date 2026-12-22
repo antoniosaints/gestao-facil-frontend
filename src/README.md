@@ -5,6 +5,7 @@
 
 ## Estrutura principal
 - `App.vue`: raiz visual da aplicação.
+- `components/layout/AppConfigProvider.vue`: provedor global das primitives Reka, alinhando o bloqueio de rolagem dos modais à faixa estável de scrollbar em `assets/main.css` no desktop. Deve envolver também portais e diálogos globais; não aplicar compensação manual adicional de largura nesses modais.
 - `main.ts`: bootstrap do app, plugins e registro global.
 - `assets/`: CSS principal e estilos compartilhados.
 - `components/`: componentes reutilizáveis, incluindo primitives de UI, modais compartilhados e padrões mobile como bottombar fixa.

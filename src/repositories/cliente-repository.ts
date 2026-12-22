@@ -1,12 +1,14 @@
 import type { ClientesFornecedores } from '@/types/schemas'
 import http from '@/utils/axios'
+import type { LinkCobrancaCliente, SelecaoDividasCliente } from '@/types/clienteCobranca'
 
 export type ClienteWhatsappPayload = { instanciaId?: number } & (
   | { tipo: 'COBRANCA'; cobrancaId: number }
   | { tipo: 'MENSAGEM'; mensagem: string }
   | { tipo: 'LANCAMENTO'; lancamentoId: number }
   | { tipo: 'ORCAMENTO_VENDA'; vendaId: number }
-  | { tipo: 'COMPROVANTE_VENDA'; vendaId: number; telefone?: string })
+  | { tipo: 'COMPROVANTE_VENDA'; vendaId: number; telefone?: string }
+)
 
 export type ClienteDetalhesTab = 'cobrancas' | 'lancamentos' | 'vendas' | 'ordens'
 
@@ -20,6 +22,23 @@ export interface ClienteDetalhesOperacionaisParams {
 }
 
 export class ClienteRepository {
+  static async gerarLinkPeriodo(id: number, payload: SelecaoDividasCliente & { chave: string }) {
+    const { data } = await http.post(`/clientes/${id}/cobrancas-periodo`, payload, {
+      showAppAccessPrompt: true,
+    })
+    return data.data as LinkCobrancaCliente
+  }
+  static async exportarDividasPdf(
+    id: number,
+    payload: SelecaoDividasCliente & {
+      cobrancaId?: number
+      selecaoChave?: string
+      incluirPixManual?: boolean
+      chavePixEsperada?: string
+    },
+  ) {
+    return http.post(`/clientes/${id}/dividas-periodo/pdf`, payload, { responseType: 'blob' })
+  }
   static async get(id: number) {
     const data = await http.get(`/clientes/${id}`)
     return data.data
@@ -57,7 +76,9 @@ export class ClienteRepository {
     return data.data
   }
   static async enviarWhatsapp(id: number, payload: ClienteWhatsappPayload) {
-    const { data } = await http.post(`/clientes/${id}/whatsapp/enviar`, payload, { showAppAccessPrompt: true })
+    const { data } = await http.post(`/clientes/${id}/whatsapp/enviar`, payload, {
+      showAppAccessPrompt: true,
+    })
     return data.data
   }
   static async select2(search?: string) {

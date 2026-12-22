@@ -1,18 +1,91 @@
-import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { shallowMount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import DetalhesCliente from './DetalhesCliente.vue'
+import ClientePerfilSidebar from './partials/ClientePerfilSidebar.vue'
+import ClienteFinanceiroResumo from './partials/ClienteFinanceiroResumo.vue'
+import { Button } from '@/components/ui/button'
+import { ClienteRepository } from '@/repositories/cliente-repository'
+import { useClientesStore } from '@/stores/clientes/useClientes'
+import { useUiStore } from '@/stores/ui/uiStore'
 
-describe('DetalhesCliente mobile spacing', () => {
-  const source = readFileSync(resolve(process.cwd(), 'src/pages/clientes/DetalhesCliente.vue'), 'utf8')
-
-  it('does not stack page padding on top of the layout padding', () => {
-    expect(source).toContain('<div class="space-y-4">')
-    expect(source).not.toContain('space-y-6 p-4')
+vi.mock('@/router', () => ({ default: { push: vi.fn() } }))
+vi.mock('vue-toastification', () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }),
+}))
+vi.mock('@/repositories/cliente-repository', () => ({
+  ClienteRepository: { getStats: vi.fn(), get: vi.fn() },
+}))
+const stats = {
+  cliente: { id: 28, nome: 'Cliente de teste', tipo: 'CLIENTE', status: 'ATIVO' },
+  vendas: { total: 1800, quantidade: 3, lucroEstimado: 400 },
+  os: { total: 200, quantidade: 1 },
+  financeiro: { pendenteReceber: 100, pendentePagar: 20 },
+  score: { valor: 72, faixa: 'BOM' },
+}
+const wrappers: ReturnType<typeof shallowMount>[] = []
+beforeEach(() => {
+  vi.mocked(ClienteRepository.getStats).mockReset().mockResolvedValue(stats)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+  wrappers.splice(0).forEach((w) => w.unmount())
+  vi.restoreAllMocks()
+})
+async function render() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const ui = useUiStore()
+  vi.spyOn(ui, 'loadAppModules').mockResolvedValue({})
+  const edit = vi.spyOn(useClientesStore(), 'openUpdate').mockResolvedValue()
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/clientes/:id', name: 'clientes-detalhes', component: { render: () => null } },
+    ],
   })
-
-  it('uses compact card padding on mobile and the standard padding from sm up', () => {
-    expect(source).toContain('gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-6')
-    expect(source).toContain('<CardContent class="space-y-4 p-3 sm:p-4">')
-    expect(source).toContain('<CardContent class="flex items-start gap-3 p-3 sm:p-4">')
+  await router.push('/clientes/28')
+  const wrapper = shallowMount(DetalhesCliente, {
+    global: { plugins: [pinia, router], renderStubDefaultSlot: true },
   })
+  wrappers.push(wrapper)
+  await flushPromises()
+  return { wrapper, edit, ui }
+}
+
+it('carrega o cliente e fornece os mesmos dados ao painel financeiro e à lateral', async () => {
+  const { wrapper } = await render()
+  expect(ClienteRepository.getStats).toHaveBeenCalledWith(28)
+  expect(wrapper.text()).toContain('Cliente de teste')
+  expect(wrapper.findComponent(ClientePerfilSidebar).props()).toMatchObject({
+    cliente: stats.cliente,
+    vendas: stats.vendas,
+    ordens: stats.os,
+    financeiro: stats.financeiro,
+  })
+  expect(wrapper.findComponent(ClienteFinanceiroResumo).props()).toMatchObject({
+    financeiro: stats.financeiro,
+    score: stats.score,
+  })
+})
+
+it('o botão de edição na lateral abre o cadastro do cliente atual', async () => {
+  const { wrapper, edit } = await render()
+  wrapper.findComponent(ClientePerfilSidebar).vm.$emit('editar')
+  await flushPromises()
+  expect(edit).toHaveBeenCalledWith(28)
+})
+
+it('oferece nova tentativa quando falha o carregamento do cliente', async () => {
+  vi.mocked(ClienteRepository.getStats).mockRejectedValueOnce(new Error('Offline'))
+  const { wrapper } = await render()
+  expect(wrapper.text()).toContain('Falha ao carregar estatisticas')
+  await wrapper
+    .findAllComponents(Button)
+    .find((button) => button.text() === 'Tentar novamente')!
+    .trigger('click')
+  await flushPromises()
+  expect(ClienteRepository.getStats).toHaveBeenCalledTimes(2)
+  expect(wrapper.findComponent(ClientePerfilSidebar).exists()).toBe(true)
 })
