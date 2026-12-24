@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, provide, ref } from "vue"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectGroup } from "@/components/ui/select"
@@ -43,6 +48,7 @@ const eventosComputed = computed(() => {
     return result
 })
 
+const filterFeedback = provideFilterFeedback({ filters: () => ({ arenaId: arenaIdFilter.value, status: statusFilter.value }), clear: () => { arenaIdFilter.value = null; arenaLabel.value = undefined; statusFilter.value = 'null' } })
 </script>
 
 <template>
@@ -60,6 +66,7 @@ const eventosComputed = computed(() => {
                 </div>
             </CardTitle>
             <div class="flex gap-2">
+                <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
                 <Select v-model="visualizacao">
                     <SelectTrigger class="w-[160px]">
                         <SelectValue placeholder="Visualização" />
@@ -72,8 +79,9 @@ const eventosComputed = computed(() => {
                     </SelectContent>
                 </Select>
                 <Select v-model="statusFilter">
-                    <SelectTrigger class="col-span-6 md:col-span-2">
-                        <SelectValue placeholder="Selecione o status" />
+                    <SelectTrigger class="col-span-6 md:col-span-2 relative overflow-visible">
+                      <SelectValue placeholder="Selecione o status" />
+                      <FilterCount :count="filterFeedback.count.value" />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectGroup>

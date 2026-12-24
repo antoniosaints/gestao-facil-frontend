@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -1314,6 +1317,8 @@ onBeforeUnmount(() => {
   teardownMenuToolbar()
   clearTrackingMap()
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ categoria: activeCategory.value }), search: searchTerm, clear: () => { activeCategory.value = 'todos' } })
 </script>
 
 <template>
@@ -1396,6 +1401,7 @@ onBeforeUnmount(() => {
                   <Search class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                   <Input v-model="searchTerm" class="h-11 rounded-xl border bg-stone-100 dark:bg-gray-900 pl-10 shadow-none focus-visible:ring-primary/30" placeholder="Buscar no cardápio" />
                 </div>
+                <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
                 <div class="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
                   <button v-for="category in categories" :key="category.key" type="button" class="category-chip" :class="{ active: activeCategory === category.key }" @click="activeCategory = category.key">
                     {{ category.name }}

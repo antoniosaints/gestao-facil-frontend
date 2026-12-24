@@ -74,7 +74,7 @@
             :key="tableUpdate"
             :columns="transferColumns"
             api="/v1/ourive/repasses"
-            :filters="{ status: 'PENDENTE', update: tableUpdate }"
+            :fixed-filter-keys="['status']" :filters="{ status: 'PENDENTE', update: tableUpdate }"
           />
         </CardContent>
       </Card>

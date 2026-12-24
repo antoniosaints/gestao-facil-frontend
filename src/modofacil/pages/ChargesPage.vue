@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { Textarea } from '@/components/ui/textarea'
@@ -62,6 +65,8 @@ async function confirm() {
     await load()
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => { page.value = 1 } })
 </script>
 <template>
   <PageFrame>
@@ -84,7 +89,8 @@ async function confirm() {
         v-model="search"
         @input="page = 1"
     /></label>
-    <p class="text-xs text-muted-foreground">{{ matches.length }} cobrança(s) encontrada(s).</p>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<p class="text-xs text-muted-foreground">{{ matches.length }} cobrança(s) encontrada(s).</p>
     <RecordsTable
       :rows="visible"
       :loading="loading"

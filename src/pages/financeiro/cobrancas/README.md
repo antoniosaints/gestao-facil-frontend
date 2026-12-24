@@ -1,5 +1,9 @@
 # Cobranças operacionais
 
+A tabela mostra **Origem vinculada**, preservando a observação em sua própria coluna. Os cards mobile usam os mesmos atalhos em `OrigensCobranca.vue`. O backend carrega os vínculos em lote para desktop e mobile: lançamentos das parcelas, vendas, OS, empréstimos relacionados ao lançamento, contratos, reservas (incluindo Arena), pedidos da loja e do restaurante. Cobranças de várias parcelas mostram todos os lançamentos distintos, sem repetir uma origem; depois dos três primeiros, os demais ficam em uma lista expansível.
+
+Os atalhos usam `EntityLink`, respeitando as permissões e os apps ativos. Sem vínculo, o sistema mostra **Sem vínculo**. O ID de uma parcela nunca é usado como ID do lançamento. As telas com detalhes em modal recebem a origem pela URL e consultam o registro pelo ID, mesmo quando ele não está na página ou no filtro atual da listagem.
+
 Desktop e mobile usam a mesma política de exclusão em `chargeDeletionPolicy.ts`. A opção **Excluir** aceita cobranças canceladas/estornadas e links de checkout Mercado Pago pendentes, inclusive os registros legados `CCP_` e preferências `collector-uuid`. Um URL sozinho não identifica um checkout: PIX/boleto com ID numérico continuam exigindo cancelamento ou estorno; a exceção anterior de root para pendentes permanece. Cobranças efetivadas continuam bloqueadas para todos.
 
 Registros legados `CCP_`/`CCL_` são reconhecidos pelo identificador mesmo quando `externalLink` não foi salvo. Nesse caso, a exclusão também limpa os vínculos restritivos; não depende de haver um botão **Visualizar**. Preferências `collector-uuid` continuam exigindo URL para identificação, e IDs numéricos de pagamento permanecem protegidos.

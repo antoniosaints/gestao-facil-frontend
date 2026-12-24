@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import FormSelect from '../components/FormSelect.vue'
 import ModalAction from '../components/ModalAction.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
@@ -22,6 +25,8 @@ const { rows, page, pages, total, search, loading, error, load, reloadAfterDelet
   () => ({ status: status.value || undefined, tipo: tipo.value || undefined }),
 )
 onMounted(() => load())
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.value, tipo: tipo.value }), search, clear: () => { status.value = ''; tipo.value = ''; void load(true) } })
 </script>
 <template>
   <section class="min-w-0 rounded-[8px] border border-border bg-card p-4 sm:p-5">
@@ -72,7 +77,8 @@ onMounted(() => load())
           ]"
       /></label>
       <button :disabled="loading">Buscar</button>
-    </form>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</form>
     <Feedback :error="error" @retry="load()" />
     <RecordsTable
       class="[&_td]:!py-2 [&_td]:!leading-tight"

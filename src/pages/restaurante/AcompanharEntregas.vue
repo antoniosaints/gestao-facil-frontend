@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -491,10 +494,18 @@ onBeforeUnmount(() => {
   map = null
   mapLayers = null
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { search.value = ''; filter.value = 'TODOS' },
+  count: () => Number(filter.value !== 'TODOS'),
+  search: search,
+})
 </script>
 
 <template>
   <section class="delivery-tracker-page">
+
+<ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+
     <div class="delivery-tracker">
       <div class="delivery-map-shell">
         <div

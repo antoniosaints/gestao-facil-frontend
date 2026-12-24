@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { computed, onMounted, ref } from 'vue'
@@ -152,6 +155,10 @@ function formatarDataHora(valor?: string | null) {
 }
 
 onMounted(carregar)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { status.value = 'TODOS'; aplicarPreset('month') },
+  count: () => Number(status.value !== 'TODOS') + Number(presetAtivo.value !== 'month'),
+})
 </script>
 
 <template>
@@ -175,7 +182,8 @@ onMounted(carregar)
       <Button variant="outline" :disabled="loading" @click="carregar">
         <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />Atualizar
       </Button>
-    </header>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</header>
 
     <section class="rounded-md border bg-card p-3 md:p-4">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-end">

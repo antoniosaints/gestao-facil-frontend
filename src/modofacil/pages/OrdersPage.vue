@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import FormSelect from '../components/FormSelect.vue'
 import ModalAction from '../components/ModalAction.vue'
@@ -47,6 +50,8 @@ async function pdf(row: Row) {
     downloading.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.value }), search, clear: () => { status.value = ''; void load(true) } })
 </script>
 <template>
   <PageFrame
@@ -92,7 +97,8 @@ async function pdf(row: Row) {
               ].map(([value, label]) => ({ value: value, label: label })),
             ]" /></label
         ><button :disabled="loading">Buscar</button>
-      </form>
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</form>
       <Feedback :error="error" @retry="load()" />
       <Feedback :error="downloadError" @retry="pdfOrder && pdf(pdfOrder)" />
       <p v-if="downloading" role="status" class="!mb-0 text-xs text-muted-foreground">

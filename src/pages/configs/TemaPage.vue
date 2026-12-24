@@ -35,6 +35,29 @@
       </CardHeader>
 
       <CardContent class="space-y-7 p-5 lg:p-6">
+        <section
+          class="flex items-center justify-between gap-4 rounded-xl border bg-card p-4"
+          aria-labelledby="baixa-cor-title"
+        >
+          <div class="space-y-1">
+            <label id="baixa-cor-title" for="modo-baixa-cor" class="font-semibold"
+              >Modo baixa cor</label
+            >
+            <p id="baixa-cor-description" class="max-w-2xl text-sm text-muted-foreground">
+              Deixa badges, cards, textos, ícones e gráficos em tons de cinza do tema escolhido.
+              Botões, menus e ações importantes mantêm a cor primária.
+            </p>
+          </div>
+          <Switch
+            id="modo-baixa-cor"
+            v-model="form.baixaCor"
+            aria-label="Modo baixa cor"
+            aria-describedby="baixa-cor-description"
+            :disabled="loading"
+            @update:model-value="aplicarPreview"
+          />
+        </section>
+
         <section class="space-y-3">
           <div>
             <h3 class="font-medium">Paletas rápidas</h3>
@@ -59,6 +82,7 @@
                   ]"
                   :key="cor"
                   class="h-9 w-9 rounded-full outline outline-2 -outline-offset-1 outline-background"
+                  data-color-preview
                   :style="{ backgroundColor: cor }"
                 />
               </span>
@@ -106,7 +130,8 @@
                       :aria-label="field.label"
                       @input="aplicarPreview"
                     />
-                    <input placeholder="#000000"
+                    <input
+                      placeholder="#000000"
                       v-model="form[field.key]"
                       type="text"
                       maxlength="7"
@@ -346,6 +371,7 @@
             <article
               v-for="mode in previewModes"
               :key="mode"
+              data-low-color-preview
               class="overflow-hidden rounded-md shadow-[var(--shadow-theme-preview)]"
               :style="previewContainerStyle(mode)"
             >
@@ -398,7 +424,11 @@
                     <div class="h-2 overflow-hidden rounded-full bg-black/10">
                       <div
                         class="h-full w-[72%] rounded-full"
-                        :style="{ backgroundColor: palette(mode).primary }"
+                        :style="{
+                          backgroundColor: form.baixaCor
+                            ? palette(mode).mutedForeground
+                            : palette(mode).primary,
+                        }"
                       />
                     </div>
                   </div>
@@ -488,7 +518,11 @@ const savedLoadingStyle = ref(uiStore.estiloCarregamento)
 const estiloCarregamento = ref(savedLoadingStyle.value)
 const loadingOptions: { value: EstiloCarregamento; title: string; description: string }[] = [
   { value: 'ATUAL', title: 'Atual', description: 'Usa o indicador atual de cada área.' },
-  { value: 'ANIMADO', title: 'SVG animado', description: 'Mostra um painel animado no centro da tela.' },
+  {
+    value: 'ANIMADO',
+    title: 'SVG animado',
+    description: 'Mostra um painel animado no centro da tela.',
+  },
 ]
 const navigationStyles: Array<{
   value: UiNavigationStyle
@@ -643,7 +677,14 @@ function aplicarPreview() {
 
 function aplicarPreset(theme: Partial<ThemeCustomization>) {
   // Mantém a fonte e o arredondamento escolhidos ao trocar apenas a paleta de cores.
-  assignTheme({ ...theme, radius: form.radius, fonte: form.fonte })
+  assignTheme({
+    ...theme,
+    radius: form.radius,
+    fonte: form.fonte,
+    tamanhoFonte: form.tamanhoFonte,
+    bordaBadgeCell: form.bordaBadgeCell,
+    baixaCor: form.baixaCor,
+  })
 }
 
 function selecionarFonte(fonte: string) {
@@ -708,7 +749,8 @@ onMounted(async () => {
       ? (estiloSalvo as UiNavigationStyle)
       : 'PADRAO'
     const loadingStyle = response.data?.estiloCarregamento === 'ANIMADO' ? 'ANIMADO' : 'ATUAL'
-    if (estiloCarregamento.value === savedLoadingStyle.value) estiloCarregamento.value = loadingStyle
+    if (estiloCarregamento.value === savedLoadingStyle.value)
+      estiloCarregamento.value = loadingStyle
     savedLoadingStyle.value = loadingStyle
     assignTheme(theme)
   } catch (error) {

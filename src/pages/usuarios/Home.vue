@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import { clearFilterValues } from '@/utils/filterFeedback'
+
 import Tabela from './tabela/Tabela.vue';
 import Mobile from './tabela/Mobile.vue';
 import { useUiStore } from '@/stores/ui/uiStore';
@@ -7,6 +11,9 @@ import UsuarioModal from './modais/UsuarioModal.vue';
 import { useUsuarioStore } from '@/stores/usuarios/useUsuarios';
 const store = useUsuarioStore();
 const uiStore = useUiStore()
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearFilterValues(store.filters); store.updateTable() },
+})
 </script>
 
 <template>
@@ -30,6 +37,7 @@ const uiStore = useUiStore()
             </div>
         </div>
         <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
+            <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
             <Tabela />
         </div>
         <div v-else class="overflow-x-auto rounded-lg">

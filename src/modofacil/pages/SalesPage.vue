@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import FormSelect from '../components/FormSelect.vue'
@@ -48,6 +51,8 @@ async function receipt(row: Row) {
     downloading.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.value }), search, clear: () => { status.value = ''; void load(true) } })
 </script>
 <template>
   <PageFrame
@@ -99,7 +104,8 @@ async function receipt(row: Row) {
               { value: 'CANCELADA', label: 'Cancelada' },
             ]" /></label
         ><button :disabled="loading">Buscar</button>
-      </form>
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</form>
       <Feedback :error="error" @retry="load()" />
       <Feedback :error="downloadError" @retry="receiptSale && receipt(receiptSale)" />
       <p v-if="downloading" role="status" class="!mb-0 text-xs text-muted-foreground">

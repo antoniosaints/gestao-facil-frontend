@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import '../products.css'
@@ -112,6 +115,10 @@ watch(() => route.query.categoria, (value) => {
 }, { immediate: true })
 
 onMounted(() => store.resetSelectedCategoriaIds())
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { search.value = ''; showSearchModal.value = false },
+  search: search,
+})
 </script>
 
 <template>
@@ -136,6 +143,7 @@ onMounted(() => store.resetSelectedCategoriaIds())
     </div>
 
     <div class="hidden overflow-x-auto rounded-lg md:block">
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       <Tabela />
     </div>
 
@@ -195,7 +203,7 @@ onMounted(() => store.resetSelectedCategoriaIds())
       </div>
     </div>
 
-    <ModalView v-model:open="showSearchModal" title="Buscar categorias" description="Encontre categorias do catálogo pelo nome ou identificador." desktop-variant="sheet">
+    <ModalView v-model:open="showSearchModal" title="Buscar categorias" description="Encontre categorias do catálogo pelo nome ou identificador." mobile-variant="dialog">
       <div class="space-y-3 px-4">
         <Input
           v-model="search"

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -199,7 +204,7 @@ function applySearch() {
 
 function clearFilters() {
   store.filters.search = ''
-  store.filters.status = 'ABERTA,PENDENTE'
+  store.filters.status = 'TODOS'
   store.filters.inicio = null
   store.filters.fim = null
   store.filters.page = 1
@@ -418,10 +423,14 @@ watch(
 )
 
 onMounted(loadComandas)
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearFilters() },
+})
 </script>
 
 <template>
   <div>
+
     <div class="mb-4 flex flex-col justify-between gap-3 md:flex-row">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
@@ -431,11 +440,12 @@ onMounted(loadComandas)
         <p class="text-sm text-muted-foreground">Controle operacional de comandas.</p>
       </div>
 
-      <div class="hidden items-center gap-2 md:flex">
+      <div class="hidden flex-wrap items-center gap-2 md:flex">
         <Input v-model="store.filters.search" type="search" placeholder="Buscar numero, cliente, observacao ou item" class="w-72" @keyup.enter="applySearch" />
         <Select v-model="store.filters.status">
-          <SelectTrigger class="w-[190px]">
+          <SelectTrigger class="w-[190px] relative overflow-visible">
             <SelectValue placeholder="Status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="TODOS">Todos os status</SelectItem>
@@ -446,6 +456,7 @@ onMounted(loadComandas)
             <SelectItem value="CANCELADA">Canceladas</SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" aria-label="Buscar comandas" @click="applySearch">
           <Search class="h-4 w-4" />
         </Button>

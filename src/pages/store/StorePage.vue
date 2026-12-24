@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -692,6 +697,11 @@ watch(() => route.query.app, code => {
   const requestedApp = modulos.value.find(modulo => modulo.codigo === code)
   if (requestedApp) abrirDetalhes(requestedApp)
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { search.value = ''; statusFilter.value = 'TODOS' },
+  count: () => Number(statusFilter.value !== 'TODOS'),
+  search: search,
+})
 </script>
 
 <template>
@@ -727,9 +737,11 @@ watch(() => route.query.app, code => {
         />
       </div>
 
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       <Select v-model="statusFilter">
-        <SelectTrigger class="w-full rounded-lg border-border/70 bg-card/80">
+        <SelectTrigger class="w-full rounded-lg border-border/70 bg-card/80 relative overflow-visible">
           <SelectValue placeholder="Filtrar por status" />
+          <FilterCount :count="filterFeedback.count.value" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="TODOS">Todos</SelectItem>

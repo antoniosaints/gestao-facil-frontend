@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
@@ -285,6 +290,14 @@ watch(() => osStore.filters.update, () => {
 onMounted(() => {
   void Promise.all([carregarPainel(), carregarEventos()])
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { applyPreset('month') },
+  count: () => Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -315,9 +328,16 @@ onMounted(() => {
             {{ preset.label }}
           </button>
         </div>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true">
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+        >
           <Filter class="h-4 w-4" /> Período
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="icon" aria-label="Atualizar painel" class="h-9 w-9" :disabled="loading" @click="carregarPainel">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>

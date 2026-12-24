@@ -3,6 +3,7 @@ import { includesSearchText } from '@/utils/searchText'
 
 import { computed, ref, watch } from 'vue'
 import {
+  ChartColumn,
   ChevronDown,
   ChevronRight,
   CornerDownRight,
@@ -39,6 +40,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  (e: 'detalhes', node: CategoriaArvoreNode): void
   (e: 'nova-sub', node: CategoriaArvoreNode): void
   (e: 'editar', node: CategoriaArvoreNode): void
   (e: 'excluir', node: CategoriaArvoreNode): void
@@ -333,6 +335,11 @@ watch(
 
         <span class="ml-auto flex shrink-0 items-center gap-1">
           <span class="hidden text-[11px] text-muted-foreground lg:inline">{{ linha.Uid }}</span>
+          <button type="button" :aria-label="`Ver detalhes de ${linha.nome}`" title="Ver detalhes financeiros"
+            class="inline-flex min-h-8 items-center gap-1 rounded px-1.5 text-primary hover:bg-muted"
+            @click.stop="emit('detalhes', linha)">
+            <ChartColumn class="h-4 w-4" /><span class="hidden md:inline">Detalhes</span>
+          </button>
           <button
             type="button"
             title="Nova subcategoria"

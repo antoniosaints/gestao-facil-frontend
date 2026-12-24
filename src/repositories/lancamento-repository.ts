@@ -110,6 +110,12 @@ function serializeFinancialDates(payload: object) {
 }
 
 export class LancamentosRepository {
+  static async detalhesCategoria(id: number, ano: number, incluirSubcategorias: boolean, signal?: AbortSignal) {
+    const { data } = await http.get<{ data: import('@/types/categoriaFinanceiraDetalhes').CategoriaFinanceiraDetalhes }>(`/lancamentos/categorias/${id}/detalhes`, {
+      params: { ano, incluirSubcategorias }, signal,
+    })
+    return data.data
+  }
   static async listarCategorias() {
     const data = await http.get(`/lancamentos/categorias`)
     return data.data

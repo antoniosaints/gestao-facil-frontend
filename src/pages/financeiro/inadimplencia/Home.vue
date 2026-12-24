@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { promptAppAccess } from '@/composables/useAppAccessPrompt'
 import { hasPermission } from '@/hooks/authorize'
@@ -12,6 +17,7 @@ import {
   ChevronRight,
   ExternalLink,
   MessageCircle,
+  QrCode,
   RotateCw,
   Search,
   Send,
@@ -51,6 +57,7 @@ import {
 import LembreteModal from './LembreteModal.vue'
 import ConfiguracoesModal from './ConfiguracoesModal.vue'
 import CobrancaRapidaModal from './CobrancaRapidaModal.vue'
+import AcoesCobrancaModal from './AcoesCobrancaModal.vue'
 
 const toast = useToast()
 const uiStore = useUiStore()
@@ -90,6 +97,13 @@ const modalTargetId = ref<number | null>(null)
 const configOpen = ref(false)
 const cobrancaRapidaOpen = ref(false)
 const cobrancaRapidaItem = ref<InadimplenciaItem | null>(null)
+const acoesCobrancaOpen = ref(false)
+const acoesCobrancaItem = ref<InadimplenciaItem | null>(null)
+
+function abrirAcoesCobranca(item: InadimplenciaItem) {
+  acoesCobrancaItem.value = item
+  acoesCobrancaOpen.value = true
+}
 
 function padraoDias(): number[] {
   return sistemaConfig.value?.dias?.length ? [...sistemaConfig.value.dias] : [-3, -1, 0, 1]
@@ -321,6 +335,14 @@ async function enviarAgora(mensagem?: string) {
 }
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { search.value = ''; const changed = status.value !== 'TODOS'; status.value = 'TODOS'; if (!changed) aplicarFiltros() },
+  count: () => Number(status.value !== 'TODOS'),
+  search,
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -378,8 +400,9 @@ onMounted(load)
         @keyup.enter="aplicarFiltros"
       />
       <Select v-model="status">
-        <SelectTrigger class="w-full md:w-[200px]">
+        <SelectTrigger class="w-full md:w-[200px] relative overflow-visible">
           <SelectValue placeholder="Status" />
+          <FilterCount :count="filterFeedback.count.value" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="TODOS">Todos a receber</SelectItem>
@@ -394,6 +417,7 @@ onMounted(load)
       </Button>
     </div>
 
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     <!-- Barra de ações em massa -->
     <div
       v-if="selected.size"
@@ -473,6 +497,9 @@ onMounted(load)
             </td>
             <td class="px-3 py-2">
               <div class="flex justify-end gap-1">
+                <Button size="sm" variant="outline" :disabled="!item.cliente" @click="abrirAcoesCobranca(item)">
+                  <QrCode class="h-4 w-4" />Cobrar / PDF
+                </Button>
                 <Button size="icon" variant="ghost" v-tooltip="'Configurar lembrete deste lançamento'" @click="abrirOverride(item)">
                   <Settings2 class="h-4 w-4" />
                 </Button>
@@ -536,6 +563,7 @@ onMounted(load)
               @update:model-value="(value) => alternarLembrete(item, value)"
             />
             <div class="flex gap-1">
+              <Button size="sm" variant="outline" :disabled="!item.cliente" aria-label="Gerar PIX, PDF ou copiar mensagem" @click="abrirAcoesCobranca(item)"><QrCode class="h-4 w-4" /></Button>
               <Button size="sm" variant="outline" @click="abrirOverride(item)"><Settings2 class="h-4 w-4" /></Button>
               <Button size="sm" variant="outline" :disabled="!item.cliente" @click="abrirCliente(item)"><UserCog class="h-4 w-4" /></Button>
               <RouterLink :to="`/financeiro/detalhes?id=${item.id}`">
@@ -570,6 +598,8 @@ onMounted(load)
     />
 
     <ConfiguracoesModal v-model:open="configOpen" @salvo="load" />
+    <AcoesCobrancaModal v-model:open="acoesCobrancaOpen" :item="acoesCobrancaItem"
+      :template="acoesCobrancaItem?.lembrete.mensagemCustom || sistemaConfig?.mensagemModelo || 'Olá {cliente}, o total das parcelas selecionadas é {valor}. Total atrasado: {totalAtrasado}.'" />
     <CobrancaRapidaModal
       v-model:open="cobrancaRapidaOpen"
       :cliente="cobrancaRapidaItem?.cliente?.nome"

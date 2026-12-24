@@ -108,7 +108,7 @@ function limparFiltro() {
     v-model:open="open"
     title="Filtrar vendas"
     size="lg"
-    desktop-variant="sheet"
+    mobile-variant="dialog"
     description="Preencha os dados para filtrar as vendas"
   >
     <div class="flex flex-col px-4">

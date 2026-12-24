@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import { clearFilterValues } from '@/utils/filterFeedback'
+
 import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
@@ -32,6 +36,9 @@ async function excluirEmLote() {
         toast.error('Erro ao excluir os serviços')
     }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearFilterValues(store.filters); store.updateTable() },
+})
 </script>
 
 <template>
@@ -73,6 +80,7 @@ async function excluirEmLote() {
             </div>
         </div>
         <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
+            <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
             <Tabela @loading-change="tableLoading = $event" />
         </div>
         <div v-else class="overflow-x-auto rounded-lg">

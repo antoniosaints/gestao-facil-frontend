@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import ListingHeader from '@/components/tabela/ListingHeader.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { provideListingContext } from '@/composables/useListingContext'
-const props = defineProps<{ clienteId?: number }>()
+const props = defineProps<{ clienteId?: number; actionsTarget?: HTMLElement | null }>()
 import { ref as loadingRef } from 'vue'
 const tableLoading = loadingRef(true)
 
@@ -519,19 +522,28 @@ useSocketEvent('financeiro:updated', () => {
   store.updateTable()
   loadFilterOptions()
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filters),
+  clear: () => { clearAndApplyFilters() },
+  open: () => { openFiltersModal.value = true },
+})
 </script>
 
 <template>
   <div class="operations-workspace">
-    <div class="mb-2 flex flex-col justify-between gap-3 xl:flex-row">
-      <div>
-        <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
-          <Wallet class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
-          Lançamentos
-        </h2>
-        <p class="text-sm text-muted-foreground">Lançamentos financeiros do sistema</p>
-      </div>
-      <div class="hidden flex-wrap items-center justify-start xl:justify-end gap-2 md:flex">
+    <ListingHeader
+      :embedded="Boolean(clienteId)"
+      :actions-target="actionsTarget"
+      actions-label="Ações dos lançamentos"
+      class="mb-2"
+    >
+      <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
+        <Wallet class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
+        Lançamentos
+      </h2>
+      <p class="text-sm text-muted-foreground">Lançamentos financeiros do sistema</p>
+      <template #actions>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline">
@@ -594,8 +606,8 @@ useSocketEvent('financeiro:updated', () => {
         >
           <RotateCw class="h-4 w-4" :class="{ 'motion-safe:animate-spin': tableLoading }" />
         </Button>
-      </div>
-    </div>
+      </template>
+    </ListingHeader>
 
     <section
       ref="quickFiltersContainer"
@@ -683,12 +695,12 @@ useSocketEvent('financeiro:updated', () => {
       content-class="operations-dialog"
       v-model:open="openFiltersModal"
       title="Filtros avançados"
-      description="Aplique filtros estruturados na listagem principal de lançamentos."
-      size="lg"
-      desktop-variant="sheet"
+      description="Combine período, valores e dados do lançamento."
+      size="2xl"
+      mobile-variant="dialog"
     >
-      <div class="grid gap-4 px-4 md:grid-cols-2">
-        <div class="space-y-2">
+      <div class="grid content-start gap-x-4 gap-y-3 px-4 sm:grid-cols-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do
             lançamento: início</label
@@ -699,7 +711,7 @@ useSocketEvent('financeiro:updated', () => {
             :teleport="true"
           />
         </div>
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do
             lançamento: fim</label
@@ -711,7 +723,7 @@ useSocketEvent('financeiro:updated', () => {
           />
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><DollarSign class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Valor
             mínimo</label
@@ -724,7 +736,7 @@ useSocketEvent('financeiro:updated', () => {
             placeholder="0,00"
           />
         </div>
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><DollarSign class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Valor
             máximo</label
@@ -738,7 +750,7 @@ useSocketEvent('financeiro:updated', () => {
           />
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><ArrowDownUp class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Tipo</label
           >
@@ -754,7 +766,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><CheckCircle2
               class="h-3.5 w-3.5 text-muted-foreground"
@@ -775,7 +787,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><GitBranch
               class="h-3.5 w-3.5 text-muted-foreground"
@@ -794,7 +806,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><GitBranch class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Origem</label
           >
@@ -809,7 +821,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><Ban class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Parcelas
             ignoradas</label
@@ -826,7 +838,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><Wallet class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Conta
             financeira</label
@@ -844,7 +856,7 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><Tags class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Categoria</label
           >
@@ -865,19 +877,20 @@ useSocketEvent('financeiro:updated', () => {
           </Select>
         </div>
 
-        <div v-if="!clienteId" class="space-y-2 md:col-span-2">
+        <div v-if="!clienteId" class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><Users class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Cliente /
             fornecedor</label
           >
           <Select2Ajax v-model="filtros.clienteId" url="/clientes/select2" allowClear />
         </div>
-
-        <div class="flex flex-wrap justify-end gap-2 md:col-span-2">
-          <Button variant="outline" @click="openFiltersModal = false">Cancelar</Button>
-          <Button @click="applyFilters"> <Filter class="h-4 w-4" /> Aplicar </Button>
-        </div>
       </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <Button variant="outline" @click="openFiltersModal = false">Cancelar</Button>
+          <Button @click="applyFilters"><Filter class="h-4 w-4" />Aplicar filtros</Button>
+        </div>
+      </template>
     </ModalView>
 
     <LancamentoModal />

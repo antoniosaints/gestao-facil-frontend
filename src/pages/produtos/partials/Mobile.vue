@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { onMounted, onScopeDispose, ref, shallowRef, watch, inject } from 'vue'
 import http from '@/utils/axios'
@@ -241,6 +242,8 @@ watch(
 )
 
 onMounted(() => renderMobile())
+
+useMobileFilterFeedback(searchQuery)
 </script>
 
 <template>

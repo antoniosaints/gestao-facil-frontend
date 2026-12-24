@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { phoneMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
@@ -1351,6 +1354,8 @@ onMounted(async () => {
   await startFromClienteQuery()
   await openFromConversationQuery()
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search: conversationSearch, count: () => Number(statusFilter.value !== 'ABERTA'), clear: () => { setStatusFilter('ABERTA') } })
 </script>
 
 <template>
@@ -1410,6 +1415,7 @@ onMounted(async () => {
               @keyup.enter="loadConversations"
             />
           </div>
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
           <div class="grid grid-cols-3 gap-2 text-xs">
             <Button :variant="statusFilter === 'PENDENTE' ? 'default' : 'outline'" size="sm" @click="setStatusFilter('PENDENTE')">
               <Clock class="mr-1 h-3.5 w-3.5" />

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -93,6 +96,10 @@ useSocketEvent('financeiro:updated', () => {
 })
 
 onMounted(loadContas)
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearSearch(); store.updateTable() },
+  search: search,
+})
 </script>
 
 <template>
@@ -121,6 +128,7 @@ onMounted(loadContas)
     </div>
 
     <div v-if="!uiStore.isMobile" class="hidden overflow-x-auto rounded-lg md:block">
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       <Tabela />
     </div>
 
@@ -197,7 +205,7 @@ onMounted(loadContas)
       </div>
     </div>
 
-    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar contas" description="Encontre uma conta pelo nome ou identificador." desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar contas" description="Encontre uma conta pelo nome ou identificador." mobile-variant="dialog">
       <div class="space-y-3 px-4">
         <Input
           v-model="search"

@@ -1,3 +1,5 @@
+@import './low-color.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -45,30 +47,30 @@
   .dark {
     --background: 222.2 84% 4.9%;
     --body: 224 71.4% 4.1%;
-    --foreground: 210 40% 98%;
+    --foreground: 217 15% 83%;
     --sidebar: 226.2 57% 21%;
-    --sidebar-foreground: 210 40% 98%;
+    --sidebar-foreground: 217 15% 83%;
 
     --card: 220.9 39.3% 11%;
-    --card-foreground: 210 40% 98%;
+    --card-foreground: 217 15% 83%;
 
     --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover-foreground: 217 15% 83%;
 
     --primary: 224.4 64.3% 42.9%;
-    --primary-foreground: 210 40% 98%;
+    --primary-foreground: 218 16% 90%;
 
     --secondary: 220.9 39.3% 11%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary-foreground: 217 15% 83%;
 
     --muted: 215 27.9% 16.9%;
     --muted-foreground: 215 20.2% 65.1%;
 
     --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent-foreground: 217 15% 83%;
 
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 218 16% 90%;
 
     --border: 216.9 19.1% 26.7%;
     --input: 215.3 25% 26.7%;
@@ -116,9 +118,9 @@
 }
 .dark .dp__theme_light {
   --dp-background-color: #111827 !important;
-  --dp-text-color: #fff !important;
+  --dp-text-color: hsl(var(--foreground)) !important;
   --dp-hover-color: #484848 !important;
-  --dp-hover-text-color: #fff !important;
+  --dp-hover-text-color: hsl(var(--foreground)) !important;
   --dp-hover-icon-color: #959595 !important;
   --dp-cell-border-radius: 0.5rem !important;
   --dp-border-color: #21303d !important;
@@ -134,7 +136,7 @@
 }
 /* Tema escuro */
 .dark .Vue-Toastification__toast {
-  color: #f9fafb;
+  color: hsl(var(--foreground));
 }
 
 .dark .Vue-Toastification__toast--success {
@@ -148,4 +150,11 @@
 }
 .dark .Vue-Toastification__toast--warning {
   background-color: #754c04 !important;
+}
+
+/* Telas legadas também acompanham o texto suave do tema escuro. */
+@layer utilities {
+  .dark :is(.dark\:text-white, .dark\:text-gray-50, .dark\:text-gray-100, .dark\:text-slate-50, .dark\:text-slate-100, .dark\:text-zinc-50, .dark\:text-zinc-100) {
+    color: hsl(var(--foreground));
+  }
 }

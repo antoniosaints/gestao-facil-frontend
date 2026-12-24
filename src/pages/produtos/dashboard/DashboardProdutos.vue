@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from "vue"
 import { usePreferredReducedMotion } from '@vueuse/core'
@@ -239,6 +244,14 @@ function aplicarCustom() {
 }
 
 onMounted(carregar)
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { applyPreset('month') },
+  count: () => Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -264,9 +277,16 @@ onMounted(carregar)
             {{ p.label }}
           </button>
         </div>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true">
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+        >
           <Filter class="h-4 w-4" /> Período
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" aria-label="Atualizar painel de produtos" :disabled="loading" @click="carregar">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
@@ -487,7 +507,7 @@ onMounted(carregar)
 
     </template>
     <!-- Modal de período -->
-    <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg" desktop-variant="sheet">
+    <ModalView v-model:open="openModalFiltros" title="Período personalizado" size="lg" mobile-variant="dialog">
       <div class="grid gap-4 p-4">
         <div class="space-y-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>

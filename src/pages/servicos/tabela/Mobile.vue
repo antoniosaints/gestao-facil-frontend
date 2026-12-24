@@ -106,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -196,4 +197,6 @@ async function deletar(id: number) {
 }
 
 onMounted(() => renderMobile());
+
+useMobileFilterFeedback(searchQuery)
 </script>

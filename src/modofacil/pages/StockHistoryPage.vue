@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import FormSelect from '../components/FormSelect.vue'
 import { Input } from '@/components/ui/input'
@@ -21,6 +26,8 @@ const { rows, page, pages, total, search, loading, error, load } = usePage(
   () => ({ produtoId: route.query.produtoId, tipo: type.value || undefined }),
 )
 onMounted(() => load())
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.value }), search, clear: () => { type.value = ''; void load(true) } })
 </script>
 <template>
   <PageFrame
@@ -50,8 +57,12 @@ onMounted(() => load())
               { value: 'DESCARTE', label: 'Descarte' },
               { value: 'TRANSFERENCIA', label: 'Transferência' },
             ]" /></label
-        ><button :disabled="loading"><Search :size="15" />Aplicar filtros</button>
-      </form>
+        ><button class="relative overflow-visible" :disabled="loading">
+    <Search :size="15" />Aplicar filtros
+    <FilterCount :count="filterFeedback.count.value" />
+  </button>
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</form>
       <Feedback :error="error" @retry="load()" />
       <RecordsTable
         :failed="!!error"

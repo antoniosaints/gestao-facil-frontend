@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { financialDateKey, formatFinancialDate as dateLabel } from '@/utils/financialDate'
@@ -186,6 +191,8 @@ async function selectMetric(key: SummaryKey) {
   await load(true)
 }
 onMounted(() => Promise.all([load(), loadSummary()]))
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.value, status: status.value, inicio: start.value, fim: end.value }), search, clear: clearFilters, open: () => { filtersOpen.value = true } })
 </script>
 <template>
   <PageFrame class="!space-y-3"
@@ -283,13 +290,16 @@ onMounted(() => Promise.all([load(), loadSummary()]))
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="!min-h-8 !px-2.5 !py-1 !text-xs md:!hidden"
+            class="!min-h-8 !px-2.5 !py-1 !text-xs md:!hidden relative overflow-visible"
             :aria-expanded="filtersOpen"
             aria-controls="mf-finance-filters"
             @click="filtersOpen = !filtersOpen"
           >
-            <ListFilter :size="14" />Filtros</button
-          ><RecordActions label="Outras operações financeiras">
+            <ListFilter :size="14" />Filtros
+            <FilterCount :count="filterFeedback.count.value" />
+          </button>
+<ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<RecordActions label="Outras operações financeiras">
             <DropdownMenuItem as-child
               ><RouterLink to="/modofacil/financeiro/cadastros"
                 ><Wallet :size="15" />Contas e categorias</RouterLink
@@ -363,18 +373,11 @@ onMounted(() => Promise.all([load(), loadSummary()]))
         <label>De<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="startInput" model-type="yyyy-MM-dd" /></label>
         <label>Até<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="endInput" model-type="yyyy-MM-dd" /></label>
         <div class="col-span-2 flex items-end justify-end gap-1 md:col-span-1">
-          <button :disabled="loading" title="Aplicar filtros" class="!h-10 !min-h-10 !px-3">
+          <button :disabled="loading" title="Aplicar filtros" class="relative overflow-visible !h-10 !min-h-10 !px-3">
             <Search :size="15" /><span class="md:sr-only">Aplicar filtros</span>
+            <FilterCount :count="filterFeedback.count.value" />
           </button>
-          <button
-            type="button"
-            :disabled="loading || !hasFilters"
-            title="Limpar filtros"
-            class="!h-10 !min-h-10 !px-3"
-            @click="clearFilters"
-          >
-            <X :size="15" /><span class="md:sr-only">Limpar filtros</span>
-          </button>
+
         </div>
       </form>
       <Feedback :error="error" @retry="load()" />

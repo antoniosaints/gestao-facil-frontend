@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import RecordStatusAction from '../components/RecordStatusAction.vue'
@@ -25,6 +28,8 @@ const { rows, total, pages, page, search, loading, error, load, reloadAfterDelet
   () => ({ estoqueBaixo: stockFilter.value || undefined, status: status.value || undefined }),
 )
 onMounted(() => load())
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.value, estoqueBaixo: stockFilter.value }), search, clear: () => { status.value = ''; stockFilter.value = ''; void load(true) } })
 </script>
 <template>
   <section class="min-w-0 rounded-[8px] border border-border bg-card p-4 sm:p-5">
@@ -72,7 +77,8 @@ onMounted(() => load())
           ]"
       /></label>
       <button :disabled="loading">Buscar</button>
-    </form>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</form>
     <details class="mb-4 text-xs">
       <summary class="flex w-fit items-center gap-2 text-muted-foreground">
         <Boxes :size="15" />Operações de estoque e categorias<ChevronDown :size="13" />

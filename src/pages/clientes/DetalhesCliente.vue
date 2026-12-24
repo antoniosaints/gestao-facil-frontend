@@ -11,7 +11,7 @@
       >
     </div>
 
-    <div v-else class="space-y-4">
+    <Tabs v-else v-model="displayTab" class="min-w-0 space-y-4">
       <Card class="customer-hero relative isolate overflow-hidden rounded-2xl">
         <svg
           viewBox="0 0 1000 180"
@@ -103,6 +103,18 @@
               <Headset class="h-4 w-4" />
               Atender
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              class="bg-background/70"
+              aria-label="Atualizar dados do cliente"
+              title="Atualizar dados do cliente e a aba atual"
+              :disabled="refreshing"
+              @click="refreshClienteDetalhes"
+            >
+              <RefreshCcw class="h-4 w-4" :class="{ 'motion-safe:animate-spin': refreshing }" />
+            </Button>
             <Button type="button" class="gap-2 text-white" @click="openReminderModal()">
               <MessageCircleMore class="h-4 w-4" />
               Enviar lembrete
@@ -137,6 +149,33 @@
             </DropdownMenu>
           </div>
         </CardHeader>
+        <div
+          class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-border/60 px-4 py-3 sm:px-5"
+        >
+          <div class="max-w-full overflow-x-auto overflow-y-hidden pb-1">
+            <TabsList
+              aria-label="Detalhes do cliente"
+              class="flex h-auto w-max min-w-max max-w-none flex-row gap-1 overflow-visible rounded-md border p-1"
+            >
+              <TabsTrigger value="resumo" class="gap-2"
+                ><UserRound class="h-4 w-4" />Resumo</TabsTrigger
+              >
+              <TabsTrigger value="cobrancas" class="gap-2"
+                ><Receipt class="h-4 w-4" />Cobranças</TabsTrigger
+              >
+              <TabsTrigger value="lancamentos" class="gap-2"
+                ><WalletCards class="h-4 w-4" />Lançamentos</TabsTrigger
+              >
+              <TabsTrigger value="vendas" class="gap-2"
+                ><ShoppingCartIcon class="h-4 w-4" />Vendas</TabsTrigger
+              >
+              <TabsTrigger value="ordens" class="gap-2"
+                ><WrenchIcon class="h-4 w-4" />Ordens</TabsTrigger
+              >
+            </TabsList>
+          </div>
+          <div ref="listingActionsTarget" class="hidden min-w-0 max-w-full md:block" />
+        </div>
       </Card>
 
       <div class="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -162,14 +201,7 @@
               @click="criarRegistro('ordens')"
               ><WrenchIcon class="h-4 w-4" />Nova ordem de serviço</Button
             >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Atualizar dados do cliente"
-              @click="refreshClienteDetalhes"
-              ><RefreshCcw class="h-4 w-4"
-            /></Button>
+
             <Button
               v-if="
                 isModuleActive('financeiro', storeUi) && storeUi.permissoes.financeiro.visualizar
@@ -181,47 +213,23 @@
             >
           </div>
 
-          <Tabs v-model="displayTab" class="min-w-0 w-full">
-            <div class="max-w-full overflow-x-auto overflow-y-hidden pb-1">
-              <TabsList
-                aria-label="Detalhes do cliente"
-                class="flex h-auto w-max min-w-max max-w-none flex-row gap-1 overflow-visible rounded-md border p-1"
-              >
-                <TabsTrigger value="resumo" class="gap-2"
-                  ><UserRound class="h-4 w-4" />Resumo</TabsTrigger
-                >
-                <TabsTrigger value="cobrancas" class="gap-2"
-                  ><Receipt class="h-4 w-4" />Cobranças</TabsTrigger
-                >
-                <TabsTrigger value="lancamentos" class="gap-2"
-                  ><WalletCards class="h-4 w-4" />Lançamentos</TabsTrigger
-                >
-                <TabsTrigger value="vendas" class="gap-2"
-                  ><ShoppingCartIcon class="h-4 w-4" />Vendas</TabsTrigger
-                >
-                <TabsTrigger value="ordens" class="gap-2"
-                  ><WrenchIcon class="h-4 w-4" />Ordens</TabsTrigger
-                >
-              </TabsList>
-            </div>
+          <TabsContent value="resumo" class="mt-0 space-y-3 sm:space-y-4">
+            <ClienteFinanceiroResumo
+              :financeiro="stats?.financeiro"
+              :score="stats?.score"
+              @ver-lancamentos="displayTab = 'lancamentos'"
+            />
+          </TabsContent>
 
-            <TabsContent value="resumo" class="mt-4 space-y-3 sm:mt-5 sm:space-y-4">
-              <ClienteFinanceiroResumo
-                :financeiro="stats?.financeiro"
-                :score="stats?.score"
-                @ver-lancamentos="displayTab = 'lancamentos'"
-              />
-            </TabsContent>
-
-            <div v-if="displayTab !== 'resumo'" class="mt-5 min-w-0">
-              <component
-                :is="listingComponents[displayTab]"
-                ref="activeListing"
-                :key="`${clienteId}:${displayTab}`"
-                :cliente-id="clienteId"
-              />
-            </div>
-          </Tabs>
+          <div v-if="displayTab !== 'resumo'" class="min-w-0">
+            <component
+              :is="listingComponents[displayTab]"
+              ref="activeListing"
+              :key="`${clienteId}:${displayTab}`"
+              :cliente-id="clienteId"
+              :actions-target="listingActionsTarget"
+            />
+          </div>
         </div>
         <ClientePerfilSidebar
           :cliente="stats?.cliente"
@@ -232,7 +240,7 @@
           @editar="editarCliente"
         />
       </div>
-    </div>
+    </Tabs>
 
     <ModalView
       v-model:open="reminderOpen"
@@ -487,6 +495,8 @@ const storeCliente = useClientesStore()
 const storeUi = useUiStore()
 const heroGradientId = `customer-hero-${useId()}`
 const loading = ref(true)
+const refreshing = ref(false)
+const listingActionsTarget = ref<HTMLElement | null>(null)
 const sendingReminder = ref(false)
 const clienteActionLoading = ref(false)
 const error = ref('')
@@ -668,11 +678,15 @@ async function excluirCliente() {
 }
 
 async function refreshClienteDetalhes() {
+  if (refreshing.value) return
+  refreshing.value = true
   try {
     await reloadClienteStats()
     if (displayTab.value !== 'resumo') listingStores[displayTab.value].updateTable()
   } catch {
     toast.error('Não foi possível atualizar os dados do cliente. Tente novamente.')
+  } finally {
+    refreshing.value = false
   }
 }
 

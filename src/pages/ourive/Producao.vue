@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -273,6 +276,8 @@ async function action(stage: any, acao: string) {
   }
 }
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => {} })
 </script>
 
 <template>
@@ -397,7 +402,8 @@ onMounted(load)
       <Card class="h-fit xl:sticky xl:top-4"
         ><CardHeader class="pb-3"
           ><CardTitle class="text-base">1. Escolha a ordem</CardTitle>
-          <div class="relative mt-2">
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<div class="relative mt-2">
             <Search
               class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             /><Input

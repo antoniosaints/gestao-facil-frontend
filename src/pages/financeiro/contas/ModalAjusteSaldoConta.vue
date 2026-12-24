@@ -3,7 +3,7 @@ import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { moneyMaskOptions } from '@/lib/imaska'
+import { currencyMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
@@ -37,7 +37,7 @@ const form = ref({
 
 const title = computed(() => `Ajustar saldo • ${props.conta?.nome || 'Conta financeira'}`)
 const saldoAtualSistema = computed(() => Number(contexto.value?.resumo.saldoAtual || 0))
-const saldoInformado = computed(() => formatToNumberValue(form.value.saldoInformado))
+const saldoInformado = computed(() => formatToNumberValue(form.value.saldoInformado.replace(/\./g, '')))
 const diferenca = computed(() => saldoInformado.value - saldoAtualSistema.value)
 const tipoAjuste = computed<'RECEITA' | 'DESPESA' | 'NEUTRO'>(() => {
   if (diferenca.value > 0) return 'RECEITA'
@@ -53,7 +53,10 @@ async function loadContexto() {
     loadingContext.value = true
     const response = await LancamentosRepository.getContaFinanceiraSaldoAtual(props.conta.id)
     contexto.value = response.data
-    form.value.saldoInformado = String(response.data.resumo.saldoAtual ?? 0)
+    form.value.saldoInformado = Number(response.data.resumo.saldoAtual ?? 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
     form.value.data = new Date()
     form.value.descricao = ''
     form.value.modo = 'LANCAR_FINANCEIRO'
@@ -134,8 +137,8 @@ watch(
 
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <label class="mb-1 block text-sm font-medium">Saldo real informado</label>
-          <Input v-model="form.saldoInformado" v-maska="moneyMaskOptions" type="text" inputmode="decimal" placeholder="0,00" />
+          <label for="saldo-real-informado" class="mb-1 block text-sm font-medium">Saldo real informado</label>
+          <Input id="saldo-real-informado" v-model="form.saldoInformado" v-maska="currencyMaskOptions" icon-label="R$" icon-label-position="left" type="text" inputmode="decimal" placeholder="0,00" />
         </div>
 
         <div>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
@@ -310,6 +313,8 @@ async function finishOrder() {
 }
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ categoria: category.value }), search, clear: () => { category.value = null } })
 </script>
 
 <template>
@@ -424,7 +429,7 @@ onMounted(load)
         <div class="mb-4 flex items-baseline justify-between gap-3">
           <h2 class="text-xl font-black text-slate-900">{{ category || (search ? 'Resultados da busca' : (isCommerce ? 'Nossos produtos' : 'Catálogo')) }}</h2>
           <div class="flex items-center gap-3">
-            <button v-if="category || search" class="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-800" @click="category = null; search = ''"><X class="h-3.5 w-3.5" /> Limpar filtro</button>
+            <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
             <span v-if="groupedProducts.length" class="text-sm text-slate-500">{{ groupedProducts.length }} {{ groupedProducts.length === 1 ? 'item' : 'itens' }}</span>
           </div>
         </div>

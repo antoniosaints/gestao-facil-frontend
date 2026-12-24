@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLowColorChart } from '@/composables/useLowColorChart'
 import { computed } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 const reducedMotion = usePreferredReducedMotion()
@@ -23,12 +24,13 @@ const props = defineProps<{
   data: any,
   options?: any
 }>()
+const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'line')
 const motionOptions = computed(() => ({
-  ...props.options,
+  ...displayOptions.value,
   animation: reducedMotion.value === 'reduce' ? false : (props.options?.animation ?? { duration: 180 }),
 }))
 </script>
 
 <template>
-  <Line :data="data" :options="motionOptions" />
+  <Line :key="chartKey" :data="displayData" :options="motionOptions" />
 </template>

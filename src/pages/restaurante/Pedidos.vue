@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
+import { useLinkedRecordDetail } from '@/composables/useLinkedRecordDetail'
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -678,6 +684,12 @@ function abrirDetalhes(pedido: RestaurantePedido) {
   openModalDetalhes.value = true
 }
 
+useLinkedRecordDetail({
+  query: 'pedido', isOpen: () => openModalDetalhes.value,
+  fetch: id => RestauranteRepository.pedido(id), show: abrirDetalhes,
+  close: () => { openModalDetalhes.value = false },
+})
+
 function atualizarPedidoLocal(atualizado: RestaurantePedido) {
   substituirPedidoNaLista(atualizado)
   pedidoSelecionado.value = atualizado
@@ -889,6 +901,11 @@ useSocketEvent<RestaurantePedidoSocketEvent>('restaurante:pedido', (event) => {
 onMounted(() => recarregar())
 
 onBeforeUnmount(() => handleRouteModalChange(false))
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { busca.value = ''; statusSelecionados.value = [...statusOptions]; aplicarPreset('all') },
+  count: () => Number(presetAtivo.value !== 'all') + Number(statusSelecionados.value.length !== statusOptions.length),
+  search: busca,
+})
 </script>
 
 <template>
@@ -917,9 +934,18 @@ onBeforeUnmount(() => handleRouteModalChange(false))
             {{ preset.label }}
           </button>
         </div>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true">
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+        >
           <Filter class="mr-1.5 h-4 w-4" />Período
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+
+<ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+
         <div class="flex rounded-lg border bg-card p-1" aria-label="Visualização dos pedidos">
           <Button
             size="icon"

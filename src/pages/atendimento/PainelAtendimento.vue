@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, onMounted, ref } from 'vue'
 import { Card, CardContent } from '@/components/ui/card'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
@@ -206,6 +211,14 @@ function abrirConversa(conversaId: number) {
 }
 
 onMounted(carregar)
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { applyPreset('month') },
+  count: () => Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -229,9 +242,16 @@ onMounted(carregar)
             {{ p.label }}
           </button>
         </div>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true">
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+        >
           <Filter class="h-4 w-4" /> Período
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="carregar">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>

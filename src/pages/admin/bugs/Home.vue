@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { reactive, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Bug, CircleCheck, Loader2, RefreshCcw } from 'lucide-vue-next'
@@ -81,6 +86,9 @@ watch(modalOpen, (open) => {
     form.respostaAdmin = selected.value.respostaAdmin || ''
   }
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), clear: () => { status.value = 'TODOS'; refreshTable() },
+})
 </script>
 
 <template>
@@ -100,8 +108,9 @@ watch(modalOpen, (open) => {
 
       <div class="flex items-center gap-2">
         <Select v-model="status">
-          <SelectTrigger class="w-full bg-card sm:w-[180px]">
+          <SelectTrigger class="w-full bg-card sm:w-[180px] relative overflow-visible">
             <SelectValue placeholder="Filtrar status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="option in statusOptions" :key="option.value" :value="option.value">
@@ -109,13 +118,14 @@ watch(modalOpen, (open) => {
             </SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" class="gap-2 bg-card" @click="refreshTable">
           <RefreshCcw class="h-4 w-4" /> Atualizar
         </Button>
       </div>
     </div>
 
-    <Tabela :filters="tableFilters" />
+<Tabela :filters="tableFilters" />
 
     <!-- Modal de detalhe / resposta -->
     <ModalView v-model:open="modalOpen" :icon="Bug" title="Detalhe do relato"

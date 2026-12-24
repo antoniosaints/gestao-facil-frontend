@@ -208,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useListingContext } from '@/composables/useListingContext'
 import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
@@ -355,4 +356,6 @@ async function deletar(id: number) {
 }
 
 onMounted(() => renderListaVendas())
+
+useMobileFilterFeedback(searchQuery)
 </script>

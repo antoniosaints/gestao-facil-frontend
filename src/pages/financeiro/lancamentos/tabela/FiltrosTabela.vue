@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { useFilterFeedback } from '@/composables/useFilterFeedback'
+const filterFeedback = useFilterFeedback()
 import { computed } from 'vue'
 import { CalendarDays, CheckCircle2, ChevronDown, Filter, FilterX, Tags } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -118,16 +123,9 @@ const statusLabel = computed(() =>
       ></DropdownMenuContent
     >
   </DropdownMenu>
-  <Button variant="outline" class="gap-2" @click="$emit('advanced')"
-    ><Filter class="h-4 w-4" />Mais filtros</Button
-  >
-  <Button
-    v-if="hasActiveFilters"
-    variant="ghost"
-    size="icon"
-    aria-label="Limpar filtros da tabela"
-    title="Limpar filtros"
-    @click="$emit('clear')"
-    ><FilterX class="h-4 w-4"
-  /></Button>
+  <Button variant="outline" class="gap-2 relative overflow-visible" @click="$emit('advanced')"
+    ><Filter class="h-4 w-4" />Mais filtros
+    <FilterCount :count="filterFeedback?.count.value ?? 0" />
+  </Button>
+  <ActiveFilterStatus v-if="filterFeedback" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
 </template>

@@ -57,7 +57,7 @@ function limparFiltro() {
     v-model:open="open"
     title="Filtrar produtos"
     size="lg"
-    desktop-variant="sheet"
+    mobile-variant="dialog"
     description="Refine a listagem por status, categoria e critérios do estoque."
   >
     <div class="flex flex-col px-4">

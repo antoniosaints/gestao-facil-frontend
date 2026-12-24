@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import AppRequirementNotice from '@/components/apps/AppRequirementNotice.vue'
 import { gatewayAppCode } from '@/utils/appAccess'
 import { computed, reactive, ref, watch } from 'vue'
@@ -190,6 +195,9 @@ watch(
     resetForm()
   },
 )
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.planosFilters), clear: () => { store.planosFilters.status = 'TODOS'; store.refreshPlanos() },
+})
 </script>
 
 <template>
@@ -207,8 +215,9 @@ watch(
 
       <div class="flex flex-wrap gap-2">
         <Select v-model="store.planosFilters.status">
-          <SelectTrigger class="w-[180px] bg-card">
+          <SelectTrigger class="w-[180px] bg-card relative overflow-visible">
             <SelectValue placeholder="Filtrar status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="item in statusPlanoOptions" :key="item.value" :value="item.value">
@@ -216,6 +225,7 @@ watch(
             </SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" class="gap-2" @click="store.refreshPlanos()">
           <RefreshCcw class="h-4 w-4" /> Atualizar
         </Button>
@@ -226,7 +236,8 @@ watch(
     </div>
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
-      <PlanosTabela />
+
+<PlanosTabela />
     </div>
     <div v-else class="overflow-x-auto rounded-lg">
       <PlanosMobile />

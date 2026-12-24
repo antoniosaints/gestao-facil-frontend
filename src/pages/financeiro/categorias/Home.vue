@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { useRoute } from 'vue-router'
 import { linkedRecordId } from '@/components/navigation/linkedRecord'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -13,6 +16,7 @@ import ModalView from '@/components/formulario/ModalView.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import ModalCategoria from './ModalCategoria.vue'
 import ArvoreCategorias from './ArvoreCategorias.vue'
+import ModalDetalhesCategoria from './ModalDetalhesCategoria.vue'
 import { useCategoriasFinanceirasStore } from '@/stores/lancamentos/useCategoriasFinanceiras'
 import type { CategoriaArvoreNode } from '@/types/schemas'
 
@@ -29,6 +33,12 @@ watch(() => route.query.categoria, (value) => {
   search.value = id ? `#${id}` : ''
 }, { immediate: true })
 const showSearchModal = ref(false)
+const detalhesOpen = ref(false)
+const categoriaDetalhes = ref<CategoriaArvoreNode | null>(null)
+function abrirDetalhes(categoria: CategoriaArvoreNode) {
+  categoriaDetalhes.value = categoria
+  detalhesOpen.value = true
+}
 
 /// Lista plana usada pelo modal para escolher a categoria pai.
 const categoriasPlanas = computed<CategoriaArvoreNode[]>(() => {
@@ -110,6 +120,10 @@ watch(
 )
 
 onMounted(loadCategorias)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { clearSearch() },
+  search: search,
+})
 </script>
 
 <template>
@@ -143,12 +157,14 @@ onMounted(loadCategorias)
       </div>
     </div>
 
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     <ArvoreCategorias
       :arvore="arvore"
       :loading="loading"
       :busca="search"
       :pode-arrastar="!uiStore.isMobile"
       @nova-sub="novaSubcategoria"
+      @detalhes="abrirDetalhes"
       @editar="editarCategoria"
       @excluir="removeCategoria"
       @mover="moverCategoria"
@@ -158,7 +174,7 @@ onMounted(loadCategorias)
       v-model:open="showSearchModal"
       title="Buscar categorias"
       description="Encontre uma categoria pelo nome ou pelo caminho na hierarquia."
-      desktop-variant="sheet"
+      mobile-variant="dialog"
     >
       <div class="space-y-3 px-4">
         <Input v-model="search" type="search" placeholder="Buscar categoria..." @keyup.enter="applySearch" />
@@ -210,5 +226,6 @@ onMounted(loadCategorias)
       :categorias="categoriasPlanas"
       @saved="loadCategorias"
     />
+    <ModalDetalhesCategoria v-model:open="detalhesOpen" :categoria="categoriaDetalhes" />
   </div>
 </template>

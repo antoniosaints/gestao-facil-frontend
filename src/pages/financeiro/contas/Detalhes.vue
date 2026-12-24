@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import { countActiveFilters } from '@/utils/filterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import DataTable from '@/components/tabela/DataTable.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -135,6 +141,12 @@ watch(contaId, () => {
 }, { immediate: true })
 
 watch([contaId, filtrosTransferencia], carregarDetalhes, { immediate: true })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filtrosTabela),
+  clear: () => { resetFiltros() },
+  count: () => countActiveFilters(filtrosTabela, ['inicio', 'fim']) + Number(Boolean(filtroPeriodo.value?.length) && (filtroPeriodo.value?.[0]?.getTime() !== periodoPadrao()[0].getTime() || filtroPeriodo.value?.[1]?.getTime() !== periodoPadrao()[1].getTime())),
+})
 </script>
 
 <template>
@@ -228,7 +240,10 @@ watch([contaId, filtrosTransferencia], carregarDetalhes, { immediate: true })
           <div class="space-y-2">
             <Label for="contaStatus">Status</Label>
             <Select v-model="filtroStatus">
-              <SelectTrigger id="contaStatus"><SelectValue /></SelectTrigger>
+              <SelectTrigger class="relative overflow-visible" id="contaStatus"
+                ><SelectValue />
+                <FilterCount :count="filterFeedback.count.value" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="TODOS">Todos</SelectItem>
                 <SelectItem value="PAGO">Pagos</SelectItem>
@@ -237,7 +252,9 @@ watch([contaId, filtrosTransferencia], carregarDetalhes, { immediate: true })
               </SelectContent>
             </Select>
           </div>
-          <Button variant="outline" class="justify-self-start" @click="resetFiltros">Limpar filtros</Button>
+
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+
         </div>
       </section>
 

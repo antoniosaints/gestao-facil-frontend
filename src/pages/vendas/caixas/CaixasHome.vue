@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, onMounted, ref } from 'vue'
 import { endOfDay, endOfMonth, startOfDay, startOfMonth, subDays, subMonths } from 'date-fns'
 import { useToast } from 'vue-toastification'
@@ -345,6 +350,14 @@ onMounted(() => {
   carregarRelatorio()
   carregarInstanciasWhatsapp()
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { filtroStatus.value = 'TODOS'; applyPreset('month') },
+  count: () => Number(filtroStatus.value !== 'TODOS') + Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -366,9 +379,16 @@ onMounted(() => {
               {{ p.label }}
             </button>
           </div>
-          <Button variant="outline" size="sm" @click="openModalFiltros = true">
+          <Button
+            class="relative overflow-visible"
+            variant="outline"
+            size="sm"
+            @click="openModalFiltros = true"
+          >
             <Filter class="h-4 w-4" /> Filtros
+            <FilterCount :count="filterFeedback.count.value" />
           </Button>
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
           <Button variant="outline" size="icon" v-tooltip="'Atualizar'" :disabled="loading" @click="carregarRelatorio">
             <RefreshCw class="h-4 w-4" />
           </Button>
@@ -535,7 +555,7 @@ onMounted(() => {
       </section>
     </div>
 
-    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros de caixas" size="lg" desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros de caixas" size="lg" mobile-variant="dialog">
       <div class="grid gap-4 p-4">
         <div class="space-y-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>

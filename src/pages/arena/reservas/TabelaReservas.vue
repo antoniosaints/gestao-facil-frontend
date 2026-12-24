@@ -9,8 +9,9 @@
                 v-model="arenaIdFilter" url="/arenas/quadras/select2" :allow-clear="true" />
             <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true" />
             <Select v-model="statusFilter" :disabled="loading">
-                <SelectTrigger class="col-span-6 md:col-span-2">
-                    <SelectValue placeholder="Selecione o status" />
+                <SelectTrigger class="col-span-6 md:col-span-2 relative overflow-visible">
+                  <SelectValue placeholder="Selecione o status" />
+                  <FilterCount :count="filterFeedback.count.value" />
                 </SelectTrigger>
                 <SelectContent>
                     <SelectGroup>
@@ -33,6 +34,7 @@
                 </SelectContent>
             </Select>
         </div>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <!-- Lista de Vendas -->
         <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-17rem)]">
             <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-primary dark:border-primary-dark"></div>
@@ -188,6 +190,11 @@
 </template>
 
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { ref, onMounted, watch, computed } from "vue";
@@ -408,4 +415,6 @@ watch(
 );
 
 onMounted(() => renderMobile());
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: statusFilter.value, arenaId: arenaIdFilter.value, periodo: filtroPeriodo.value }), search: searchQuery, clear: () => { statusFilter.value = 'null'; arenaIdFilter.value = undefined; filtroPeriodo.value = null; renderMobile(1) } })
 </script>

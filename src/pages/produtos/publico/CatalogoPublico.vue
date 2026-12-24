@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, ref } from 'vue'
@@ -116,6 +119,8 @@ async function carregar() {
 }
 
 onMounted(carregar)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ categoria: categoriaAtiva.value }), search, clear: () => { categoriaAtiva.value = null } })
 </script>
 
 <template>
@@ -192,6 +197,7 @@ onMounted(carregar)
           <Input v-model="search" placeholder="Buscar produto..." class="h-10 pl-9" />
         </div>
 
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <!-- Categorias -->
         <div v-if="catalogo?.categorias.length" class="mb-5 flex flex-wrap gap-2">
           <button

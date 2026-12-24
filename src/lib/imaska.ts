@@ -42,6 +42,11 @@ export function createDecimalMaskOptions(decimalPlaces = 2) {
 export const moneyMaskOptions = createDecimalMaskOptions(2)
 export const preciseMoneyMaskOptions = createDecimalMaskOptions(6)
 
+/** Valores monetários exibidos com separadores brasileiros, sem símbolo no modelo. */
+export const currencyMaskOptions = reactive<MaskInputOptions>({
+  number: { locale: 'pt-BR', fraction: 2 },
+})
+
 export const cpfCnpjMaskOptions = reactive<MaskInputOptions>({
   preProcess: (val) => {
     // remove tudo que não for número e limita em 14 dígitos

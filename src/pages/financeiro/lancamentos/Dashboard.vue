@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import { countActiveFilters } from '@/utils/filterFeedback'
+
 import { isFinancialPlanningActive } from '@/layouts/moduleAccess'
 import PlanejamentoResumoCard from '@/components/financeiro/PlanejamentoResumoCard.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
@@ -538,6 +544,14 @@ useSocketEvent('financeiro:updated', () => {
 onMounted(async () => {
   await Promise.all([carregarFiltros(), carregarDashboard()])
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filtros.value),
+  clear: () => { clearFilters() },
+  count: () => countActiveFilters(filtros.value) + Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -568,9 +582,11 @@ onMounted(async () => {
               {{ preset.label }}
             </button>
           </div>
-          <Button variant="outline" @click="openModalFiltros = true">
+          <Button class="relative overflow-visible" variant="outline" @click="openModalFiltros = true">
             <Filter class="h-4 w-4" /> Filtros
+            <FilterCount :count="filterFeedback.count.value" />
           </Button>
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
           <Button variant="outline" size="icon" aria-label="Atualizar painel" v-tooltip="'Atualizar'" :disabled="loading"
             @click="carregarDashboard(true)">
             <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
@@ -833,7 +849,7 @@ onMounted(async () => {
         </button>
     </MobileBottomBar>
 
-    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do painel financeiro" size="lg" desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do painel financeiro" size="lg" mobile-variant="dialog">
       <div class="grid gap-4 p-4 md:grid-cols-2">
         <div class="space-y-2 md:col-span-2">
           <label class="flex items-center gap-1.5 text-sm font-medium"><Filter class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Atalhos rápidos</label>

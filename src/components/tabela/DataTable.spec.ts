@@ -1,4 +1,4 @@
-import { h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DataTable from './DataTable.vue'
@@ -6,6 +6,10 @@ import DataTableColumnHeader from './DataTableColumnHeader.vue'
 import FiscalStatusBadge from '@/pages/notas-fiscais/FiscalStatusBadge.vue'
 import { hasFiscalDocumentsInProgress } from '@/pages/notas-fiscais/fiscalPresentation'
 import http from '@/utils/axios'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import FilterCount from '@/components/formulario/FilterCount.vue'
+import { clearFilterValues } from '@/utils/filterFeedback'
 
 vi.mock('@/utils/axios', () => ({ default: { get: vi.fn() } }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/notas' }) }))
@@ -222,7 +226,7 @@ describe('Busca e recuperação na tabela compartilhada', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     expect(wrapper.text()).toContain('Nenhum resultado para esta busca')
-    const clear = wrapper.findAll('button').find((button) => button.text() === 'Limpar busca')!
+    const clear = wrapper.findAll('button').find((button) => button.text() === 'Limpar filtros')!
     await clear.trigger('click')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
@@ -374,5 +378,64 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
       signal: expect.any(AbortSignal),
       params: expect.objectContaining({ sortBy: 'vencimento', order: 'asc' }),
     })
+  })
+})
+
+describe('Contador e limpeza de todos os filtros da listagem', () => {
+  function paginatedResponse(_url: unknown, config: any) {
+    const page = Number(config?.params.page || 1)
+    return Promise.resolve({ data: { data: [{ id: page, nome: 'Registro' }], page, pageSize: 10, total: 30, totalPages: 3 } })
+  }
+
+  it('limpa busca e período na listagem, volta à primeira página e preserva o cliente vinculado ao reabrir', async () => {
+    vi.mocked(http.get).mockImplementation(paginatedResponse as any)
+    const filters = reactive({ clienteId: 23, status: 'PAGO', inicio: '2026-12-01', fim: '2026-12-31', update: 0 })
+    const props = { api: '/cliente/lancamentos', columns: [{ accessorKey: 'nome' }], filters, fixedFilterKeys: ['clienteId'] }
+    const wrapper = mount(DataTable, { props })
+    await flushPromises()
+    expect(wrapper.getComponent(ActiveFilterStatus).props('count')).toBe(2)
+    await wrapper.get('input[type="search"]').setValue('Venda')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(wrapper.getComponent(ActiveFilterStatus).props('count')).toBe(3)
+    await wrapper.get('[aria-label="Ir para página 3"]').trigger('click')
+    await flushPromises()
+    expect(http.get).toHaveBeenLastCalledWith(props.api, expect.objectContaining({ params: expect.objectContaining({ page: 3 }) }))
+    await wrapper.get('button.filter-clear-button').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(http.get).toHaveBeenLastCalledWith(props.api, expect.objectContaining({ params: expect.objectContaining({ page: 1, search: '', clienteId: 23, status: '', inicio: '', fim: '' }) }))
+    expect(wrapper.find('[aria-label="Filtros aplicados"]').exists()).toBe(false)
+    wrapper.unmount()
+    const reopened = mount(DataTable, { props: { ...props, filters: reactive({ clienteId: 23, status: '', inicio: '', fim: '', update: 0 }) } })
+    await flushPromises()
+    expect(reopened.find('[aria-label="Filtros aplicados"]').exists()).toBe(false)
+    expect((reopened.get('input[type="search"]').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('usa um único controle ao lado do botão de filtros e inclui a busca da tabela na contagem', async () => {
+    vi.mocked(http.get).mockImplementation(paginatedResponse as any)
+    const filters = reactive({ status: 'PENDENTE', update: 0 })
+    const wrapper = mount(defineComponent({ setup() {
+      const feedback = provideFilterFeedback({ filters: () => filters, clear: () => { clearFilterValues(filters) } })
+      return () => h('div', [
+        h('button', { class: 'relative' }, ['Filtros', h(FilterCount, { count: feedback.count.value })]),
+        h(ActiveFilterStatus, { count: feedback.count.value, onClear: feedback.clear }),
+        h(DataTable, { api: '/vendas', columns: [{ accessorKey: 'nome' }], filters }),
+      ])
+    } }))
+    await flushPromises()
+    expect(wrapper.findAll('[aria-label="Filtros aplicados"]')).toHaveLength(1)
+    await wrapper.get('input[type="search"]').setValue('Cliente')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(wrapper.get('button [role="status"]').text()).toBe('2')
+    expect(wrapper.get('[aria-label="Filtros aplicados"]').text()).toBe('Limpar filtros')
+    await wrapper.get('button.filter-clear-button').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(wrapper.find('[aria-label="Filtros aplicados"]').exists()).toBe(false)
+    expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('')
+    expect(http.get).toHaveBeenLastCalledWith('/vendas', expect.objectContaining({ params: expect.objectContaining({ status: '', search: '', page: 1 }) }))
   })
 })

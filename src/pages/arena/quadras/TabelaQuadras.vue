@@ -6,8 +6,9 @@
                 class="border bg-card dark:bg-card-dark col-span-12 md:col-span-4 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full"
                 placeholder="Digite a busca ..." @keyup.enter="renderMobile(1)" />
             <Select v-model="statusFilter" :disabled="loading">
-                <SelectTrigger class="col-span-12 md:col-span-3">
-                    <SelectValue placeholder="Selecione o status" />
+                <SelectTrigger class="col-span-12 md:col-span-3 relative overflow-visible">
+                  <SelectValue placeholder="Selecione o status" />
+                  <FilterCount :count="filterFeedback.count.value" />
                 </SelectTrigger>
                 <SelectContent>
                     <SelectGroup>
@@ -24,6 +25,7 @@
                 </SelectContent>
             </Select>
         </div>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <!-- Lista de Vendas -->
         <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-17rem)]">
             <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-primary dark:border-primary-dark"></div>
@@ -115,6 +117,11 @@
 </template>
 
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ref, onMounted, watch, computed } from "vue";
 import type { ArenaQuadras } from "@/types/schemas";
@@ -180,4 +187,6 @@ watch(
 );
 
 onMounted(() => renderMobile());
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: statusFilter.value }), search: searchQuery, clear: () => { statusFilter.value = 'null'; renderMobile(1) } })
 </script>

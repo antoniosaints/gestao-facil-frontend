@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import RecordStatusAction from '../components/RecordStatusAction.vue'
@@ -109,6 +112,8 @@ async function load() {
   }
 }
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filter.value }), search, clear: () => { filter.value = 'TODAS'; page.value = 1 } })
 </script>
 <template>
   <PageFrame>
@@ -205,7 +210,8 @@ onMounted(load)
             /></label>
           </div>
         </div>
-        <RecordsTable
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<RecordsTable
           :rows="visible"
           caption="Variantes do produto"
           empty="Nenhuma variante encontrada."

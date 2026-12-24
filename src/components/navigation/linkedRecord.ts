@@ -11,6 +11,10 @@ export type LinkedRecordKind =
   | 'categoriaProduto'
   | 'assinatura'
   | 'emprestimo'
+  | 'reserva'
+  | 'reservaArena'
+  | 'pedidoLoja'
+  | 'pedidoRestaurante'
 
 export function linkedRecordId(value: unknown) {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) return null
@@ -29,6 +33,10 @@ export const linkedRecordNames: Record<LinkedRecordKind, string> = {
   categoriaProduto: 'categoria do produto',
   assinatura: 'contrato',
   emprestimo: 'empréstimo',
+  reserva: 'reserva',
+  reservaArena: 'reserva da Arena',
+  pedidoLoja: 'pedido da loja',
+  pedidoRestaurante: 'pedido do restaurante',
 }
 
 export function linkedRecordRoute(
@@ -77,5 +85,13 @@ export function linkedRecordRoute(
         name: modoFacil ? 'modofacil-financeiro-emprestimos' : 'financeiro-emprestimos',
         query: { emprestimo: id },
       }
+    case 'reserva':
+      return { name: 'reservas-lista', query: { reserva: id } }
+    case 'reservaArena':
+      return { name: 'arena-reservas', query: { reserva: id } }
+    case 'pedidoLoja':
+      return { name: 'loja-virtual', query: { pedido: id } }
+    case 'pedidoRestaurante':
+      return { name: 'restaurante-pedidos', query: { pedido: id } }
   }
 }

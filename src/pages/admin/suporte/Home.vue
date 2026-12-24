@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
@@ -148,6 +153,10 @@ watch(
 watch(refreshKey, () => {
   refreshAll()
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), clear: () => { situacao.value = 'TODOS'; currentPage.value = 1; refreshAll() },
+  search: search,
+})
 </script>
 
 <template>
@@ -165,8 +174,9 @@ watch(refreshKey, () => {
 
       <div class="hidden flex-col gap-2 sm:flex-row sm:items-center md:flex">
         <Select v-model="situacao">
-          <SelectTrigger class="w-full bg-card sm:w-[180px]">
+          <SelectTrigger class="w-full bg-card sm:w-[180px] relative overflow-visible">
             <SelectValue placeholder="Filtrar situação" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="option in situacaoOptions" :key="option.value" :value="option.value">
@@ -174,6 +184,7 @@ watch(refreshKey, () => {
             </SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
 
         <Button variant="outline" class="gap-2 bg-card" @click="refreshAll">
           <RefreshCcw class="h-4 w-4" />
@@ -183,7 +194,8 @@ watch(refreshKey, () => {
     </div>
 
     <div v-if="!uiStore.isMobile" class="rounded-lg">
-      <Tabela :filters="tableFilters" />
+
+<Tabela :filters="tableFilters" />
     </div>
 
     <div v-else class="flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-auto md:max-h-full">

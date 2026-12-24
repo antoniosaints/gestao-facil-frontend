@@ -7,8 +7,9 @@
                 placeholder="Digite a busca ..." @keyup.enter="renderListaVendas(1)" />
             <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true" />
             <Select v-model="statusFilter">
-                <SelectTrigger class="col-span-6 md:col-span-3">
-                    <SelectValue placeholder="Selecione o status" />
+                <SelectTrigger class="col-span-6 md:col-span-3 relative overflow-visible">
+                  <SelectValue placeholder="Selecione o status" />
+                  <FilterCount :count="filterFeedback.count.value" />
                 </SelectTrigger>
                 <SelectContent>
                     <SelectGroup>
@@ -26,6 +27,7 @@
             </Select>
 
         </div>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <!-- Lista de Vendas -->
         <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-17rem)]">
             <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-primary dark:border-primary-dark"></div>
@@ -148,6 +150,11 @@
 </template>
 
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { startOfDay, endOfDay } from 'date-fns'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -250,4 +257,6 @@ watch(() => [statusFilter.value, filtroPeriodo.value], () => {
 })
 
 onMounted(() => renderListaVendas());
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: statusFilter.value, periodo: filtroPeriodo.value }), search: searchQuery, clear: () => { statusFilter.value = 'null'; filtroPeriodo.value = null; renderListaVendas(1) } })
 </script>

@@ -39,6 +39,7 @@
             </div>
           </div>
           <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.observacao || '-' }}</div>
+          <OrigensCobranca class="mt-2" :cobranca="row" />
           <div class="mt-2 flex justify-between gap-2">
             <div class="flex gap-2">
               <button
@@ -181,6 +182,8 @@
 </template>
 
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
+import OrigensCobranca from './OrigensCobranca.vue'
 import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ref, onMounted } from 'vue'
@@ -343,4 +346,6 @@ function accessLink(link: string) {
 }
 
 onMounted(() => renderMobile())
+
+useMobileFilterFeedback(searchQuery)
 </script>

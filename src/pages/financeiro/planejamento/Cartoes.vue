@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
 import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
 
@@ -348,6 +351,8 @@ async function vincular(lancamentoId: number) {
     linkBusy.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arquivados.value }), search, clear: () => { arquivados.value = false } })
 </script>
 <template>
   <div class="operations-workspace space-y-4">
@@ -394,7 +399,8 @@ async function vincular(lancamentoId: number) {
         ><input v-model="arquivados" type="checkbox" />Mostrar arquivados</label
       >
     </div>
-    <div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Skeleton v-for="i in 3" :key="i" class="h-60 rounded-xl" />
     </div>
     <div v-else-if="error" role="alert" class="space-y-2 rounded-lg border p-4 text-sm">

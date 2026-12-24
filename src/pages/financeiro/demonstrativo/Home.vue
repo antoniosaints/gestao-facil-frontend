@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import { countActiveFilters } from '@/utils/filterFeedback'
+
 import { computed, onMounted, ref } from 'vue'
 import { endOfMonth, endOfYear, startOfMonth, startOfYear, subMonths, subQuarters } from 'date-fns'
 import { useToast } from 'vue-toastification'
@@ -404,6 +410,14 @@ async function exportar(formato: 'csv' | 'pdf') {
 onMounted(async () => {
   await Promise.all([carregarOpcoes(), carregar()])
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filtros.value),
+  clear: () => { limparFiltros(); regime.value = 'COMPETENCIA'; applyPreset('month') },
+  count: () => countActiveFilters(filtros.value) + Number(presetAtivo.value !== 'month') + Number(regime.value !== 'COMPETENCIA'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -431,9 +445,11 @@ onMounted(async () => {
             {{ preset.label }}
           </button>
         </div>
-        <Button variant="outline" @click="openModalFiltros = true">
+        <Button class="relative overflow-visible" variant="outline" @click="openModalFiltros = true">
           <Filter class="h-4 w-4" /> Filtros
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" :disabled="exportando !== null || loading" @click="exportar('csv')">
           <FileSpreadsheet class="h-4 w-4" /> {{ exportando === 'csv' ? 'Gerando...' : 'CSV' }}
         </Button>
@@ -631,7 +647,7 @@ onMounted(async () => {
     </section>
 
     <!-- Filtros -->
-    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do demonstrativo" size="lg" desktop-variant="sheet"
+    <ModalView content-class="operations-dialog" v-model:open="openModalFiltros" title="Filtros do demonstrativo" size="lg" mobile-variant="dialog"
       description="Recorte o demonstrativo por período, conta, categoria e cliente.">
       <div class="grid gap-4 p-4 md:grid-cols-2">
         <div class="space-y-2 md:col-span-2">

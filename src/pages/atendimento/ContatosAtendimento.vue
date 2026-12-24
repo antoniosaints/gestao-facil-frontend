@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -172,6 +175,8 @@ function openConversation(contact: WhatsAppContactListItem) {
 }
 
 onMounted(loadContacts)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => { void loadContacts() } })
 </script>
 
 <template>
@@ -193,6 +198,8 @@ onMounted(loadContacts)
         <Button variant="outline" size="icon" v-tooltip="'Buscar'" @click="loadContacts"><Search class="h-4 w-4" /></Button>
       </div>
     </header>
+
+<ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
 
     <div class="min-h-0 flex-1 rounded-lg">
       <ScrollArea class="h-full px-4">

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Card, CardContent } from '@/components/ui/card'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
@@ -146,6 +151,14 @@ onMounted(async () => {
     console.error(error)
   }
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filtrosTabela),
+  clear: () => { atendenteId.value = null; applyPreset('month') },
+  count: () => Number(Boolean(atendenteId.value)) + Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loadingResumo,
+})
 </script>
 
 <template>
@@ -174,9 +187,16 @@ onMounted(async () => {
           <option :value="null">Todos os atendentes</option>
           <option v-for="a in atendentes" :key="a.id" :value="a.id">{{ a.label }}</option>
         </select>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true">
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+        >
           <Filter class="h-4 w-4" /> Período
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loadingResumo" @click="aplicarFiltros">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loadingResumo }" />
         </Button>

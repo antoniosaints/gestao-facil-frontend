@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+import { countActiveFilters } from '@/utils/filterFeedback'
+
 import '../products.css'
 import { computed, onMounted, reactive, ref } from 'vue'
 import DataTable from '@/components/tabela/DataTable.vue'
@@ -131,6 +137,12 @@ function onReposicaoSalva() {
 const entrada = () => resumo.value?.porTipo?.ENTRADA
 
 onMounted(carregarResumo)
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filters),
+  clear: () => { limparFiltros() },
+  count: () => countActiveFilters(filters, ['tipo']),
+})
 </script>
 
 <template>
@@ -273,14 +285,16 @@ onMounted(carregarResumo)
           <Button variant="outline" @click="limparFiltros">
             <FilterX class="h-4 w-4" /> Limpar
           </Button>
-          <Button @click="aplicarFiltros">
+          <Button class="relative overflow-visible" @click="aplicarFiltros">
             <RefreshCw class="h-4 w-4" /> Aplicar filtros
+            <FilterCount :count="filterFeedback.count.value" />
           </Button>
         </div>
       </CardContent>
     </Card>
 
     <!-- Tabela -->
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     <DataTable feedback="subtle" :columns="columnsMovimentacoes" :filters="filters" api="/produtos/movimentacoes" />
 
     <ModalReposicaoLote ref="reposicaoModal" v-model:open="openModal" @saved="onReposicaoSalva" />

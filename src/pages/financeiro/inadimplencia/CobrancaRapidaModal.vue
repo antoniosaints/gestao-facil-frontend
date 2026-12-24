@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VariaveisMensagem from './VariaveisMensagem.vue'
 import { computed, ref, watch, type ComponentPublicInstance } from 'vue'
 import { Info, Send } from 'lucide-vue-next'
 
@@ -25,16 +26,7 @@ const emit = defineEmits<{
 const mensagem = ref('')
 const mensagemTextarea = ref<ComponentPublicInstance | null>(null)
 
-const templateVariables = [
-  { token: '{cliente}', label: 'Cliente' },
-  { token: '{descricao}', label: 'Descrição' },
-  { token: '{valor}', label: 'Total pendente' },
-  { token: '{valorParcela}', label: 'Próxima parcela' },
-  { token: '{vencimento}', label: 'Vencimento' },
-  { token: '{parcela}', label: 'Nº parcela' },
-  { token: '{totalParcelas}', label: 'Total parcelas' },
-  { token: '{situacao}', label: 'Situação' },
-]
+
 
 watch(
   () => props.open,
@@ -93,19 +85,7 @@ function enviar() {
           rows="5"
           placeholder="Olá {cliente}, sua parcela de {valorParcela} vence em {vencimento}."
         />
-        <div class="mt-2 flex flex-wrap gap-1.5">
-          <Button
-            v-for="variable in templateVariables"
-            :key="variable.token"
-            type="button"
-            size="sm"
-            variant="outline"
-            class="h-7 px-2 text-[11px]"
-            @mousedown.prevent="insertVariable(variable.token)"
-          >
-            {{ variable.label }}
-          </Button>
-        </div>
+        <VariaveisMensagem @insert="insertVariable" />
         <p class="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <Info class="h-3 w-3" />
           Se a mensagem ficar vazia, será usado o modelo configurado para a inadimplência.

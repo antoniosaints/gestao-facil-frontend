@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { shallowRef } from 'vue'
 import { useViewRequest } from '@/composables/useViewRequest'
@@ -88,6 +89,8 @@ watch(
 )
 
 onMounted(() => loadMobile())
+
+useMobileFilterFeedback(searchQuery)
 </script>
 
 <template>

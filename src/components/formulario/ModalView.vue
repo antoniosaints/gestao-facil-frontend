@@ -114,7 +114,7 @@ const contentStyle = computed(() => ({
                         <slot name="header-actions" />
                     </div>
                 </SheetHeader>
-                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'grid min-h-0 flex-1 gap-4 overflow-y-auto px-2 py-4'">
+                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'grid content-start min-h-0 flex-1 gap-4 overflow-y-auto px-2 py-4'">
                     <slot />
                 </div>
                 <div v-if="$slots.footer" class="modal-form-footer min-w-0 shrink-0 border-t bg-background px-4 sm:px-6 py-4"><slot name="footer" /></div>
@@ -141,7 +141,7 @@ const contentStyle = computed(() => ({
                         <slot name="header-actions" />
                     </div>
                 </DialogHeader>
-                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'grid gap-4 py-4 overflow-y-auto px-2'">
+                <div :key="bodyKey" class="modal-form-body min-w-0 min-h-0" :class="bodyClass || 'grid content-start gap-4 py-4 overflow-y-auto px-2'">
                     <slot />
                 </div>
                 <div v-if="$slots.footer" class="modal-form-footer min-w-0 shrink-0 border-t bg-background px-4 sm:px-6 py-4"><slot name="footer" /></div>

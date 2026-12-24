@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useLinkedRecordDetail } from '@/composables/useLinkedRecordDetail'
+import { ArenaReservasRepository } from '@/repositories/reservas-repository'
 import { onMounted, onUnmounted, provide, ref } from 'vue';
 import { BadgePlus, RotateCw, Ticket } from 'lucide-vue-next';
 import { getSocket } from '@/pluguins/socket';
@@ -8,6 +10,12 @@ import ModalReserva from './ModalReserva.vue';
 import { useReservaStore } from '@/stores/arena/reservaStore';
 import ClientesModal from '@/pages/clientes/modais/ClientesModal.vue';
 const store = useReservaStore();
+useLinkedRecordDetail({
+    query: 'reserva', isOpen: () => store.openModal,
+    fetch: async id => (await ArenaReservasRepository.get(id)).data,
+    show: record => { store.form = record; store.openModal = true },
+    close: () => { store.openModal = false },
+});
 const openFilter = ref(false);
 
 let socket: Socket;

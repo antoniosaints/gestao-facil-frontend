@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -519,6 +522,11 @@ function onCategoryCreated(category: ProdutoCategoria) {
 }
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { search.value = ''; catalogVisibilityFilter.value = 'TODOS'; catalogCategoryFilter.value = 'TODAS' },
+  count: () => Number(catalogVisibilityFilter.value !== 'TODOS') + Number(catalogCategoryFilter.value !== 'TODAS'),
+  search: search,
+})
 </script>
 
 <template>
@@ -530,7 +538,8 @@ onMounted(load)
         </h1>
         <p class="text-sm text-muted-foreground">Escolha o que aparece para o cliente e organize sabores e complementos.</p>
       </div>
-    </header>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</header>
 
     <Tabs default-value="itens" class="space-y-2">
       <TabsList class="grid h-auto w-full rounded-md grid-cols-2 gap-1 p-1 sm:max-w-xl">

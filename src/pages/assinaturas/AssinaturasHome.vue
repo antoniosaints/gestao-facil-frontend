@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import AppRequirementNotice from '@/components/apps/AppRequirementNotice.vue'
 import { gatewayAppCode } from '@/utils/appAccess'
 import { computed, reactive, ref, watch } from 'vue'
@@ -462,6 +467,9 @@ async function save() {
     saving.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.assinaturasFilters), clear: () => { store.assinaturasFilters.status = 'TODOS'; store.refreshAssinaturas() },
+})
 </script>
 
 <template>
@@ -479,8 +487,9 @@ async function save() {
 
       <div class="flex flex-wrap gap-2">
         <Select v-model="store.assinaturasFilters.status">
-          <SelectTrigger class="w-[180px] bg-card">
+          <SelectTrigger class="w-[180px] bg-card relative overflow-visible">
             <SelectValue placeholder="Filtrar status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="item in statusAssinaturaOptions" :key="item.value" :value="item.value">
@@ -488,6 +497,7 @@ async function save() {
             </SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <RouterLink to="/assinaturas/planos">
           <Button variant="outline" class="gap-2">
             <Layers3 class="h-4 w-4" /> Planos
@@ -503,7 +513,8 @@ async function save() {
     </div>
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
-      <AssinaturasTabela />
+
+<AssinaturasTabela />
     </div>
     <div v-else class="overflow-x-auto rounded-lg">
       <AssinaturasMobile />

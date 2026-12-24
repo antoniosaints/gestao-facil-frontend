@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { includesSearchText } from '@/utils/searchText'
@@ -262,6 +267,8 @@ function tempoAberta(mesa: RestauranteMesa) {
 useSocketEvent('restaurante:mesas', () => carregar())
 useSocketEvent('restaurante:pedido', () => carregar())
 onMounted(() => carregar())
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filtro.value }), search: busca, clear: () => { filtro.value = 'TODAS' } })
 </script>
 
 <template>
@@ -292,9 +299,11 @@ onMounted(() => carregar())
           placeholder="Buscar mesa"
         />
       </div>
-      <Select v-model="filtro">
-        <SelectTrigger>
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<Select v-model="filtro">
+        <SelectTrigger class="relative overflow-visible">
           <SelectValue placeholder="Status" />
+          <FilterCount :count="filterFeedback.count.value" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="TODAS">Todos os status</SelectItem>

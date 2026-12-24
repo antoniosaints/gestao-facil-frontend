@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import ClienteScore from '../partials/ClienteScore.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -141,6 +142,8 @@ onUnmounted(() => {
   requestId++
   controller?.abort()
 })
+
+useMobileFilterFeedback(searchQuery)
 </script>
 
 <template>

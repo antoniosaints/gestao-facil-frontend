@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { formatFinancialMonth } from '@/utils/financialDate'
 
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
@@ -260,6 +263,8 @@ async function historico(row: Caixinha, page = 1) {
 }
 const metaPercentual = (c: Caixinha) =>
   c.metaValor ? Math.min(100, (c.saldo / c.metaValor) * 100) : 0
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivadas: arquivadas.value }), search, clear: () => { arquivadas.value = false } })
 </script>
 <template>
   <div class="operations-workspace space-y-4">
@@ -307,7 +312,8 @@ const metaPercentual = (c: Caixinha) =>
         arquivadas</label
       >
     </div>
-    <div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Skeleton v-for="i in 3" :key="i" class="h-64 rounded-xl" />
     </div>
     <div v-else-if="error" role="alert" class="space-y-2 rounded-lg border p-4 text-sm">

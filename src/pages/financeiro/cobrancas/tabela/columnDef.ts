@@ -1,5 +1,5 @@
 import { formatFinancialDate } from '@/utils/financialDate'
-import EntityLink from '@/components/navigation/EntityLink.vue'
+import OrigensCobranca from './OrigensCobranca.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
 import type { CobrancaFinanceira } from '@/types/schemas'
@@ -69,22 +69,19 @@ export const columnsCobrancas: ColumnDef<CobrancaFinanceira>[] = [
       render(DataTableColumnHeader, { column, title: 'Observação' }),
     cell: ({ row }) => {
       const observacao = row.original.observacao
-      if (row.original.lancamentoId) {
-        return render(EntityLink, { kind: 'lancamento', recordId: row.original.LancamentoParcela?.lancamentoId, label: 'Parcela financeira' })
-      }
-      if (row.original.vendaId) {
-        return render(EntityLink, { kind: 'venda', recordId: row.original.vendaId, label: row.original.Venda?.Uid || `Venda #${row.original.vendaId}` })
-      }
-      if (row.original.ordemServicoId) {
-        return render(EntityLink, { kind: 'ordem', recordId: row.original.ordemServicoId, label: row.original.Ordemservico?.Uid || `OS #${row.original.ordemServicoId}` })
-      }
       return render(BadgeCell, {
-        label: observacao as string,
+        label: observacao || '—',
         color: 'gray',
         icon: HandCoins,
         capitalize: false,
       })
     },
+  },
+  {
+    id: 'origem',
+    header: 'Origem vinculada',
+    enableSorting: false,
+    cell: ({ row }) => render(OrigensCobranca, { cobranca: row.original }),
   },
   {
     accessorKey: 'dataVencimento',

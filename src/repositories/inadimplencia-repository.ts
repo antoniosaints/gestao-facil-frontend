@@ -1,4 +1,22 @@
 import http from '@/utils/axios'
+import type { DividaCliente, SelecaoDividasCliente } from '@/types/clienteCobranca'
+
+export interface ContextoCobrancaRapida {
+  cliente: { id: number; nome: string; documento: string | null }
+  parcelas: DividaCliente[]
+  totais: { totalAtrasado: number; totalPago: number }
+  chavePix: string
+  permitirCriacaoCobranca: boolean
+}
+export interface PixInadimplencia {
+  id?: number
+  chave?: string
+  payload: string
+  qrCode: string
+  total: number
+  paymentLink?: string
+  vencimento?: string
+}
 
 export type InadimplenciaStatusFiltro = 'TODOS' | 'ATRASADOS' | 'A_VENCER'
 export type LembreteOrigem = 'OVERRIDE_LANCAMENTO' | 'CONFIG_CLIENTE' | 'LEGADO' | null
@@ -76,6 +94,18 @@ export interface InadimplenciaListParams {
 }
 
 export class InadimplenciaRepository {
+  static async contextoCobranca(id: number): Promise<ContextoCobrancaRapida> {
+    const { data } = await http.get(`/lancamentos/inadimplencia/lancamento/${id}/cobranca`)
+    return data.data
+  }
+  static async gerarPix(id: number, payload: SelecaoDividasCliente & { chave: string }): Promise<PixInadimplencia> {
+    const { data } = await http.post(`/lancamentos/inadimplencia/lancamento/${id}/pix`, payload, { showAppAccessPrompt: true })
+    return data.data
+  }
+  static async gerarPixManual(id: number, payload: SelecaoDividasCliente & { chavePixEsperada: string }): Promise<PixInadimplencia> {
+    const { data } = await http.post(`/lancamentos/inadimplencia/lancamento/${id}/pix-manual`, payload)
+    return data.data
+  }
   static async listar(params?: InadimplenciaListParams): Promise<InadimplenciaListResponse> {
     const { data } = await http.get('/lancamentos/inadimplencia', { params })
     return data

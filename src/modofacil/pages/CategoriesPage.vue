@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { useRoute, useRouter } from 'vue-router'
 import { linkedRecordId } from '@/components/navigation/linkedRecord'
 import { Input } from '@/components/ui/input'
@@ -48,6 +51,8 @@ async function save() {
     busy.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => { void load(true) } })
 </script>
 <template>
   <PageFrame>
@@ -95,6 +100,7 @@ async function save() {
           v-model="search"
           type="search" /></label
       ><button>Buscar</button>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     </form>
     <Feedback :error="error" :loading="loading" :message="message" @retry="load()" />
     <RecordsTable

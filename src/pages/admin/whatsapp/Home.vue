@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -141,6 +146,10 @@ watch(status, () => {
 
 watch(currentPage, loadMobile, { immediate: true })
 watch(refreshKey, refreshAll)
+
+const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), clear: () => { status.value = 'TODOS'; currentPage.value = 1; refreshAll() },
+  search: search,
+})
 </script>
 
 <template>
@@ -155,10 +164,11 @@ watch(refreshKey, refreshAll)
           Gestão geral das instâncias W-API por assinante.
         </p>
       </div>
-      <div class="hidden items-center gap-2 md:flex">
+      <div class="hidden flex-wrap items-center gap-2 md:flex">
         <Select v-model="status">
-          <SelectTrigger class="w-[190px] bg-card">
+          <SelectTrigger class="w-[190px] bg-card relative overflow-visible">
             <SelectValue placeholder="Filtrar status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="option in statusOptions" :key="option.value" :value="option.value">
@@ -166,6 +176,7 @@ watch(refreshKey, refreshAll)
             </SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" class="bg-card" @click="refreshAll">
           <RefreshCw class="mr-2 h-4 w-4" />
           Atualizar
@@ -174,7 +185,8 @@ watch(refreshKey, refreshAll)
     </header>
 
     <div v-if="!uiStore.isMobile">
-      <Tabela :filters="tableFilters" />
+
+<Tabela :filters="tableFilters" />
     </div>
 
     <div v-else class="space-y-2">

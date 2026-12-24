@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, onMounted, ref } from 'vue'
 import { endOfMonth, startOfMonth } from 'date-fns'
 import {
@@ -100,6 +105,9 @@ onMounted(async () => {
       .catch(() => undefined),
   ])
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.value, periodo: periodo.value[0].getTime() !== startOfMonth(new Date()).getTime() || periodo.value[1].getTime() !== endOfMonth(new Date()).getTime() }), clear: () => { filters.value = { status: '', tipo: '', clienteId: null, ouriveId: null }; periodo.value = [startOfMonth(new Date()), endOfMonth(new Date())]; load() },
+})
 </script>
 
 <template>
@@ -177,7 +185,11 @@ onMounted(async () => {
             </SelectItem>
           </SelectContent>
         </Select>
-        <Button :disabled="loading" @click="load">Aplicar filtros</Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+        <Button class="relative overflow-visible" :disabled="loading" @click="load"
+          >Aplicar filtros
+          <FilterCount :count="filterFeedback.count.value" />
+        </Button>
       </CardContent>
     </Card>
     <div v-if="loading" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">

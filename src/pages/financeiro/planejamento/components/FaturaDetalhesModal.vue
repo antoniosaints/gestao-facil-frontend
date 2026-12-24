@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 import { computed, ref, watch } from 'vue'
 import {
   CalendarDays,
@@ -149,6 +153,8 @@ function exportar() {
   link.remove()
   URL.revokeObjectURL(url)
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situacao.value }), search: busca, clear: () => { situacao.value = 'TODOS' } })
 </script>
 <template>
   <ModalView
@@ -369,14 +375,17 @@ function exportar() {
               />
             </div>
             <Select v-model="situacao"
-              ><SelectTrigger class="w-40" aria-label="Situação dos lançamentos"
-                ><SelectValue /></SelectTrigger
-              ><SelectContent
+              ><SelectTrigger class="w-40 relative overflow-visible" aria-label="Situação dos lançamentos"
+    ><SelectValue />
+    <FilterCount :count="filterFeedback.count.value" />
+  </SelectTrigger><SelectContent
                 ><SelectItem value="TODOS">Todos</SelectItem
                 ><SelectItem value="PENDENTES">Pendentes</SelectItem
                 ><SelectItem value="PAGAS">Efetivados</SelectItem></SelectContent
               ></Select
-            ><Button variant="outline" :disabled="!parcelas.length" @click="exportar"
+            >
+            <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+            <Button variant="outline" :disabled="!parcelas.length" @click="exportar"
               ><Download class="size-4" aria-hidden="true" />Exportar CSV</Button
             ><Button v-if="card?.ativo" variant="outline" :disabled="busy" @click="emit('link')"
               ><Link2 class="size-4" aria-hidden="true" />Vincular despesa</Button

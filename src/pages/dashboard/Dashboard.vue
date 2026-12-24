@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import PlanejamentoResumoCard from '@/components/financeiro/PlanejamentoResumoCard.vue'
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
@@ -1062,6 +1067,14 @@ onMounted(async () => {
   await restoreDashboardLayout()
   getDataDashboard()
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { applyPreset('month') },
+  count: () => Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -1082,9 +1095,16 @@ onMounted(async () => {
             {{ p.label }}
           </button>
         </div>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true">
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+        >
           <Filter class="h-4 w-4" /> Período
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button v-if="canCustomizeDashboard" variant="outline" size="sm" class="gap-2" @click="abrirPersonalizacao">
           <Settings2 class="h-4 w-4" /> Personalizar
         </Button>

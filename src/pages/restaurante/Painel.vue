@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -303,6 +308,14 @@ function aplicarCustom() {
   carregar()
 }
 onMounted(carregar)
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { filtroEntregador.value = ''; filtroSituacaoEntrega.value = 'ENTREGUE'; applyPreset('month') },
+  count: () => Number(Boolean(filtroEntregador.value)) + Number(filtroSituacaoEntrega.value !== 'ENTREGUE') + Number(presetAtivo.value !== 'month'),
+  open: () => { openModalFiltros.value = true },
+  appliedOn: loading,
+})
 </script>
 
 <template>
@@ -333,12 +346,18 @@ onMounted(carregar)
             {{ item.label }}
           </button>
         </div>
-        <Button variant="outline" size="sm" @click="openModalFiltros = true"
-          ><Filter class="h-4 w-4" />Período</Button
-        >
+        <Button
+          class="relative overflow-visible"
+          variant="outline"
+          size="sm"
+          @click="openModalFiltros = true"
+          ><Filter class="h-4 w-4" />Período
+          <FilterCount :count="filterFeedback.count.value" />
+        </Button>
         <Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="carregar"
           ><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }"
         /></Button>
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       </div>
     </div>
 

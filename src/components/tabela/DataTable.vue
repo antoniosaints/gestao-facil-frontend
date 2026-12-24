@@ -27,6 +27,7 @@
       >
         <slot name="filters" :table="table" :loading="refreshing" />
       </div>
+      <ActiveFilterStatus v-if="!managedFilterFeedback" :count="activeFiltersCount" @clear="clearActiveFilters" />
       <div class="ml-auto flex items-center justify-end gap-2">
         <Select v-model="pageSize">
           <SelectTrigger class="border border-border" aria-label="Registros por página">
@@ -67,7 +68,6 @@
       class="mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
     >
       <span class="min-w-0 break-words">Busca: {{ search }}</span>
-      <Button size="sm" variant="outline" @click="setSearch('')">Limpar busca</Button>
     </div>
     <slot name="toolbar" :table="table" :selected-count="table.getSelectedRowModel().rows.length" />
 
@@ -301,6 +301,9 @@ import { Button } from '../ui/button'
 import { BadgeQuestionMark, ChevronLeft, ChevronRight, Eye } from 'lucide-vue-next'
 import { computed, onUnmounted, watch } from 'vue'
 import { Search } from 'lucide-vue-next'
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { countActiveFilters, clearFilterValues } from '@/utils/filterFeedback'
+import { useFilterFeedback } from '@/composables/useFilterFeedback'
 import { useRoute } from 'vue-router'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty'
 
@@ -309,6 +312,9 @@ const props = withDefaults(
     columns: ColumnDef<any>[]
     api: string
     filters?: Record<string, any> // 🔑 filtros externos opcionais
+    /** Vínculos e recortes obrigatórios da tela não são filtros removíveis. */
+    fixedFilterKeys?: string[]
+    filterReset?: () => void
     /** Chave opcional para diferenciar tabelas que compartilham rota e endpoint. */
     stateKey?: string
     /** Incrementado externamente quando a busca textual deve ser descartada. */
@@ -355,6 +361,22 @@ const {
   error,
   fetchData,
 } = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch)
+
+const parentFilterFeedback = useFilterFeedback()
+const managedFilterFeedback = computed(() => Boolean(parentFilterFeedback && parentFilterFeedback.filters() === props.filters))
+const activeFiltersCount = computed(() => countActiveFilters(props.filters, props.fixedFilterKeys) + Number(Boolean(search.value.trim())))
+function clearActiveFilters() {
+  setSearch('')
+  pageIndex.value = 0
+  if (props.filterReset) props.filterReset()
+  else if (props.filters) clearFilterValues(props.filters, props.fixedFilterKeys)
+}
+watch(search, value => {
+  if (managedFilterFeedback.value && parentFilterFeedback) parentFilterFeedback.search.value = value
+}, { immediate: true })
+if (parentFilterFeedback) watch(parentFilterFeedback.clearToken, () => {
+  if (managedFilterFeedback.value) { setSearch(''); pageIndex.value = 0 }
+}, { flush: 'sync' })
 
 const paginationItems = computed<Array<number | 'ellipsis'>>(() => {
   const last = totalPages.value

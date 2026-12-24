@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -111,6 +116,12 @@ useLinkedRecordModal({
   },
   returnTo: () => ({ query: { ...route.query, emprestimo: undefined } }),
 })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filters),
+  clear: () => { limparFiltros() },
+  open: () => { abrirFiltros() },
+})
 </script>
 
 <template>
@@ -125,9 +136,15 @@ useLinkedRecordModal({
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button :variant="temFiltros ? 'secondary' : 'outline'" @click="abrirFiltros">
+        <Button
+          class="relative overflow-visible"
+          :variant="temFiltros ? 'secondary' : 'outline'"
+          @click="abrirFiltros"
+        >
           <Filter class="size-4" /> Filtros
+          <FilterCount :count="filterFeedback.count.value" />
         </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button v-if="ui.permissoes.admin" variant="outline" @click="configAberta = true">
           <Settings2 class="size-4" /> Configurações
         </Button>
@@ -148,9 +165,7 @@ useLinkedRecordModal({
       <Badge v-if="periodoAtivo" variant="secondary" class="gap-1.5">
         <CalendarRange class="size-3.5" aria-hidden="true" /> Vencimento {{ periodoAtivo }}
       </Badge>
-      <Button variant="ghost" size="sm" @click="limparFiltros">
-        <FilterX class="size-4" /> Limpar filtros
-      </Button>
+
     </div>
     <DataTable feedback="subtle"
       state-key="financeiro-emprestimos"
@@ -173,7 +188,7 @@ useLinkedRecordModal({
       title="Filtros de empréstimos"
       :icon="Filter"
       size="lg"
-      desktop-variant="sheet"
+      mobile-variant="dialog"
     >
       <form id="emprestimos-filtros" class="space-y-4 p-4" @submit.prevent="aplicarFiltros">
         <div class="space-y-2">

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -99,6 +104,10 @@ watch(
 )
 
 onMounted(loadCards)
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { store.filters.status = 'TODOS'; search.value = ''; showSearchModal.value = false; store.updateTable() },
+  search: search,
+})
 </script>
 
 <template>
@@ -111,10 +120,11 @@ onMounted(loadCards)
         </h2>
         <p class="text-sm text-muted-foreground">Serviços, SaaS e ferramentas recorrentes com geração financeira opcional e automação segura.</p>
       </div>
-      <div class="hidden items-center gap-2 md:flex">
+      <div class="hidden flex-wrap items-center gap-2 md:flex">
         <Select v-model="store.filters.status">
-          <SelectTrigger class="w-[180px]">
+          <SelectTrigger class="w-[180px] relative overflow-visible">
             <SelectValue placeholder="Status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="TODOS">Todos os status</SelectItem>
@@ -123,6 +133,7 @@ onMounted(loadCards)
             <SelectItem value="CANCELADA">Canceladas</SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button v-if="uiStore.permissoes.financeiro.criar" @click="store.openCreate()">
           <BadgePlus class="mr-2 h-4 w-4" />
           Nova assinatura
@@ -134,7 +145,8 @@ onMounted(loadCards)
     </div>
 
     <div v-if="!uiStore.isMobile" class="hidden md:block">
-      <AssinaturasPagarTabela />
+
+<AssinaturasPagarTabela />
     </div>
 
     <div v-else class="flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-auto md:max-h-full">
@@ -222,7 +234,7 @@ onMounted(loadCards)
       </div>
     </div>
 
-    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar assinatura" description="Filtre pelo nome do serviço, UID ou observações." desktop-variant="sheet">
+    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar assinatura" description="Filtre pelo nome do serviço, UID ou observações." mobile-variant="dialog">
       <div class="space-y-3 px-4 pb-4">
         <Input v-model="search" type="search" placeholder="Ex.: Figma, AWS, hospedagem" @keyup.enter="store.updateTable()" />
         <div class="flex gap-2">

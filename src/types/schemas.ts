@@ -112,6 +112,12 @@ export interface Subscription {
   auth: string
 }
 
+export interface OrigemCobranca {
+  tipo: 'lancamento' | 'venda' | 'ordem' | 'emprestimo' | 'assinatura' | 'reserva' | 'reservaArena' | 'pedidoLoja' | 'pedidoRestaurante'
+  id: number
+  label: string
+}
+
 export type CobrancaFinanceira = {
   id?: number
   contaId?: number
@@ -131,6 +137,7 @@ export type CobrancaFinanceira = {
   LancamentoParcela?: ParcelaFinanceiro | null
   Venda?: Vendas | null
   Ordemservico?: OrdensServico | null
+  origens?: OrigemCobranca[]
 }
 
 export interface FaturasContas {
@@ -610,6 +617,7 @@ export interface ThemeCustomization {
   fonte: string
   tamanhoFonte: string
   bordaBadgeCell: boolean
+  baixaCor: boolean
 }
 
 export interface ItensVendas {

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Tabela from '@/pages/produtos/partials/Tabela.vue'
 import Mobile from '@/pages/produtos/partials/Mobile.vue'
 import { useProdutoStore } from '@/stores/produtos/useProduto'
@@ -51,6 +56,11 @@ const relatorioGeral = async () => {
     store.openReportModal({ reportType: 'catalogo' })
 }
 
+const filterFeedback = provideFilterFeedback({
+  filters: () => (store.filters),
+  clear: () => { store.clearAllFilters() },
+  open: () => { openFilter.value = true },
+})
 </script>
 
 <template>
@@ -90,14 +100,21 @@ const relatorioGeral = async () => {
                         Variantes
                     </button>
                 </div>
-                <Button variant="outline" size="sm" @click="openFilter = true" title="Filtrar produtos" class="h-9 gap-1.5" :class="hasActiveFilters ? 'border-primary/40 bg-primary/10' : ''">
-                    <Funnel class="w-5 h-5" />
-                    <span>Filtro</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  @click="openFilter = true"
+                  title="Filtrar produtos"
+                  class="h-9 gap-1.5 relative overflow-visible"
+                  :class="hasActiveFilters ? 'border-primary/40 bg-primary/10' : ''"
+                >
+                  <Funnel class="w-5 h-5" />
+                  <span>Filtro</span>
+                  <FilterCount :count="filterFeedback.count.value" />
                 </Button>
-                <Button v-if="hasActiveFilters" variant="outline" size="sm" @click="store.clearAllFilters" title="Limpar filtros" class="h-9 gap-1.5">
-                    <FilterX class="w-4 h-4" />
-                    <span>Limpar filtros</span>
-                </Button>
+
+<ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
                         <Button variant="outline" size="sm" title="Mais ações" class="h-9 gap-1.5">

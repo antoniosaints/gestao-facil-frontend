@@ -656,17 +656,17 @@ onMounted(() => {
         </TabsContent>
 
         <TabsContent value="cobrancas" class="space-y-4">
-          <DataTable :columns="columnsCobrancasAssinatura" api="/assinaturas/cobrancas/tabela"
+          <DataTable :fixed-filter-keys="['assinaturaId']" :columns="columnsCobrancasAssinatura" api="/assinaturas/cobrancas/tabela"
             :filters="tableFilters" />
         </TabsContent>
 
         <TabsContent value="comodatos" class="space-y-4">
-          <DataTable :columns="columnsComodatosAssinatura" api="/assinaturas/comodatos/tabela"
+          <DataTable :fixed-filter-keys="['assinaturaId']" :columns="columnsComodatosAssinatura" api="/assinaturas/comodatos/tabela"
             :filters="tableFilters" />
         </TabsContent>
 
         <TabsContent value="historico" class="space-y-4">
-          <DataTable :columns="columnsHistoricoAssinatura" api="/assinaturas/historico/tabela"
+          <DataTable :fixed-filter-keys="['assinaturaId']" :columns="columnsHistoricoAssinatura" api="/assinaturas/historico/tabela"
             :filters="tableFilters" />
         </TabsContent>
       </Tabs>

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { CalendarClock, RefreshCcw } from 'lucide-vue-next'
 
 import { Button } from '@/components/ui/button'
@@ -17,6 +22,9 @@ import CobrancasMobile from './components/CobrancasMobile.vue'
 
 const uiStore = useUiStore()
 const store = useAssinaturasStore()
+
+const filterFeedback = provideFilterFeedback({ filters: () => (store.cobrancasFilters), clear: () => { store.cobrancasFilters.status = 'TODOS'; store.refreshCobrancas() },
+})
 </script>
 
 <template>
@@ -34,8 +42,9 @@ const store = useAssinaturasStore()
 
       <div class="flex flex-wrap gap-2">
         <Select v-model="store.cobrancasFilters.status">
-          <SelectTrigger class="w-[180px] bg-card">
+          <SelectTrigger class="w-[180px] bg-card relative overflow-visible">
             <SelectValue placeholder="Filtrar status" />
+            <FilterCount :count="filterFeedback.count.value" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="item in statusCicloOptions" :key="item.value" :value="item.value">
@@ -43,6 +52,7 @@ const store = useAssinaturasStore()
             </SelectItem>
           </SelectContent>
         </Select>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" class="gap-2" @click="store.refreshCobrancas()">
           <RefreshCcw class="h-4 w-4" /> Atualizar
         </Button>
@@ -50,7 +60,8 @@ const store = useAssinaturasStore()
     </div>
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
-      <CobrancasTabela />
+
+<CobrancasTabela />
     </div>
     <div v-else class="overflow-x-auto rounded-lg">
       <CobrancasMobile />

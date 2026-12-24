@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -102,6 +107,13 @@ function applyCustom() {
   void loadDashboard()
 }
 onMounted(() => { void loadDashboard() })
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({}),
+  clear: () => { choosePreset('month') },
+  count: () => Number(activePreset.value !== 'month'),
+  open: () => { openFilters() },
+})
 </script>
 
 <template>
@@ -115,7 +127,11 @@ onMounted(() => { void loadDashboard() })
         <div class="flex flex-wrap items-center rounded-lg border bg-card p-1">
           <button v-for="preset in presets" :key="preset.key" type="button" class="rounded-md px-3 py-1.5 text-xs font-medium transition" :class="activePreset === preset.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'" @click="choosePreset(preset.key)">{{ preset.label }}</button>
         </div>
-        <Button variant="outline" size="sm" @click="openFilters"><Filter class="size-4" />Período</Button>
+        <Button class="relative overflow-visible" variant="outline" size="sm" @click="openFilters"
+          ><Filter class="size-4" />Período
+          <FilterCount :count="filterFeedback.count.value" />
+        </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="icon" class="size-9" :disabled="loading" aria-label="Atualizar painel" @click="loadDashboard"><RefreshCw class="size-4" :class="{ 'animate-spin': loading }" /></Button>
         <Button as-child class="hidden md:inline-flex"><RouterLink to="/notas-fiscais/relatorio">Ver relatório</RouterLink></Button>
       </div>

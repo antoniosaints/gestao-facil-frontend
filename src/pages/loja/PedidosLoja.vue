@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLinkedRecordDetail } from '@/composables/useLinkedRecordDetail'
 import { h, onMounted, onUnmounted, reactive, ref } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
 import { useToast } from 'vue-toastification'
@@ -20,6 +21,11 @@ const toast = useToast(); const selected = ref<any>(null); const acting = ref(fa
 const filters = reactive({ update: 0 })
 const statusColor: Record<string, string> = { RECEBIDO: 'secondary', CONFIRMADO: 'default', PREPARANDO: 'default', DESPACHADO: 'default', CONCLUIDO: 'outline', CANCELADO: 'destructive', EXPIRADO: 'destructive', REVISAO: 'destructive' }
 async function open(order: any) { selected.value = await LojaRepository.getOrder(order.id) }
+useLinkedRecordDetail({
+  query: 'pedido', isOpen: () => Boolean(selected.value),
+  fetch: id => LojaRepository.getOrder(id), show: order => { selected.value = order },
+  close: () => { selected.value = null },
+})
 const columns: ColumnDef<any>[] = [
   { accessorKey: 'Uid', header: 'Pedido' },
   { accessorKey: 'nomeSnapshot', header: 'Cliente' },

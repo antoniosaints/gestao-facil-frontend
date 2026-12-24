@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -218,6 +221,8 @@ watch(custoMedioMilhaoPeriodo, (value) => {
 })
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ contaId: filtroContaId.value, periodo: filtroPeriodo.value }), clear: limparFiltros })
 </script>
 
 <template>
@@ -258,9 +263,7 @@ onMounted(load)
             <option v-for="a in uso?.assinantes || []" :key="a.contaId" :value="a.contaId">{{ a.nome }}</option>
           </select>
         </div>
-        <Button v-if="temFiltro" variant="outline" size="sm" class="gap-2" :disabled="loading" @click="limparFiltros">
-          <FilterX class="h-4 w-4" /> Limpar
-        </Button>
+      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       </CardContent>
     </Card>
 

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
+import { useLinkedRecordDetail } from '@/composables/useLinkedRecordDetail'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -355,17 +361,20 @@ watch(
   { immediate: true },
 )
 
-watch(
-  [() => route.query.reserva, mobileBookings],
-  ([value]) => {
-    if (typeof value !== 'string') return
-    const booking = mobileBookings.value.find((item) => item.id === Number(value))
-    if (booking) selectBooking(booking)
+useLinkedRecordDetail({
+  query: 'reserva', isOpen: () => Boolean(selected.value),
+  fetch: async id => {
+    const result = await ReservationsRepository.listBookings({ id, limit: 1 })
+    const booking = result.items.find(item => item.id === id)
+    if (!booking) throw new Error('Reserva não encontrada')
+    return booking
   },
-  { immediate: true },
-)
+  show: selectBooking, close: () => { selected.value = null },
+})
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => filters, clear: () => { statusFilter.value = 'TODOS' } })
 </script>
 
 <template>
@@ -381,9 +390,11 @@ onMounted(load)
       <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div class="w-full sm:w-52">
           <Label for="status" class="sr-only">Filtrar por status</Label>
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
           <Select v-model="statusFilter">
-            <SelectTrigger id="status" class="bg-background">
+            <SelectTrigger id="status" class="bg-background relative overflow-visible">
               <SelectValue placeholder="Todos os status" />
+              <FilterCount :count="filterFeedback.count.value" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="TODOS">Todos os status</SelectItem>

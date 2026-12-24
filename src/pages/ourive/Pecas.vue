@@ -22,7 +22,8 @@
         placeholder="Buscar por peça, código, cliente ou metal"
       />
     </div>
-    <p v-if="!loading" class="text-sm text-muted-foreground">
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<p v-if="!loading" class="text-sm text-muted-foreground">
       {{ filteredPieces.length }}
       {{ filteredPieces.length === 1 ? 'peça encontrada' : 'peças encontradas' }}
     </p>
@@ -86,6 +87,9 @@
   </section>
 </template>
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, ref } from 'vue'
@@ -127,4 +131,6 @@ async function load() {
   }
 }
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => {} })
 </script>

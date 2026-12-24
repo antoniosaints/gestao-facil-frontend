@@ -1,0 +1,173 @@
+/* A preferência altera a paleta, sem aplicar filtros a fotos, vídeos ou ao aplicativo inteiro. */
+html[data-low-color='true'] svg {
+  filter: var(--ui-decoration-filter, grayscale(1));
+}
+
+/* Cores particulares de categorias, contas e cartões também acompanham o tema. */
+html[data-low-color='true']
+  :where([style*='color:'], [class*='text-[#']):not(
+    :where(
+      [data-color-preview],
+      [data-color-preview] *,
+      [data-low-color-preview],
+      [data-low-color-preview] *
+    )
+  ) {
+  color: hsl(var(--foreground)) !important;
+}
+html[data-low-color='true']
+  :where(
+    [style*='background-color:'],
+    [style*='background:'],
+    [style*='background-image:'],
+    [class*='bg-[#']
+  ):not([style*='url(']):not(
+    :where(
+      [data-color-preview],
+      [data-color-preview] *,
+      [data-low-color-preview],
+      [data-low-color-preview] *
+    )
+  ) {
+  background-color: hsl(var(--muted)) !important;
+  background-image: none !important;
+  color: hsl(var(--foreground)) !important;
+  --ui-text-white: var(--low-color-foreground-rgb);
+}
+html[data-low-color='true']
+  :where([style*='border-color:'], [class*='border-[#']):not(
+    :where(
+      [data-color-preview],
+      [data-color-preview] *,
+      [data-low-color-preview],
+      [data-low-color-preview] *
+    )
+  ) {
+  border-color: hsl(var(--border)) !important;
+}
+html[data-low-color='true']
+  :where(button, a, [role='button'], [role='menuitem'])[style*='background']:not(
+    [data-color-preview]
+  ):not([style*='url(']) {
+  background-color: hsl(var(--action-primary)) !important;
+  color: hsl(var(--action-primary-foreground)) !important;
+  --ui-text-white: var(--action-primary-foreground-rgb);
+}
+html[data-low-color='true']
+  :where(button, a, [role='button'], [role='menuitem'])
+  :where([style*='color:']):not(:where([data-color-preview], [data-color-preview] *)) {
+  color: inherit !important;
+}
+html[data-low-color='true'] .filter-clear-button {
+  border-color: hsl(var(--action-primary)) !important;
+  background-color: hsl(var(--action-primary)) !important;
+  color: hsl(var(--action-primary-foreground)) !important;
+}
+html[data-low-color='true'] .filter-clear-button:hover {
+  background-color: hsl(var(--action-primary) / 0.88) !important;
+}
+
+/* O Modo Fácil possui seus próprios tokens locais. */
+html[data-low-color='true'] .mf-theme {
+  --background: inherit;
+  --body: inherit;
+  --foreground: inherit;
+  --card: inherit;
+  --card-foreground: inherit;
+  --popover: inherit;
+  --popover-foreground: inherit;
+  --sidebar: inherit;
+  --sidebar-foreground: inherit;
+  --primary: inherit;
+  --primary-foreground: inherit;
+  --secondary: inherit;
+  --secondary-foreground: inherit;
+  --muted: inherit;
+  --muted-foreground: inherit;
+  --accent: inherit;
+  --accent-foreground: inherit;
+  --border: inherit;
+  --input: inherit;
+  --ring: inherit;
+  --destructive: inherit;
+  --destructive-foreground: inherit;
+}
+html[data-low-color='true'] .mf-surface :is(.mf-primary, .\!bg-blue-600):hover:not(:disabled) {
+  background-color: hsl(var(--action-primary) / 0.9) !important;
+  border-color: hsl(var(--action-primary)) !important;
+}
+
+/* Medidores e ilustrações mantêm a leitura monocromática mesmo se forem clicáveis. */
+html[data-low-color='true'] :is([role='meter'], [role='progressbar']) {
+  --primary: var(--muted-foreground);
+  --ui-emphasis-text: var(--foreground);
+  --ui-decoration-filter: grayscale(1);
+}
+html[data-low-color='true']
+  svg:has(
+    [fill]:not([fill='none']):not([fill='currentColor']),
+    [stroke]:not([stroke='none']):not([stroke='currentColor']),
+    stop
+  ) {
+  filter: grayscale(1);
+}
+html[data-low-color='true'] .customer-financial-stat {
+  --stat-accent: var(--muted-foreground) !important;
+}
+html[data-low-color='true'] .pdv-pro__lock--active {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted));
+}
+html[data-low-color='true'] .pdv-pro__bottomline i {
+  background: hsl(var(--muted-foreground));
+  box-shadow: none;
+}
+html[data-low-color='true'] .Vue-Toastification__toast {
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--popover)) !important;
+  color: hsl(var(--popover-foreground)) !important;
+}
+html[data-low-color='true']
+  :where([style*='border:']):not(
+    :where(
+      [data-color-preview],
+      [data-color-preview] *,
+      [data-low-color-preview],
+      [data-low-color-preview] *
+    )
+  ) {
+  border-color: hsl(var(--border)) !important;
+}
+html[data-low-color='true']
+  :where([style*='box-shadow:'], [class*='shadow-[#']):not(
+    :where(
+      [data-color-preview],
+      [data-color-preview] *,
+      [data-low-color-preview],
+      [data-low-color-preview] *
+    )
+  ) {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12) !important;
+}
+html[data-low-color='true'] [class*='from-[#'] {
+  --tw-gradient-from: hsl(var(--muted)) !important;
+}
+html[data-low-color='true'] [class*='via-[#'] {
+  --tw-gradient-stops: var(--tw-gradient-from), hsl(var(--card)), var(--tw-gradient-to) !important;
+}
+html[data-low-color='true'] [class*='to-[#'] {
+  --tw-gradient-to: hsl(var(--background)) !important;
+}
+
+html[data-low-color='true']
+  :where(img[alt*='logo' i], img[alt*='ícone' i], img[alt*='icone' i], [data-ui-icon]) {
+  filter: grayscale(1);
+}
+
+html[data-low-color='true'] [role='switch'] > [data-state='checked'] {
+  background-color: hsl(var(--action-primary-foreground));
+}
+html[data-low-color='true'] [role='switch'] > [data-state='unchecked'] {
+  background-color: hsl(var(--foreground));
+}

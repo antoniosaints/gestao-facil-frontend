@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import ModalView from '@/components/formulario/ModalView.vue'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import VarianteImagemField from '@/pages/produtos/formulario/VarianteImagemField.vue'
@@ -178,6 +181,8 @@ async function changePage(value: number) {
 }
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => { page.value = 1; void load() } })
 </script>
 
 <template>
@@ -201,7 +206,8 @@ onMounted(load)
       <Input v-model="search" class="pl-9" placeholder="Buscar por nome ou código" @keyup.enter="page = 1; load()" />
     </div>
 
-    <div v-if="loading" class="rounded-xl border border-border bg-card p-10 text-center text-muted-foreground">Carregando combos…</div>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<div v-if="loading" class="rounded-xl border border-border bg-card p-10 text-center text-muted-foreground">Carregando combos…</div>
     <div v-else-if="!items.length" class="rounded-xl border border-dashed border-border bg-card p-12 text-center">
       <Layers3 class="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
       <h2 class="font-semibold">Nenhum combo cadastrado</h2>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import FormSelect from '../components/FormSelect.vue'
@@ -70,6 +73,8 @@ async function download() {
     loading.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () => Number(kind.value !== 'produtos' && (start.value !== today().slice(0, 8) + '01' || end.value !== today())), appliedOn: loading, clear: () => { start.value = today().slice(0, 8) + '01'; end.value = today(); void load() } })
 </script>
 <template>
   <PageFrame>
@@ -103,7 +108,8 @@ async function download() {
           Consultar relatório
         </button>
       </div>
-    </form>
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+</form>
     <Feedback :loading="loading" :error="error" @retry="load" />
     <section
       v-if="result"

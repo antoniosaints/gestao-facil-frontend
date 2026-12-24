@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { linkedRecordId } from '@/components/navigation/linkedRecord'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Settings2, ShoppingBag } from 'lucide-vue-next'
 import ConfiguracaoLoja from './ConfiguracaoLoja.vue'
 import PedidosLoja from './PedidosLoja.vue'
 const tab = ref('pedidos')
+const route = useRoute()
+watch(() => route.query.pedido, id => { if (linkedRecordId(id)) tab.value = 'pedidos' }, { immediate: true })
 </script>
 
 <template>

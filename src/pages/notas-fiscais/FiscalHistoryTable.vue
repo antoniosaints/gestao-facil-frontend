@@ -168,7 +168,7 @@ const columns: ColumnDef<FiscalDocument>[] = [
       </div>
       <Button size="sm" variant="outline" @click="tableVersion++"><RefreshCw />Atualizar</Button>
     </div>
-    <DataTable
+    <DataTable :fixed-filter-keys="['tipo']"
       :key="`${tipo}-${refreshToken}-${tableVersion}`"
       :columns="columns"
       api="/v1/notas-fiscais/documentos"

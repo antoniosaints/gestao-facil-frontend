@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { includesSearchText } from '@/utils/searchText'
@@ -202,6 +207,11 @@ function scopeLabel(item: InformativoSistema) {
 }
 
 onMounted(load)
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () => { search.value = ''; statusFilter.value = 'TODOS' },
+  count: () => Number(statusFilter.value !== 'TODOS'),
+  search: search,
+})
 </script>
 
 <template>
@@ -225,13 +235,17 @@ onMounted(load)
 
     <div class="grid gap-3 rounded-xl border bg-card p-3 md:grid-cols-[1fr_12rem_auto]">
       <Input v-model="search" placeholder="Buscar por título, mensagem ou integração..." />
-      <Select v-model="statusFilter"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+      <Select v-model="statusFilter"><SelectTrigger class="relative overflow-visible"
+    ><SelectValue />
+    <FilterCount :count="filterFeedback.count.value" />
+  </SelectTrigger><SelectContent>
         <SelectItem value="TODOS">Todos os status</SelectItem><SelectItem value="RASCUNHO">Rascunhos</SelectItem>
         <SelectItem value="PUBLICADO">Publicados</SelectItem><SelectItem value="RESOLVIDO">Resolvidos</SelectItem><SelectItem value="ARQUIVADO">Arquivados</SelectItem>
       </SelectContent></Select>
       <Button variant="outline" :disabled="loading" @click="load"><LoaderCircle class="mr-2 h-4 w-4" :class="loading ? 'animate-spin' : ''" /> Atualizar</Button>
     </div>
 
+    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     <div v-if="loading && !items.length" class="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">Carregando informativos...</div>
     <div v-else-if="!filteredItems.length" class="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhum informativo encontrado.</div>
     <section v-else class="grid gap-4 lg:grid-cols-2">

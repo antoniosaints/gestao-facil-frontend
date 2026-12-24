@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Socket } from 'socket.io-client'
 import {
@@ -50,7 +55,7 @@ const totalPages = ref(1)
 let socket: Socket | null = null
 
 const statusFilter = computed({
-  get: () => (store.filters.status as ComandaStatusFilter | undefined) ?? 'ABERTA,PENDENTE',
+  get: () => (store.filters.status as ComandaStatusFilter | undefined) ?? 'TODAS',
   set: (value: ComandaStatusFilter) => {
     store.filters.status = value === 'TODAS' ? undefined : value
     store.updateTable()
@@ -144,6 +149,8 @@ onMounted(() => {
 onUnmounted(() => {
   socket?.off('vendas:updatetable')
 })
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, count: () => Number(statusFilter.value !== 'TODAS'), clear: () => { statusFilter.value = 'TODAS'; currentPage.value = 1; store.updateTable() } })
 </script>
 
 <template>
@@ -183,9 +190,11 @@ onUnmounted(() => {
         </div>
 
         <div class="md:col-span-3">
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
           <Select v-model="statusFilter">
-            <SelectTrigger class="w-full bg-card">
+            <SelectTrigger class="w-full bg-card relative overflow-visible">
               <SelectValue placeholder="Filtrar por status" />
+              <FilterCount :count="filterFeedback.count.value" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ABERTA,PENDENTE">Abertas e pendentes</SelectItem>

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import FilterCount from '@/components/formulario/FilterCount.vue'
+
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 
@@ -129,6 +134,12 @@ const columns: ColumnDef<FiscalDocument>[] = [
     ...(row.original.pdfDisponivel ? [h(Button, { size: 'sm', variant: 'outline', title: 'Baixar PDF', 'aria-label': `Baixar PDF da nota ${row.original.id}`, disabled: busyId.value === row.original.id, onClick: () => download(row.original, 'pdf') }, () => 'PDF')] : []),
   ]) },
 ]
+
+const filterFeedback = provideFilterFeedback({
+  filters: () => (filters),
+  clear: () => { clearFilters() },
+  open: () => { filterOpen.value = true },
+})
 </script>
 
 <template>
@@ -136,20 +147,23 @@ const columns: ColumnDef<FiscalDocument>[] = [
     <header class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div><h1 class="flex items-center gap-2 text-2xl font-bold text-foreground"><FileBarChart2 class="size-6 text-primary" />Relatório de notas fiscais</h1><p class="text-sm text-muted-foreground">Consulte as emissões, acompanhe pendências e baixe XML ou PDF.</p></div>
       <div class="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" @click="filterOpen = true"><Funnel class="size-4" />Filtros <span v-if="activeFilters.length" class="rounded-full bg-primary/10 px-1.5 text-xs text-primary">{{ activeFilters.length }}</span></Button>
+        <Button class="relative overflow-visible" variant="outline" size="sm" @click="filterOpen = true"
+          ><Funnel class="size-4" />Filtros
+          <FilterCount :count="filterFeedback.count.value" />
+        </Button>
+        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="sm" @click="refresh"><RefreshCw class="size-4" />Atualizar</Button>
       </div>
     </header>
     <div v-if="activeFilters.length" class="flex flex-wrap items-center gap-2 text-xs" aria-label="Filtros aplicados">
       <span class="text-muted-foreground">Filtros ativos:</span>
       <button v-for="filter in activeFilters" :key="filter.key" type="button" class="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 font-medium hover:bg-muted" :aria-label="`Remover filtro ${filter.label}`" @click="removeFilter(filter.key)">{{ filter.label }}<X class="size-3" /></button>
-      <button type="button" class="text-primary underline-offset-2 hover:underline" @click="clearFilters">Limpar todos</button>
+
     </div>
 
     <DataTable :key="tableVersion" :columns="columns" api="/v1/notas-fiscais/documentos" :filters="filters" :auto-refresh="autoRefresh" state-key="relatorio-notas-fiscais" empty-title="Nenhuma nota encontrada" empty-description="Ajuste os filtros ou emita uma nota para acompanhá-la aqui." />
-  
 
-    <ModalView v-model:open="filterOpen" title="Filtrar notas fiscais" description="Refine a listagem por tipo, status, ambiente e período de criação." size="lg" desktop-variant="sheet">
+    <ModalView v-model:open="filterOpen" title="Filtrar notas fiscais" description="Refine a listagem por tipo, status, ambiente e período de criação." size="lg" mobile-variant="dialog">
       <div class="space-y-4 px-4">
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1.5"><Label>Tipo de nota</Label><Select v-model="draft.tipo"><SelectTrigger class="w-full"><SelectValue placeholder="Todos" /></SelectTrigger><SelectContent><SelectItem value="TODOS">Todos</SelectItem><SelectItem value="NFE">NF-e</SelectItem><SelectItem value="NFCE">NFC-e</SelectItem><SelectItem value="NFSE">NFS-e</SelectItem></SelectContent></Select></div>

@@ -1,13 +1,17 @@
+import lowColor from './tailwind.low-color.cjs'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx,vue,html}'],
   darkMode: ['class'],
   theme: {
     extend: {
+      textColor: lowColor.textColors,
       maxWidth: {
         '8xl': '100rem',
       },
       colors: {
+        ...lowColor.colors,
         background: {
           DEFAULT: 'hsl(var(--background))',
           dark: 'hsl(var(--background))',
@@ -32,7 +36,7 @@ export default {
         border: 'hsl(var(--border))',
         text: {
           DEFAULT: '#111827',
-          dark: '#f3f4f6',
+          dark: 'hsl(var(--foreground))',
         },
         primary: {
           DEFAULT: 'hsl(var(--primary))',
@@ -97,5 +101,5 @@ export default {
       },
     },
   },
-  plugins: [require('tailwindcss-animate')],
+  plugins: [require('tailwindcss-animate'), lowColor.plugin],
 }

@@ -321,7 +321,7 @@ function newSelection() {
         Somente parcelas a receber ainda em aberto. A seleção é mantida entre páginas e pode conter
         até 500 parcelas.
       </p>
-      <DataTable
+      <DataTable :fixed-filter-keys="['inicio', 'fim']"
         class="customer-debts-table"
         v-if="open && filters.inicio"
         :key="`${clienteId}:${filters.inicio}:${filters.fim}:${filters.update}`"

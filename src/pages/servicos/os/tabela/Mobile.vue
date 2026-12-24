@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { Button } from '@/components/ui/button'
@@ -287,4 +288,6 @@ watch(
 )
 
 onMounted(() => renderMobile())
+
+useMobileFilterFeedback(searchQuery)
 </script>

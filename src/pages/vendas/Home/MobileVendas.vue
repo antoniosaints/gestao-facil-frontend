@@ -147,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
@@ -254,4 +255,6 @@ onMounted(() => {
     renderListaVendas()
     void carregarTiposFiscais()
 });
+
+useMobileFilterFeedback(searchQuery)
 </script>

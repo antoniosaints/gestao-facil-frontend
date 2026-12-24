@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import { provideFilterFeedback } from '@/composables/useFilterFeedback'
+
 import FormSelect from '../components/FormSelect.vue'
 import ModalAction from '../components/ModalAction.vue'
 import { Input } from '@/components/ui/input'
@@ -235,6 +238,8 @@ async function save() {
     busy.value = false
   }
 }
+
+const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: movementType.value }), search, clear: () => { movementType.value = 'TODOS'; page.value = 1 } })
 </script>
 <template>
   <PageFrame>
@@ -386,7 +391,8 @@ async function save() {
                   ]"
               /></label>
             </div>
-            <RecordsTable
+            <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+<RecordsTable
               :rows="visibleMovements"
               :loading="busy"
               :failed="!!error && !summary"
