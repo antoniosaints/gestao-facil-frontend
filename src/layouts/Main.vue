@@ -60,7 +60,7 @@
           !store.usaNavegacaoSideV2,
         'md:ml-72': !store.kdsImersivo && store.openSidebar && store.usaNavegacaoSideV2,
         'p-0': isFullscreenContent,
-        'p-6 mobile-page-content': !isFullscreenContent,
+        'px-6 pb-6 pt-6 mobile-page-content': !isFullscreenContent,
       }"
     >
       <div
@@ -74,7 +74,7 @@
         </div>
         <div
           v-if="!isFullscreenContent"
-          class="mb-4 flex flex-wrap items-center justify-between gap-2"
+          class="page-notices mb-2 flex flex-wrap items-center justify-between gap-2"
         >
           <AlertTopbar />
           <RestaurantModeAccess />
@@ -288,6 +288,11 @@ onUnmounted(() => printAgent.stop())
 </script>
 
 <style scoped>
+/* Portais em display: contents não devem reservar uma faixa vazia. */
+.page-notices:not(:has(> :not(.contents))) {
+  display: none;
+}
+
 .hidden_scrollbar {
   overflow: auto;
   /* ou scroll, conforme sua necessidade */

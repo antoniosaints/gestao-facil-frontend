@@ -387,7 +387,7 @@ const day = (key: string) => key.split('-').reverse().join('/')
   --stat-accent: var(--primary);
   background: linear-gradient(135deg, hsl(var(--stat-accent) / 0.1), hsl(var(--card)) 80%);
   border-color: hsl(var(--stat-accent) / 0.18);
-  box-shadow: 0 5px 18px hsl(var(--stat-accent) / 0.035);
+  box-shadow: none;
 }
 .customer-financial-stat--receber {
   --stat-accent: 160 84% 39%;

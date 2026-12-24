@@ -1,0 +1,11 @@
+# Detalhes da conta financeira
+
+`Detalhes.vue` segue o perfil de cliente: cabeçalho com ícone e ondas na cor do tema, ações de atualização/edição e abas **Resumo** e **Movimentações** dentro do card. As ações **Ajustar saldo** e **Transferir entre contas** ficam junto das abas, abrem os modais existentes e respeitam a permissão de edição. A alteração da participação nos cálculos continua exclusiva do suporte.
+
+A lateral mostra identificação, saldo inicial, participação nos cálculos e pendências do período. A partir de 1536 px ocupa uma coluna de 300 px; abaixo disso acompanha o conteúdo, com dois cards lado a lado a partir de `md`. Os filtros de período por vencimento, tipo e status atendem às duas abas e ficam em um modal compacto, inclusive no celular. O rascunho só passa a valer em **Aplicar filtros**; cancelar preserva os critérios anteriores. O botão mostra o contador no canto e **Limpar filtros** fica ao lado. A tabela não possui outro card com borda e padding em volta, seguindo as listagens embutidas do cliente. Alterações por modal atualizam a conta sem trocar a aba ou descartar critérios. Trocar o ID da rota reinicia a aba e fecha os modais da conta.
+
+`partials/ContaFinanceiraResumo.vue` usa os agregados existentes de `/lancamentos/contas/:id/detalhes`. O **Saldo atual** considera toda a conta; saldo previsto, entradas/saídas, situações e pendências respeitam o período e filtros da consulta. O comparativo exibe previsto versus realizado; o gráfico de situações mostra quantidades de parcelas. Não se apresenta histórico mensal inexistente nem se recalcula o saldo no navegador. Os gráficos compartilham temas, modo baixa cor e movimento reduzido com os demais painéis; valores do comparativo também estão em tabela textual.
+
+Validação: `node node_modules/vitest/vitest.mjs run src/pages/financeiro/contas/Detalhes.spec.ts src/pages/financeiro/contas/partials/ContaFinanceiraResumo.spec.ts src/pages/financeiro/contas/ModalConta.spec.ts src/pages/financeiro/contas/ModalAjusteSaldoConta.spec.ts --maxWorkers=1`.
+
+Prévia visual sem backend: `npm run qa:clientes`, rota `http://127.0.0.1:4196/#/financeiro/contas/7`. O fixture local em `qa/clientes/accountFixture.ts` permite comparar com o perfil do cliente, alternar temas e validar filtros e abas com quatro movimentações fictícias. Gravações ficam desativadas.

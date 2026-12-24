@@ -222,7 +222,7 @@ const referencia = computed(() =>
           <dt class="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <UserRound class="size-4 shrink-0" aria-hidden="true" /> Cliente / fornecedor
           </dt>
-          <dd class="break-words text-sm font-medium leading-relaxed"><EntityLink kind="cliente" :record-id="parcela.clienteId" :label="parcela.cliente" /></dd>
+          <dd class="break-words text-sm font-medium leading-relaxed"><EntityLink kind="cliente" client-tab="lancamentos" :record-id="parcela.clienteId" :label="parcela.cliente" /></dd>
         </div>
       </dl>
 

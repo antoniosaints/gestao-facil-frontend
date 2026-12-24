@@ -1,4 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
+import type { ClienteDetalhesTab } from '@/repositories/cliente-repository'
 
 export type LinkedRecordKind =
   | 'cliente'
@@ -44,12 +45,17 @@ export function linkedRecordRoute(
   value: unknown,
   variant?: unknown,
   modoFacil = false,
+  clientTab?: ClienteDetalhesTab,
 ): RouteLocationRaw | null {
   const id = linkedRecordId(value)
   if (!id) return null
   switch (kind) {
     case 'cliente':
-      return { name: modoFacil ? 'modofacil-pessoa' : 'clientes-detalhes', params: { id } }
+      return {
+        name: modoFacil ? 'modofacil-pessoa' : 'clientes-detalhes',
+        params: { id },
+        ...(!modoFacil && clientTab ? { query: { tab: clientTab } } : {}),
+      }
     case 'venda':
       return { name: modoFacil ? 'modofacil-venda' : 'vendas-detalhes', params: { id } }
     case 'lancamento':

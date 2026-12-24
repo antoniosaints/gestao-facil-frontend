@@ -174,34 +174,7 @@
               >
             </TabsList>
           </div>
-          <div ref="listingActionsTarget" class="hidden min-w-0 max-w-full md:block" />
-        </div>
-      </Card>
-
-      <div class="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_300px]">
-        <div class="min-w-0 space-y-4">
-          <div
-            class="customer-quick-actions flex flex-wrap items-center gap-2"
-            aria-label="Criar para este cliente"
-          >
-            <Button
-              v-if="podeCriar('financeiro')"
-              type="button"
-              variant="outline"
-              @click="criarRegistro('lancamentos')"
-              ><WalletCards class="h-4 w-4" />Novo lançamento</Button
-            >
-            <Button v-if="podeCriar('vendas')" type="button" @click="criarRegistro('vendas')"
-              ><ShoppingCartIcon class="h-4 w-4" />Nova venda</Button
-            >
-            <Button
-              v-if="podeCriar('servicos')"
-              type="button"
-              variant="outline"
-              @click="criarRegistro('ordens')"
-              ><WrenchIcon class="h-4 w-4" />Nova ordem de serviço</Button
-            >
-
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Button
               v-if="
                 isModuleActive('financeiro', storeUi) && storeUi.permissoes.financeiro.visualizar
@@ -211,8 +184,13 @@
               @click="cobrancaPeriodoOpen = true"
               ><Receipt class="h-4 w-4" />Cobrar / exportar período</Button
             >
+            <div ref="listingActionsTarget" class="hidden min-w-0 max-w-full md:block" />
           </div>
+        </div>
+      </Card>
 
+      <div class="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div class="min-w-0 space-y-4">
           <TabsContent value="resumo" class="mt-0 space-y-3 sm:space-y-4">
             <ClienteFinanceiroResumo
               :financeiro="stats?.financeiro"
@@ -224,7 +202,6 @@
           <div v-if="displayTab !== 'resumo'" class="min-w-0">
             <component
               :is="listingComponents[displayTab]"
-              ref="activeListing"
               :key="`${clienteId}:${displayTab}`"
               :cliente-id="clienteId"
               :actions-target="listingActionsTarget"
@@ -422,6 +399,7 @@
 </template>
 
 <script setup lang="ts">
+import { resolveClienteDetalhesTab, type ClientePerfilTab } from '@/utils/clienteDetalhesTab'
 import { computed, defineAsyncComponent, onMounted, ref, useId, watch } from 'vue'
 import ClienteFinanceiroResumo from './partials/ClienteFinanceiroResumo.vue'
 import ClientePerfilSidebar from './partials/ClientePerfilSidebar.vue'
@@ -429,11 +407,7 @@ import ClienteCobrancaPeriodo from './partials/ClienteCobrancaPeriodo.vue'
 import { isModuleActive } from '@/layouts/moduleAccess'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
-import {
-  ClienteRepository,
-  type ClienteDetalhesTab,
-  type ClienteWhatsappPayload,
-} from '@/repositories/cliente-repository'
+import { ClienteRepository, type ClienteWhatsappPayload } from '@/repositories/cliente-repository'
 import ClientesModal from '@/pages/clientes/modais/ClientesModal.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useClientesStore } from '@/stores/clientes/useClientes'
@@ -501,29 +475,15 @@ const sendingReminder = ref(false)
 const clienteActionLoading = ref(false)
 const error = ref('')
 const stats = ref<any>(null)
-const displayTab = ref<'resumo' | ClienteDetalhesTab>('resumo')
-const activeListing = ref<{ openSave?: () => void } | null>(null)
-const pendingCreate = ref<ClienteDetalhesTab | null>(null)
+const displayTab = computed<ClientePerfilTab>({
+  get: () => resolveClienteDetalhesTab(route.query.tab),
+  set: (tab) => {
+    void router.replace({ query: { ...route.query, tab: tab === 'resumo' ? undefined : tab } })
+  },
+})
 function podeCriar(modulo: 'financeiro' | 'vendas' | 'servicos') {
   return isModuleActive(modulo, storeUi) && storeUi.permissoes[modulo].criar
 }
-function criarRegistro(tab: 'lancamentos' | 'vendas' | 'ordens') {
-  const modulo = tab === 'lancamentos' ? 'financeiro' : tab === 'ordens' ? 'servicos' : 'vendas'
-  if (!podeCriar(modulo)) return
-  pendingCreate.value = tab
-  if (displayTab.value === tab && activeListing.value?.openSave) abrirFormularioPendente()
-  else displayTab.value = tab
-}
-function abrirFormularioPendente() {
-  if (pendingCreate.value === displayTab.value && activeListing.value?.openSave) {
-    activeListing.value.openSave()
-    pendingCreate.value = null
-  }
-}
-watch(activeListing, abrirFormularioPendente, { flush: 'post' })
-watch(displayTab, (tab) => {
-  if (pendingCreate.value !== tab) pendingCreate.value = null
-})
 const reminderOpen = ref(false)
 const cobrancaPeriodoOpen = ref(false)
 const whatsappContextLoading = ref(false)
@@ -826,7 +786,6 @@ watch(
 
 async function carregarCliente() {
   const id = clienteId.value
-  pendingCreate.value = null
   loading.value = true
   error.value = ''
   try {
@@ -852,24 +811,17 @@ onMounted(() => {
   background:
     radial-gradient(ellipse at 70% 115%, hsl(var(--primary) / 0.18), transparent 62%),
     linear-gradient(120deg, hsl(var(--card)), hsl(var(--background)));
-  box-shadow: 0 8px 28px hsl(var(--primary) / 0.06);
+  box-shadow: none;
 }
 .customer-hero > svg {
   color: hsl(var(--primary));
 }
 .customer-avatar {
-  box-shadow:
-    0 0 0 1px hsl(var(--primary) / 0.3),
-    0 0 22px hsl(var(--primary) / 0.3);
+  box-shadow: none;
 }
 .customer-profile :deep(.customer-detail-card) {
   background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--primary) / 0.035));
   border-color: hsl(var(--border) / 0.85);
-  box-shadow: 0 8px 24px hsl(222 70% 3% / 0.06);
-}
-@media (max-width: 767px) {
-  .customer-quick-actions :deep(button) {
-    min-height: 44px;
-  }
+  box-shadow: none;
 }
 </style>

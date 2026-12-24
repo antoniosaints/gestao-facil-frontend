@@ -62,3 +62,24 @@ describe('EntityLink', () => {
     wrapper.unmount()
   })
 })
+
+describe('Aba do cliente conforme a origem do link', () => {
+  it.each(['vendas', 'lancamentos', 'ordens'] as const)('abre o cliente na aba %s', async (tab) => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/origem', component: page },
+        { path: '/clientes/:id', name: 'clientes-detalhes', component: page },
+      ],
+    })
+    await router.push('/origem')
+    const wrapper = mount(EntityLink, {
+      props: { kind: 'cliente', recordId: 28, label: 'Cliente', clientTab: tab },
+      global: { plugins: [router] },
+    })
+    expect(wrapper.get('a').attributes('href')).toBe(`/clientes/28?tab=${tab}`)
+    await wrapper.get('a').trigger('click')
+    await router.isReady()
+    wrapper.unmount()
+  })
+})

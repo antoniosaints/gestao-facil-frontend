@@ -149,6 +149,7 @@ async function renderMobile(page = 1) {
     (signal) => http.get('/servicos/lista/mobile', { signal, params: {
             search: searchQuery.value,
             limit: 10,
+            status: store.filters.status || undefined,
             page
     } }),
     (response) => {

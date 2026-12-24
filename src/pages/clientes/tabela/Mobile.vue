@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
+import { useFilterFeedback, useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import ClienteScore from '../partials/ClienteScore.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -34,9 +34,10 @@ const showActionsModal = ref(false)
 const listViewport = ref<HTMLElement | null>(null)
 const bottomBar = ref<InstanceType<typeof MobileBottomBar> | null>(null)
 const { top: listTop } = useElementBounding(listViewport)
-const { top: barTop } = useElementBounding(bottomBar)
+const { top: barTop } = useElementBounding(() => bottomBar.value?.boundaryElement)
 const listMaxHeight = computed(() => `${Math.max(0, barTop.value - listTop.value - 8)}px`)
 const store = useClientesStore()
+const filterFeedback = useFilterFeedback()
 const toast = useToast()
 const mobileData = shallowRef<ClientesFornecedores[]>([])
 const savedState = useSessionStorage('gestaofacil:clientes:mobile', { search: '', page: 1 })
@@ -48,6 +49,7 @@ const totalPages = ref(1)
 const loading = ref(false)
 const error = ref('')
 const deleting = ref<number | null>(null)
+const hasFilters = computed(() => !!store.filters.status || !!store.filters.tipo)
 let requestId = 0
 let controller: AbortController | undefined
 
@@ -62,7 +64,13 @@ async function renderMobile(page = currentPage.value) {
   try {
     const response = await http.get('/clientes/mobile', {
       signal: activeController.signal,
-      params: { search: appliedSearch.value, limit: 10, page },
+      params: {
+        search: appliedSearch.value,
+        limit: 10,
+        page,
+        ...(store.filters.status ? { status: store.filters.status } : {}),
+        ...(store.filters.tipo ? { tipo: store.filters.tipo } : {}),
+      },
     })
     if (id !== requestId) return
     totalPages.value = Math.max(1, Number(response.data.pagination.totalPages) || 1)
@@ -107,6 +115,24 @@ function clearSearch() {
   searchQuery.value = ''
   search()
 }
+function clearListing() {
+  if (hasFilters.value && filterFeedback) filterFeedback.clear()
+  else if (hasFilters.value) {
+    appliedSearch.value = ''
+    searchQuery.value = ''
+    store.filters.tipo = ''
+    store.filters.status = ''
+    store.updateTable()
+  } else clearSearch()
+}
+watch(
+  () => filterFeedback?.clearToken.value,
+  () => {
+    appliedSearch.value = ''
+    currentPage.value = 1
+  },
+  { flush: 'sync' },
+)
 async function edit(id: number) {
   try {
     await store.openUpdate(id)
@@ -134,8 +160,10 @@ async function deletar(row: ClientesFornecedores) {
   }
 }
 watch(
-  () => store.filters.update,
-  () => void renderMobile(),
+  [() => store.filters.update, () => store.filters.status, () => store.filters.tipo],
+  ([, status, tipo], [, previousStatus, previousTipo]) => {
+    void renderMobile(status !== previousStatus || tipo !== previousTipo ? 1 : currentPage.value)
+  },
 )
 onMounted(() => void renderMobile())
 onUnmounted(() => {
@@ -180,18 +208,28 @@ useMobileFilterFeedback(searchQuery)
         class="rounded-xl border bg-card p-6 text-center"
       >
         <h3 class="font-semibold">
-          {{ appliedSearch ? 'Nenhum resultado para esta busca' : 'Nenhum cadastro ainda' }}
+          {{
+            hasFilters
+              ? 'Nenhum cadastro para estes filtros'
+              : appliedSearch
+                ? 'Nenhum resultado para esta busca'
+                : 'Nenhum cadastro ainda'
+          }}
         </h3>
         <p class="mt-2 text-sm text-muted-foreground">
           {{
-            appliedSearch
+            appliedSearch || hasFilters
               ? 'Tente outro nome ou limpe a busca.'
               : 'Cadastre seu primeiro cliente ou fornecedor para começar.'
           }}
         </p>
-        <Button class="mt-4" @click="appliedSearch ? clearSearch() : store.openSave()">{{
-          appliedSearch ? 'Limpar busca' : 'Novo cliente'
-        }}</Button>
+        <Button
+          class="mt-4"
+          @click="appliedSearch || hasFilters ? clearListing() : store.openSave()"
+          >{{
+            hasFilters ? 'Limpar filtros' : appliedSearch ? 'Limpar busca' : 'Novo cliente'
+          }}</Button
+        >
       </div>
       <div v-if="mobileData.length" class="flex flex-col gap-2 pb-2">
         <article
@@ -200,13 +238,21 @@ useMobileFilterFeedback(searchQuery)
           class="operation-card rounded-2xl border bg-card p-4 dark:border-border-dark dark:bg-card-dark"
         >
           <div class="flex items-start justify-between gap-3">
-            <h3 class="min-w-0 break-words text-sm font-semibold"><EntityLink kind="cliente" :record-id="row.id" :label="row.nome" /></h3>
+            <h3 class="min-w-0 break-words text-sm font-semibold">
+              <EntityLink kind="cliente" :record-id="row.id" :label="row.nome" />
+            </h3>
             <span
               class="shrink-0 text-xs"
               :class="
                 row.status === 'ATIVO' ? 'text-green-700 dark:text-green-300' : 'text-destructive'
               "
-              >{{ row.status === 'ATIVO' ? 'Ativo' : 'Inativo' }}</span
+              >{{
+                row.status === 'ATIVO'
+                  ? 'Ativo'
+                  : row.status === 'BLOQUEADO'
+                    ? 'Bloqueado'
+                    : 'Inativo'
+              }}</span
             >
           </div>
           <p class="mt-1 text-xs text-muted-foreground">

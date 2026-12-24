@@ -386,7 +386,7 @@ export const useProdutoStore = defineStore('produtoStore', () => {
   const filters = ref<{
     status?: Status | string
     categoriaId?: number | null
-    estoqueBaixo?: 'TODOS' | 'SIM' | 'NAO'
+    estoqueBaixo?: 'TODOS' | 'SIM' | 'NAO' | 'BAIXO' | 'ESGOTADO'
     maisVendas?: 'TODOS' | 'SIM'
     listingMode: 'base' | 'variante'
     update: boolean

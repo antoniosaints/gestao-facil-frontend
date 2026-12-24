@@ -122,7 +122,7 @@ it('trocar o mês limpa a seleção e muda o escopo da tabela', async () => {
     inicio: '2026-02-01',
     fim: '2026-02-28',
   })
-  expect(wrapper.text()).toContain('0 parcela(s) selecionada(s)')
+  expect(wrapper.text()).toContain('Nenhuma parcela selecionada')
   expect(wrapper.findComponent(Table).attributes('state-key')).toBe(
     'cliente-dividas:28:2026-02-01:2026-02-28',
   )
@@ -240,4 +240,19 @@ it('aplica período personalizado e valida datas limpas sem perder o filtro apli
     inicio: '2026-11-01',
     fim: '2026-12-31',
   })
+})
+
+it('mantém um único resumo com total, contagem e opção de limpar', async () => {
+  const wrapper = await render()
+  const resumo = () => wrapper.get('[aria-live="polite"]').text().replace(/\s+/g, ' ')
+  expect(resumo()).toContain('Nenhuma parcela selecionada')
+  expect(wrapper.findAll('[aria-live="polite"]')).toHaveLength(1)
+  await wrapper.get('[aria-label="Selecionar parcela 1"]').trigger('click')
+  expect(resumo()).toContain('1 parcela selecionada')
+  await wrapper.get('[aria-label="Selecionar parcela 2"]').trigger('click')
+  expect(resumo()).toContain('2 parcelas selecionadas')
+  expect(resumo()).toContain('R$ 150,00')
+  await click(wrapper, 'Limpar seleção')
+  expect(resumo()).toContain('R$ 0,00')
+  expect(wrapper.text()).not.toContain('Limpar seleção')
 })

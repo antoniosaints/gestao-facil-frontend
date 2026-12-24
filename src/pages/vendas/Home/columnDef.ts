@@ -139,7 +139,7 @@ const allColumnsVendas: ColumnDef<Vendas>[] = [
     enableSorting: false,
     enableColumnFilter: false,
     header: () => render(Button, { variant: 'ghost', class: 'text-left' }, () => 'Cliente'),
-    cell: ({ row }) => render(EntityLink, { kind: 'cliente', recordId: row.original.clienteId ?? row.original.cliente?.id, label: row.original.cliente?.nome }),
+    cell: ({ row }) => render(EntityLink, { kind: 'cliente', clientTab: 'vendas', recordId: row.original.clienteId ?? row.original.cliente?.id, label: row.original.cliente?.nome }),
   },
   {
     accessorKey: 'data',

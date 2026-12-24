@@ -261,8 +261,7 @@ function nextPage() {
 
 function openSave() {
   // showDrawer.value = false;
-  store.openSave()
-  if (listing.clienteId) store.form.clienteId = listing.clienteId
+  store.openSave(undefined, listing.clienteId ?? null)
 }
 
 watch(

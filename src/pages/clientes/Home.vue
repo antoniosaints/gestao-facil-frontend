@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
+import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 import { clearFilterValues } from '@/utils/filterFeedback'
 
@@ -14,7 +14,12 @@ import { Button } from '@/components/ui/button'
 const store = useClientesStore()
 const uiStore = useUiStore()
 
-const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearFilterValues(store.filters); store.updateTable() },
+provideFilterFeedback({
+  filters: () => store.filters,
+  clear: () => {
+    clearFilterValues(store.filters)
+    store.updateTable()
+  },
 })
 </script>
 
@@ -26,7 +31,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
           <UserStar class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
           Clientes & Fornecedores
         </h2>
-        <p class="text-sm text-muted-foreground">Gerencie os contatos de clientes e fornecedores.</p>
+        <p class="text-sm text-muted-foreground">
+          Gerencie os contatos de clientes e fornecedores.
+        </p>
       </div>
       <div v-if="!uiStore.isMobile" class="hidden md:flex flex-wrap gap-2 items-center">
         <Button @click="store.openSave" class="min-h-11 md:min-h-9">
@@ -35,13 +42,23 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
         <Button variant="outline" @click="store.openModalLink = true" class="min-h-11 md:min-h-9">
           <Link aria-hidden="true" />Link público
         </Button>
-        <Button variant="outline" @click="store.updateTable" aria-label="Atualizar clientes e fornecedores" title="Atualizar listagem" class="min-h-11 md:min-h-9">
+        <Button
+          variant="outline"
+          @click="store.updateTable"
+          aria-label="Atualizar clientes e fornecedores"
+          title="Atualizar listagem"
+          class="min-h-11 md:min-h-9"
+        >
           <RotateCw aria-hidden="true" />
         </Button>
       </div>
     </div>
+    <ListingOverviewCards
+      domain="clientes"
+      :filters="store.filters"
+      @filter-change="store.updateTable"
+    />
     <div v-if="!uiStore.isMobile" class="overflow-x-auto hidden md:block rounded-lg">
-      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       <Tabela />
     </div>
     <div v-else class="overflow-x-auto block md:hidden rounded-lg">

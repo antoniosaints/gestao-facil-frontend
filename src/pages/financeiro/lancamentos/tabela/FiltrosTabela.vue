@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { useFilterFeedback } from '@/composables/useFilterFeedback'
 const filterFeedback = useFilterFeedback()
 import { computed } from 'vue'
-import { CalendarDays, CheckCircle2, ChevronDown, Filter, FilterX, Tags } from 'lucide-vue-next'
+import { CalendarDays, CheckCircle2, ChevronDown, Filter } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,13 +21,12 @@ import {
 const props = defineProps<{
   periodo: 'MES_ATUAL' | 'MES_PASSADO' | 'TODOS' | 'PERSONALIZADO'
   categoriaId?: number | null
-  categorias: { id?: number; nome: string }[]
   status?: string
   hasActiveFilters: boolean
 }>()
 defineEmits<{
   periodo: [value: string]
-  categoria: [value: string]
+  categoria: [value: string | number | null]
   status: [value: string]
   advanced: []
   clear: []
@@ -39,14 +39,6 @@ const periodLabel = computed(
       TODOS: 'Todo o período',
       PERSONALIZADO: 'Período personalizado',
     })[props.periodo],
-)
-const categoryLabel = computed(
-  () => props.categorias.find((c) => c.id === Number(props.categoriaId))?.nome || 'Categoria',
-)
-const categoryOptions = computed(() =>
-  props.categorias.filter(
-    (categoria): categoria is { id: number; nome: string } => typeof categoria.id === 'number',
-  ),
 )
 const statuses = [
   { value: 'TODOS', label: 'Todos os status' },
@@ -84,26 +76,15 @@ const statusLabel = computed(() =>
       >
     </DropdownMenuContent>
   </DropdownMenu>
-  <DropdownMenu>
-    <DropdownMenuTrigger as-child
-      ><Button variant="outline" class="gap-2" aria-label="Filtrar por categoria"
-        ><Tags class="h-4 w-4" /><span class="max-w-36 truncate">{{ categoryLabel }}</span
-        ><ChevronDown class="h-3.5 w-3.5" /></Button
-    ></DropdownMenuTrigger>
-    <DropdownMenuContent align="end" class="max-h-80 overflow-y-auto"
-      ><DropdownMenuRadioGroup
-        :model-value="categoriaId ? String(categoriaId) : 'all'"
-        @update:model-value="$emit('categoria', String($event))"
-        ><DropdownMenuRadioItem value="all">Todas as categorias</DropdownMenuRadioItem
-        ><DropdownMenuRadioItem
-          v-for="categoria in categoryOptions"
-          :key="categoria.id"
-          :value="String(categoria.id)"
-          >{{ categoria.nome }}</DropdownMenuRadioItem
-        ></DropdownMenuRadioGroup
-      ></DropdownMenuContent
-    >
-  </DropdownMenu>
+  <Select2Ajax
+    class="category-filter w-full sm:w-48"
+    :model-value="categoriaId ?? null"
+    url="/lancamentos/categorias/select2"
+    placeholder="Categoria"
+    aria-label="Filtrar por categoria"
+    allow-clear
+    @update:model-value="$emit('categoria', $event)"
+  />
   <DropdownMenu>
     <DropdownMenuTrigger as-child
       ><Button variant="outline" class="gap-2" aria-label="Filtrar por status"
@@ -127,5 +108,23 @@ const statusLabel = computed(() =>
     ><Filter class="h-4 w-4" />Mais filtros
     <FilterCount :count="filterFeedback?.count.value ?? 0" />
   </Button>
-  <ActiveFilterStatus v-if="filterFeedback" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+  <ActiveFilterStatus
+    v-if="filterFeedback"
+    :count="filterFeedback.count.value"
+    @clear="filterFeedback.clear"
+  />
 </template>
+
+<style scoped>
+.category-filter :deep([role='combobox']) {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.category-filter :deep([role='combobox']:hover) {
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+.category-filter :deep([role='combobox'] > svg) {
+  opacity: 1;
+}
+</style>

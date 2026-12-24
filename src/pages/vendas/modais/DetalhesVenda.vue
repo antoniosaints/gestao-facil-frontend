@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import EntityLink from '@/components/navigation/EntityLink.vue'
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addDays } from 'date-fns'
 import { useToast } from 'vue-toastification'
 import {
@@ -18,16 +18,12 @@ import {
   MoreVertical,
   Package,
   PenLine,
-  Percent,
   Printer,
   RefreshCcw,
   ReceiptText,
   ShieldCheck,
-  ShoppingBag,
   Trash2,
   Undo2,
-  UserRound,
-  Wallet,
 } from 'lucide-vue-next'
 
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -92,6 +88,11 @@ const storeLancamentos = useLancamentosStore()
 const uiStore = useUiStore()
 const toast = useToast()
 
+const financeiroAberto = ref(false)
+watch([() => store.openModalDetalhes, () => store.venda?.id], () => {
+  financeiroAberto.value = false
+})
+
 const venda = computed(() => store.venda ?? null)
 const itens = computed(() => venda.value?.ItensVendas ?? [])
 const cobrancas = computed(() => venda.value?.CobrancasFinanceiras ?? [])
@@ -114,6 +115,10 @@ const total = computed(() => subtotal.value - desconto.value)
 const quantidadeItens = computed(() =>
   itens.value.reduce((acc, item) => acc + Number(item.quantidade || 0), 0),
 )
+const tipoItens = computed(() => {
+  if (itens.value.length === 1) return itens.value[0]?.servico ? 'serviço' : 'produto'
+  return itens.value.some((item) => item.servico) ? 'itens' : 'produtos'
+})
 const percentualDesconto = computed(() =>
   subtotal.value > 0 ? (desconto.value / subtotal.value) * 100 : 0,
 )
@@ -155,41 +160,6 @@ const statusMeta = computed((): { label: string; color: BadgeColor; icon: typeof
       return { label: venda.value?.status || 'Sem status', color: 'gray', icon: FlagTriangleRight }
   }
 })
-
-const indicadores = computed(() => [
-  {
-    label: 'Total da venda',
-    valor: formatCurrencyBR(total.value),
-    detalhe:
-      desconto.value > 0 ? `${formatCurrencyBR(desconto.value)} de desconto` : 'Sem desconto',
-    icon: CircleDollarSign,
-    classe: 'text-emerald-600 bg-emerald-500/10',
-  },
-  {
-    label: 'Itens',
-    valor: String(quantidadeItens.value),
-    detalhe: `${itens.value.length} linha(s) na venda`,
-    icon: ShoppingBag,
-    classe: 'text-blue-600 bg-blue-500/10',
-  },
-  {
-    label: 'Pagamento',
-    valor: metodoPagamento.value || 'Não informado',
-    detalhe: isFaturada.value ? 'Venda faturada' : 'Aguardando faturamento',
-    icon: Wallet,
-    classe: 'text-violet-600 bg-violet-500/10',
-  },
-  {
-    label: 'Desconto',
-    valor: formatCurrencyBR(desconto.value),
-    detalhe:
-      desconto.value > 0
-        ? `${percentualDesconto.value.toFixed(1)}% do subtotal`
-        : 'Nenhum aplicado',
-    icon: Percent,
-    classe: 'text-amber-600 bg-amber-500/10',
-  },
-])
 
 // A garantia só faz sentido quando há prazo E data de venda válida.
 const garantiaLabel = computed(() => {
@@ -339,281 +309,213 @@ watch(() => storeCobranca.filters.update, recarregar)
 <template>
   <ModalView
     v-model:open="store.openModalDetalhes"
-    size="4xl"
+    size="2xl"
     title="Detalhes da venda"
-    description="Resumo, itens, cobranças e financeiro vinculados à venda."
+    content-class="gap-0"
+    header-class="shrink-0 px-4 pt-5 text-left sm:px-6"
+    body-class="overflow-y-auto overscroll-contain px-4 py-5 sm:px-6"
   >
-    <div v-if="venda" class="grid gap-3 px-3 pb-4 md:gap-4 md:px-4">
-      <!-- Identificação da venda -->
-      <header class="rounded-xl border bg-card p-4">
-        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div class="flex min-w-0 gap-3">
-            <div
-              class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
-            >
-              <ShoppingBag class="h-6 w-6" />
-            </div>
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="truncate text-lg font-semibold">#{{ venda.Uid || venda.id }}</h3>
-                <BadgeCell
-                  :label="statusMeta.label"
-                  :color="statusMeta.color"
-                  :icon="statusMeta.icon"
-                  :capitalize="false"
-                  size="sm"
-                />
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] hover:bg-muted/50"
-                  @click="copiarUid"
-                >
-                  <Copy class="h-3 w-3" /> Copiar ID
-                </button>
-              </div>
-              <p class="mt-0.5 truncate text-xs text-muted-foreground">
-                <EntityLink kind="cliente" :record-id="venda.clienteId ?? venda.cliente?.id" :label="venda.cliente?.nome || 'Cliente não informado'" /> • {{ formatDate(venda.data) }}
-              </p>
-            </div>
-          </div>
-
-          <div class="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
-            <Button
-              v-if="!isFaturada && hostSuporta('faturar')"
-              type="button"
-              class="w-full text-white sm:w-auto"
-              @click="faturar"
-            >
-              <ReceiptText class="h-4 w-4" /> Faturar
-            </Button>
-            <Button
-              v-else-if="isFaturada"
-              type="button"
-              class="w-full bg-warning text-white hover:bg-warning/80 sm:w-auto"
-              @click="estornar"
-            >
-              <Undo2 class="h-4 w-4" /> Estornar
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              class="w-full sm:w-auto"
-              @click="gerarCupomVenda(venda.id!)"
-            >
-              <FileText class="h-4 w-4" /> Cupom
-            </Button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger as-child>
-                <Button type="button" variant="outline" class="w-full sm:w-auto">
-                  <MoreVertical class="h-4 w-4" /> Mais ações
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" class="w-56">
-                <DropdownMenuItem v-if="podeEditar" @click="editar">
-                  <PenLine class="mr-2 h-4 w-4 text-violet-500" /> Editar venda
-                </DropdownMenuItem>
-                <DropdownMenuItem @click="imprimirCupom">
-                  <Printer class="mr-2 h-4 w-4 text-blue-500" /> Imprimir cupom
-                </DropdownMenuItem>
-                <DropdownMenuItem v-if="hostSuporta('comprovante')" @click="enviarComprovante">
-                  <MessageCircleMore class="mr-2 h-4 w-4 text-emerald-500" /> Enviar comprovante
-                </DropdownMenuItem>
-                <DropdownMenuItem v-if="podeCobrar" @click="abrirCobranca">
-                  <CircleDollarSign class="mr-2 h-4 w-4 text-emerald-500" /> Gerar cobrança
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem @click="recarregar">
-                  <RefreshCcw class="mr-2 h-4 w-4 text-cyan-500" /> Atualizar dados
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  v-if="!isFaturada"
-                  class="text-red-600 focus:text-red-600"
-                  @click="excluir"
-                >
-                  <Trash2 class="mr-2 h-4 w-4" /> Excluir venda
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-
-        <!-- Contexto da operação -->
-        <div class="mt-4 grid gap-2 sm:grid-cols-3">
-          <div class="flex items-start gap-2 rounded-lg border bg-background px-3 py-2">
-            <UserRound class="mt-0.5 h-4 w-4 shrink-0 text-cyan-600" />
-            <div class="min-w-0">
-              <p class="text-[10px] uppercase tracking-wide text-muted-foreground">Cliente</p>
-              <p class="truncate text-xs font-semibold">
-                <EntityLink kind="cliente" :record-id="venda.clienteId ?? venda.cliente?.id" :label="venda.cliente?.nome || 'Não informado'" />
-              </p>
-              <p class="mt-0.5 truncate text-[11px] text-muted-foreground">
-                Vendedor: {{ venda.vendedor?.nome || 'Não informado' }}
-              </p>
-            </div>
-          </div>
-
-          <div class="flex items-start gap-2 rounded-lg border bg-background px-3 py-2">
-            <Wallet class="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
-            <div class="min-w-0">
-              <p class="text-[10px] uppercase tracking-wide text-muted-foreground">Pagamento</p>
-              <p class="truncate text-xs font-semibold">{{ metodoPagamento || 'Não informado' }}</p>
-              <p class="mt-0.5 truncate text-[11px] text-muted-foreground">
-                Venda em {{ formatDate(venda.data, true) }}
-              </p>
-            </div>
-          </div>
-
-          <div class="flex items-start gap-2 rounded-lg border bg-background px-3 py-2">
-            <ShieldCheck class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <div class="min-w-0">
-              <p class="text-[10px] uppercase tracking-wide text-muted-foreground">Garantia</p>
-              <p class="truncate text-xs font-semibold">{{ garantiaLabel }}</p>
-              <p class="mt-0.5 truncate text-[11px] text-muted-foreground">
-                {{ cobrancas.length }} cobrança(s) gerada(s)
-              </p>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <VendaNotasFiscais
-        v-if="fiscalAtivo && store.openModalDetalhes"
-        :notes="venda.NotaFiscals || []"
-        @open-detail="store.openNotaFiscal($event, 'acompanhamento')"
-        @changed="atualizarNotasFiscais"
-      />
-
-      <!-- Indicadores -->
-      <section class="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
-        <div
-          v-for="indicador in indicadores"
-          :key="indicador.label"
-          class="rounded-xl border bg-card p-3"
+    <template #title>
+      <span class="flex flex-wrap items-center gap-3 text-lg font-semibold">
+        Detalhes da venda
+        <BadgeCell
+          v-if="venda"
+          :label="statusMeta.label"
+          :color="statusMeta.color"
+          :icon="statusMeta.icon"
+          :capitalize="false"
+          size="sm"
+        />
+      </span>
+    </template>
+    <template v-if="venda" #description>
+      <span class="flex flex-wrap items-center gap-x-3 pt-1 text-xs">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 py-1 hover:text-primary"
+          title="Copiar ID"
+          aria-label="Copiar ID da venda"
+          @click="copiarUid"
         >
-          <div class="flex items-center gap-2">
-            <span
-              class="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-              :class="indicador.classe"
-            >
-              <component :is="indicador.icon" class="h-4 w-4" />
+          {{ venda.Uid || venda.id }} <Copy class="size-3.5" />
+        </button>
+        {{ formatDate(venda.data, true) }}
+        <span v-if="!isFaturada && venda.status !== 'CANCELADO'">Aguardando faturamento</span>
+      </span>
+    </template>
+    <div v-if="venda" class="min-w-0 text-sm tabular-nums">
+      <dl class="grid grid-cols-2 items-center gap-3 rounded-xl bg-muted/50 p-4 sm:grid-cols-3">
+        <div class="col-span-2 sm:col-span-1">
+          <dt class="text-xs text-muted-foreground">Total da venda</dt>
+          <dd class="text-2xl font-semibold tracking-tight">{{ formatCurrencyBR(total) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Pagamento</dt>
+          <dd class="mt-1 break-words font-medium">{{ metodoPagamento || 'Não informado' }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Garantia</dt>
+          <dd class="mt-1 font-medium">{{ garantiaLabel }}</dd>
+        </div>
+      </dl>
+      <div class="mb-4 flex gap-6 border-b">
+        <button
+          type="button"
+          v-for="(label, i) in ['Resumo', 'Financeiro']"
+          :key="label"
+          :aria-pressed="financeiroAberto === (i === 1)"
+          @click="financeiroAberto = i === 1"
+          class="border-b-2 px-1 pb-3 pt-5 font-medium transition-colors"
+          :class="
+            financeiroAberto === (i === 1)
+              ? 'border-primary text-primary'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          "
+        >
+          {{ label }}
+        </button>
+      </div>
+      <div v-show="!financeiroAberto" class="grid min-w-0 gap-5">
+        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <dt class="text-xs text-muted-foreground">Cliente</dt>
+            <dd class="mt-1 break-words font-medium">
+              <EntityLink
+                kind="cliente" client-tab="vendas"
+                :record-id="venda.clienteId ?? venda.cliente?.id"
+                :label="venda.cliente?.nome || 'Não informado'"
+              />
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted-foreground">Vendedor</dt>
+            <dd class="mt-1 break-words font-medium">
+              {{ venda.vendedor?.nome || 'Não informado' }}
+            </dd>
+          </div>
+        </dl>
+        <VendaNotasFiscais
+          v-if="fiscalAtivo && store.openModalDetalhes"
+          :notes="venda.NotaFiscals || []"
+          @open-detail="store.openNotaFiscal($event, 'acompanhamento')"
+          @changed="atualizarNotasFiscais"
+        />
+
+        <section class="min-w-0">
+          <div class="mb-3 flex items-center gap-2">
+            <h3 class="text-sm font-semibold">Itens da venda</h3>
+            <span class="ml-auto text-right text-xs text-muted-foreground">
+              {{ itens.length }} {{ tipoItens }} · {{ quantidadeItens }}
+              {{ quantidadeItens === 1 ? 'unidade' : 'unidades' }}
             </span>
-            <p class="truncate text-[11px] font-medium text-muted-foreground">
-              {{ indicador.label }}
-            </p>
           </div>
-          <p class="mt-2 truncate text-lg font-bold tabular-nums">{{ indicador.valor }}</p>
-          <p class="truncate text-[11px] text-muted-foreground">{{ indicador.detalhe }}</p>
-        </div>
-      </section>
 
-      <!-- Itens da venda -->
-      <section class="rounded-xl border bg-card p-4">
-        <div class="mb-3 flex items-center gap-2">
-          <Package class="h-4 w-4 shrink-0 text-primary" />
-          <h3 class="text-sm font-semibold">Itens da venda</h3>
-          <Badge variant="outline" class="ml-auto tabular-nums">{{ itens.length }}</Badge>
-        </div>
+          <div
+            v-if="!itens.length"
+            class="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground"
+          >
+            <Inbox class="h-8 w-8 opacity-50" />
+            Nenhum item registrado nesta venda.
+          </div>
 
-        <div
-          v-if="!itens.length"
-          class="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground"
-        >
-          <Inbox class="h-8 w-8 opacity-50" />
-          Nenhum item registrado nesta venda.
-        </div>
-
-        <template v-else>
-          <div class="overflow-hidden rounded-lg border">
-            <div
-              v-for="(item, index) in itens"
-              :key="item.id ?? index"
-              class="flex items-center justify-between gap-3 border-b bg-background pl-1 pr-3 py-1 text-sm last:border-b-0"
-            >
-              <div class="flex min-w-0 items-center gap-3">
-                <Popover v-if="item.produto?.imagem">
-                  <PopoverTrigger as-child>
-                    <button
-                      type="button"
-                      class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted/40 transition hover:ring-2 hover:ring-primary/40"
-                      v-tooltip="'Ver imagem'"
-                    >
+          <template v-else>
+            <div class="overflow-hidden rounded-lg border">
+              <div
+                v-for="(item, index) in itens"
+                :key="item.id ?? index"
+                class="flex items-center justify-between gap-3 border-b bg-background p-3 text-sm last:border-b-0"
+              >
+                <div class="flex min-w-0 items-center gap-3">
+                  <Popover v-if="item.produto?.imagem">
+                    <PopoverTrigger as-child>
+                      <button
+                        type="button"
+                        class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted/40 transition hover:ring-2 hover:ring-primary/40"
+                        v-tooltip="'Ver imagem'"
+                      >
+                        <img
+                          :src="resolveFileUrl(item.produto.imagem)"
+                          :alt="item.produto?.nome || 'Produto'"
+                          class="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent side="right" align="start" class="w-auto p-1.5">
                       <img
                         :src="resolveFileUrl(item.produto.imagem)"
                         :alt="item.produto?.nome || 'Produto'"
-                        class="h-full w-full object-cover"
-                        loading="lazy"
+                        class="h-56 w-56 rounded-md object-contain"
                       />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent side="right" align="start" class="w-auto p-1.5">
-                    <img
-                      :src="resolveFileUrl(item.produto.imagem)"
-                      :alt="item.produto?.nome || 'Produto'"
-                      class="h-56 w-56 rounded-md object-contain"
-                    />
-                    <p
-                      class="mt-1 max-w-56 truncate px-1 pb-0.5 text-center text-xs text-muted-foreground"
-                    >
-                      {{ item.produto?.nome }}
-                    </p>
-                  </PopoverContent>
-                </Popover>
-                <div
-                  v-else
-                  class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted/40"
-                >
-                  <component :is="getItemMeta(item).icon" class="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div class="min-w-0">
-                  <p class="truncate font-medium">
-                    <EntityLink kind="produto" :record-id="item.produto?.produtoBaseId" :label="item.produto?.nome || item.servico?.nome || item.itemName || 'Item'" :variant-id="item.produto?.id" />
-                  </p>
-                  <p class="text-xs tabular-nums text-muted-foreground">
-                    {{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}
-                  </p>
+                      <p
+                        class="mt-1 max-w-56 truncate px-1 pb-0.5 text-center text-xs text-muted-foreground"
+                      >
+                        {{ item.produto?.nome }}
+                      </p>
+                    </PopoverContent>
+                  </Popover>
                   <div
-                    v-if="getComboComponents(item).length"
-                    class="mt-1 space-y-0.5 text-[11px] text-muted-foreground"
+                    v-else
+                    class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted/40"
                   >
-                    <p v-for="component in getComboComponents(item)" :key="component.id">
-                      {{ component.quantidadePorCombo }}x {{ component.nomeSnapshot }}
+                    <component :is="getItemMeta(item).icon" class="h-5 w-5 text-muted-foreground" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="break-words font-medium">
+                      <EntityLink
+                        kind="produto"
+                        :record-id="item.produto?.produtoBaseId"
+                        :label="item.produto?.nome || item.servico?.nome || item.itemName || 'Item'"
+                        :variant-id="item.produto?.id"
+                      />
                     </p>
+                    <p class="text-xs tabular-nums text-muted-foreground">
+                      {{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}
+                    </p>
+                    <div
+                      v-if="getComboComponents(item).length"
+                      class="mt-1 space-y-0.5 text-[11px] text-muted-foreground"
+                    >
+                      <p v-for="component in getComboComponents(item)" :key="component.id">
+                        {{ component.quantidadePorCombo }}x {{ component.nomeSnapshot }}
+                      </p>
+                    </div>
                   </div>
                 </div>
+                <strong class="shrink-0 tabular-nums">
+                  {{ formatCurrencyBR(Number(item.quantidade || 0) * Number(item.valor || 0)) }}
+                </strong>
               </div>
-              <strong class="shrink-0 tabular-nums">
-                {{ formatCurrencyBR(Number(item.quantidade || 0) * Number(item.valor || 0)) }}
-              </strong>
             </div>
-          </div>
-
-          <div class="mt-3 overflow-hidden rounded-lg border">
-            <div
-              class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm"
-            >
-              <span class="text-muted-foreground">Subtotal</span>
-              <span class="font-medium tabular-nums">{{ formatCurrencyBR(subtotal) }}</span>
+          </template>
+          <dl
+            v-if="itens.length || desconto"
+            class="mt-3 flex flex-wrap justify-end gap-x-6 gap-y-1 text-xs text-muted-foreground"
+          >
+            <div class="flex gap-1.5">
+              <dt>Subtotal</dt>
+              <dd>{{ formatCurrencyBR(subtotal) }}</dd>
             </div>
-            <div
-              class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm"
-            >
-              <span class="text-muted-foreground">Desconto</span>
-              <span class="font-medium tabular-nums" :class="desconto > 0 ? 'text-amber-600' : ''">
-                {{ desconto > 0 ? '-' : '' }} {{ formatCurrencyBR(desconto) }}
-              </span>
+            <div class="flex gap-1.5">
+              <dt>
+                Desconto<span v-if="desconto > 0">
+                  ({{ percentualDesconto.toFixed(1).replace('.', ',') }}%)</span
+                >
+              </dt>
+              <dd>{{ desconto > 0 ? '− ' : '' }}{{ formatCurrencyBR(desconto) }}</dd>
             </div>
-            <div class="flex items-center justify-between gap-3 bg-muted/40 px-3 py-2.5 text-sm">
-              <span class="font-semibold">Total</span>
-              <strong class="tabular-nums">{{ formatCurrencyBR(total) }}</strong>
-            </div>
-          </div>
-        </template>
-      </section>
-
-      <div class="grid min-w-0 gap-3 md:gap-4 lg:grid-cols-2">
+          </dl>
+        </section>
+        <section v-if="venda.observacoes">
+          <h3 class="mb-1 font-semibold">Observações</h3>
+          <p class="whitespace-pre-wrap break-words text-muted-foreground">
+            {{ venda.observacoes }}
+          </p>
+        </section>
+      </div>
+      <div v-show="financeiroAberto" class="grid min-w-0 gap-5">
         <!-- Cobranças -->
-        <section class="min-w-0 rounded-xl border bg-card p-4">
+        <section class="min-w-0">
           <div class="mb-3 flex items-center gap-2">
             <CircleDollarSign class="h-4 w-4 shrink-0 text-primary" />
             <h3 class="text-sm font-semibold">Cobranças</h3>
@@ -672,7 +574,7 @@ watch(() => storeCobranca.filters.update, recarregar)
         </section>
 
         <!-- Financeiro vinculado -->
-        <section class="rounded-xl border bg-card p-4">
+        <section class="min-w-0">
           <div class="mb-3 flex items-center gap-2">
             <ReceiptText class="h-4 w-4 shrink-0 text-primary" />
             <h3 class="text-sm font-semibold">Lançamentos financeiros</h3>
@@ -690,7 +592,11 @@ watch(() => storeCobranca.filters.update, recarregar)
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <p class="truncate text-sm font-medium">
-                    <EntityLink kind="lancamento" :record-id="lancamento.id" :label="lancamento.descricao || `Lançamento #${lancamento.id}`" />
+                    <EntityLink
+                      kind="lancamento"
+                      :record-id="lancamento.id"
+                      :label="lancamento.descricao || `Lançamento #${lancamento.id}`"
+                    />
                   </p>
                   <p class="text-xs font-semibold tabular-nums text-muted-foreground">
                     {{ formatCurrencyBR(Number(lancamento.valorTotal || 0)) }}
@@ -702,6 +608,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                     size="icon"
                     variant="outline"
                     class="h-8 w-8 text-rose-600 hover:text-rose-700"
+                    aria-label="Excluir lançamento"
                     v-tooltip="'Excluir lançamento'"
                     @click="excluirLancamentoFinanceiro(lancamento.id)"
                   >
@@ -720,7 +627,10 @@ watch(() => storeCobranca.filters.update, recarregar)
                   class="flex flex-col gap-1.5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span class="min-w-0"
-                    >{{ formatParcelaLabel(parcela.numero, lancamento.parcelas?.length, 'numero') }} • vence {{ formatDate(parcela.vencimento) }}</span
+                    >{{
+                      formatParcelaLabel(parcela.numero, lancamento.parcelas?.length, 'numero')
+                    }}
+                    • vence {{ formatDate(parcela.vencimento) }}</span
                   >
                   <div class="flex shrink-0 items-center justify-between gap-1.5 sm:justify-end">
                     <span class="tabular-nums">{{
@@ -751,15 +661,6 @@ watch(() => storeCobranca.filters.update, recarregar)
           </div>
         </section>
       </div>
-
-      <!-- Observações -->
-      <section v-if="venda.observacoes" class="rounded-xl border bg-card p-4">
-        <div class="mb-2 flex items-center gap-2">
-          <FileText class="h-4 w-4 shrink-0 text-primary" />
-          <h3 class="text-sm font-semibold">Observações</h3>
-        </div>
-        <p class="whitespace-pre-wrap text-sm text-muted-foreground">{{ venda.observacoes }}</p>
-      </section>
     </div>
 
     <div
@@ -770,12 +671,57 @@ watch(() => storeCobranca.filters.update, recarregar)
       Não foi possível carregar os dados desta venda.
     </div>
 
-    <div class="flex flex-wrap justify-end gap-2 px-3 pb-2 md:px-4">
-      <Button type="button" variant="secondary" @click="store.openModalDetalhes = false">
-        Fechar
-      </Button>
-    </div>
-
+    <template v-if="venda" #footer>
+      <div class="flex items-center justify-between gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button type="button" variant="outline" class="px-2 sm:px-4">
+              <MoreVertical class="h-4 w-4" /> Mais ações
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-56">
+            <DropdownMenuItem v-if="podeEditar" @click="editar">
+              <PenLine class="mr-2 h-4 w-4 text-violet-500" /> Editar venda
+            </DropdownMenuItem>
+            <DropdownMenuItem @click="imprimirCupom">
+              <Printer class="mr-2 h-4 w-4 text-blue-500" /> Imprimir cupom
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="hostSuporta('comprovante')" @click="enviarComprovante">
+              <MessageCircleMore class="mr-2 h-4 w-4 text-emerald-500" /> Enviar comprovante
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="podeCobrar" @click="abrirCobranca">
+              <CircleDollarSign class="mr-2 h-4 w-4 text-emerald-500" /> Gerar cobrança
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem @click="recarregar">
+              <RefreshCcw class="mr-2 h-4 w-4 text-cyan-500" /> Atualizar dados
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              v-if="isFaturada"
+              class="text-red-600 focus:text-red-600"
+              @click="estornar"
+            >
+              <Undo2 class="mr-2 h-4 w-4" /> Estornar venda
+            </DropdownMenuItem>
+            <DropdownMenuItem v-else class="text-red-600 focus:text-red-600" @click="excluir">
+              <Trash2 class="mr-2 h-4 w-4" /> Excluir venda
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            :variant="!isFaturada && hostSuporta('faturar') ? 'outline' : 'default'"
+            @click="gerarCupomVenda(venda.id!)"
+          >
+            <FileText /> Cupom
+          </Button>
+          <Button v-if="!isFaturada && hostSuporta('faturar')" type="button" @click="faturar">
+            <ReceiptText /> Faturar
+          </Button>
+        </div>
+      </div>
+    </template>
     <FormularioEfertivar @success="recarregar" />
   </ModalView>
   <FiscalDocumentDetails

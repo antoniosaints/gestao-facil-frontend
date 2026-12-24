@@ -18,8 +18,7 @@ const listing = provideListingContext(store, { name: 'cobrancas', clienteId: pro
 
 const uiStore = useUiStore()
 function openSave() {
-  store.openSave()
-  if (props.clienteId) store.form.clienteId = props.clienteId
+  store.openSave(undefined, props.clienteId ?? null)
 }
 
 const filterFeedback = provideFilterFeedback({ filters: () => (listing.filters), clear: () => { clearFilterValues(listing.filters); store.updateTable() },

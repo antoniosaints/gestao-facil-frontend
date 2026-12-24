@@ -607,172 +607,180 @@
 
     <ModalView
       v-model:open="openModalVendaFinalizada"
-      title="Comprovante da venda"
-      description="Ticket da venda pronto para imprimir, baixar ou enviar."
-      size="2xl"
+      title="Venda finalizada"
+      size="xl"
+      content-class="gap-0"
+      header-class="shrink-0 px-4 pt-5 text-left sm:px-6"
+      body-class="overflow-y-auto overscroll-contain px-4 py-5 sm:px-6"
     >
-      <div class="p-4 space-y-4">
+      <template #title>
+        <span class="flex items-center gap-2 text-lg font-semibold">
+          <span
+            class="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+          >
+            <Check class="size-5" :stroke-width="2.5" aria-hidden="true" />
+          </span>
+          Venda finalizada
+        </span>
+      </template>
+      <template #description>
+        <span class="flex flex-wrap gap-x-2 pt-1 pl-10 text-xs">
+          <span>{{ vendaRecibo?.uid || (vendaRecibo?.id ? `#${vendaRecibo.id}` : '—') }}</span>
+          <span v-if="vendaRecibo?.createdAt">
+            {{ new Date(vendaRecibo.createdAt).toLocaleString('pt-BR') }}
+          </span>
+        </span>
+      </template>
+
+      <section
+        aria-label="Comprovante da venda"
+        class="rounded-xl border bg-card text-sm tabular-nums"
+      >
         <div
-          class="mx-auto w-full rounded-3xl border border-dashed border-border bg-card px-6 py-5 shadow-sm"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-t-xl bg-muted/40 px-4 py-3"
         >
-          <div class="flex flex-col items-center text-center space-y-2">
-            <div
-              class="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm"
-            >
-              <i class="fas fa-check text-2xl text-green-600 dark:text-green-300"></i>
-            </div>
-          </div>
-          <div class="text-center font-mono text-xs text-muted-foreground">
-            <p class="text-lg font-semibold tracking-[0.25em] text-foreground">COMPROVANTE</p>
-            <p class="mt-1">Venda finalizada com sucesso</p>
-            <p>
-              {{
-                vendaRecibo?.createdAt
-                  ? new Date(vendaRecibo.createdAt).toLocaleString('pt-BR')
-                  : '—'
-              }}
+          <div>
+            <p class="text-xs text-muted-foreground">Total da venda</p>
+            <p class="text-2xl font-semibold tracking-tight">
+              {{ formatCurrencyBR(vendaRecibo?.total || 0) }}
             </p>
           </div>
-
-          <div class="my-4 border-t border-dashed border-border"></div>
-
-          <div class="space-y-1 font-mono text-sm text-foreground">
-            <div class="flex items-center justify-between gap-3">
-              <span>Venda</span>
-              <span class="font-semibold">{{ vendaRecibo?.uid || `#${vendaRecibo?.id}` }}</span>
-            </div>
-            <div class="flex items-center justify-between gap-3">
-              <span>Pagamento</span>
-              <span>{{ getPaymentMethodLabel(vendaRecibo?.paymentMethod) }}</span>
-            </div>
-            <div class="flex items-center justify-between gap-3">
-              <span>Itens</span>
-              <span>{{ vendaRecibo?.itemCount || 0 }}</span>
-            </div>
-          </div>
-
-          <div class="my-4 border-t border-dashed border-border"></div>
-
-          <div class="space-y-3 font-mono text-sm text-foreground">
-            <div v-if="vendaRecibo?.items?.length" class="space-y-2">
-              <div v-for="item in vendaRecibo.items" :key="item.id" class="space-y-1">
-                <div class="truncate font-medium max-w-[25rem]">{{ item.label }}</div>
-                <div class="flex items-center justify-between gap-3 text-muted-foreground">
-                  <span>{{ item.quantity }}x {{ formatCurrencyBR(item.unitPrice) }}</span>
-                  <span>{{ formatCurrencyBR(item.total) }}</span>
-                </div>
-              </div>
-            </div>
-            <div v-else class="text-center text-muted-foreground">
-              Nenhum item disponível para o comprovante.
-            </div>
-          </div>
-
-          <div class="my-4 border-t border-dashed border-border"></div>
-
-          <div class="space-y-1 font-mono text-xs text-foreground">
-            <div class="flex items-center justify-between gap-3">
-              <span>Subtotal</span>
-              <span>{{ formatCurrencyBR(vendaRecibo?.subtotal || 0) }}</span>
-            </div>
-            <div
-              v-if="(vendaRecibo?.discount || 0) > 0"
-              class="flex items-center justify-between gap-3"
-            >
-              <span>Desconto</span>
-              <span>- {{ formatCurrencyBR(vendaRecibo?.discount || 0) }}</span>
-            </div>
-            <div
-              v-if="vendaRecibo?.paymentMethod === 'DINHEIRO'"
-              class="flex items-center justify-between gap-3"
-            >
-              <span>Recebido</span>
-              <span>{{ formatCurrencyBR(vendaRecibo?.receivedAmount || 0) }}</span>
-            </div>
-            <div
-              v-if="(vendaRecibo?.change || 0) > 0"
-              class="flex items-center justify-between gap-3"
-            >
-              <span>Troco</span>
-              <span>{{ formatCurrencyBR(vendaRecibo?.change || 0) }}</span>
-            </div>
-            <div
-              class="mt-2 flex items-center justify-between gap-3 border-t border-dashed border-border pt-2 text-sm font-semibold"
-            >
-              <span>Total</span>
-              <span class="text-emerald-600 dark:text-emerald-400">{{
-                formatCurrencyBR(vendaRecibo?.total || 0)
-              }}</span>
-            </div>
-          </div>
+          <span
+            class="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300"
+          >
+            {{ getPaymentMethodLabel(vendaRecibo?.paymentMethod) }}
+          </span>
         </div>
+        <div class="border-t px-4 py-3">
+          <div class="flex justify-between text-xs text-muted-foreground">
+            <span>Itens ({{ vendaRecibo?.itemCount || 0 }})</span>
+            <span>Valor</span>
+          </div>
+          <ul v-if="vendaRecibo?.items?.length" class="divide-y">
+            <li
+              v-for="item in vendaRecibo.items"
+              :key="item.id"
+              class="flex items-start justify-between gap-3 py-3 last:pb-0"
+            >
+              <div>
+                <p class="break-words font-medium">{{ item.label }}</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">
+                  {{ item.quantity }} × {{ formatCurrencyBR(item.unitPrice) }}
+                </p>
+              </div>
+              <span class="shrink-0 whitespace-nowrap font-medium">{{
+                formatCurrencyBR(item.total)
+              }}</span>
+            </li>
+          </ul>
+          <p v-else class="pt-3 text-muted-foreground">
+            Nenhum item disponível para o comprovante.
+          </p>
+        </div>
+        <dl
+          v-if="
+            (vendaRecibo?.discount || 0) > 0 ||
+            vendaRecibo?.paymentMethod === 'DINHEIRO' ||
+            (vendaRecibo?.change || 0) > 0 ||
+            vendaRecibo?.subtotal !== vendaRecibo?.total
+          "
+          class="mx-4 space-y-1 border-t border-dashed py-3 text-muted-foreground"
+        >
+          <div class="flex justify-between">
+            <dt>Subtotal</dt>
+            <dd>{{ formatCurrencyBR(vendaRecibo?.subtotal || 0) }}</dd>
+          </div>
+          <div v-if="(vendaRecibo?.discount || 0) > 0" class="flex justify-between">
+            <dt>Desconto</dt>
+            <dd>− {{ formatCurrencyBR(vendaRecibo?.discount || 0) }}</dd>
+          </div>
+          <div v-if="vendaRecibo?.paymentMethod === 'DINHEIRO'" class="flex justify-between">
+            <dt>Recebido</dt>
+            <dd>{{ formatCurrencyBR(vendaRecibo?.receivedAmount || 0) }}</dd>
+          </div>
+          <div
+            v-if="(vendaRecibo?.change || 0) > 0"
+            class="flex justify-between font-medium text-foreground"
+          >
+            <dt>Troco</dt>
+            <dd>{{ formatCurrencyBR(vendaRecibo?.change || 0) }}</dd>
+          </div>
+        </dl>
+      </section>
 
-        <Card class="border-border/70 shadow-sm rounded-2xl">
-          <CardHeader class="py-2 px-5 -mb-4">
-            <CardTitle class="text-base">Destino do envio</CardTitle>
-          </CardHeader>
-          <CardContent class="space-y-1 px-4 py-3">
-            <div class="grid grid-cols-12 gap-2">
-              <Select2Ajax
-                class="col-span-10 md:col-span-11"
-                placeholder="Selecione o cliente"
-                :url="'/clientes/select2'"
-                v-model:model-value="clienteEnvio"
-                :allowClear="true"
-              />
-              <Button
-                type="Button"
-                @click="abrirCadastroClienteEnvio"
-                class="bg-primary px-2 col-span-2 md:col-span-1 text-white w-full border border-border dark:border-border-dark flex justify-center items-center"
-              >
-                <UserPlus :stroke-width="2.5" class="w-5 h-5 inline-flex" />
-              </Button>
-            </div>
-            <p class="text-xs text-muted-foreground pl-1">
-              Número para envio:
-              <span class="text-foreground">
-                {{ numeroPreview || 'Selecione um cliente com telefone/WhatsApp' }}
-              </span>
-            </p>
-          </CardContent>
-        </Card>
-
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1.35fr_1fr_1fr_1fr]">
-          <Button type="button" class="text-white" @click="novaVendaAposComprovante">
-            <PlusCircleIcon class="w-4 h-4 mr-2" />
-            Nova venda
+      <section class="mt-5 space-y-2">
+        <h3 class="text-sm font-medium">Enviar comprovante por WhatsApp</h3>
+        <div
+          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+        >
+          <Select2Ajax
+            placeholder="Selecione o cliente"
+            url="/clientes/select2"
+            v-model:model-value="clienteEnvio"
+            :allowClear="true"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            title="Cadastrar cliente"
+            aria-label="Cadastrar cliente"
+            @click="abrirCadastroClienteEnvio"
+          >
+            <UserPlus />
           </Button>
           <Button
             type="button"
             variant="outline"
-            class="h-9"
+            class="col-span-2 sm:col-span-1"
+            @click="openModalSelecionarEnvio"
+            :disabled="!vendaRecibo?.id"
+          >
+            <Send />
+            Enviar
+          </Button>
+        </div>
+        <p v-if="clienteEnvio" class="text-xs text-muted-foreground" aria-live="polite">
+          {{
+            numeroPreview
+              ? `WhatsApp: ${numeroPreview}`
+              : 'Você pode informar o número na próxima etapa.'
+          }}
+        </p>
+      </section>
+
+      <template #footer>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_1fr]">
+          <Button
+            type="button"
+            variant="outline"
+            class="min-h-10 px-2 sm:px-4"
             @click="imprimirComprovante"
             :disabled="!vendaRecibo?.id || printingCupom"
           >
-            <Printer class="w-4 h-4 mr-2" />
+            <Printer />
             {{ printingCupom ? 'Imprimindo...' : 'Imprimir' }}
           </Button>
           <Button
             type="button"
             variant="outline"
-            class="h-9"
+            class="min-h-10 px-2 sm:px-4"
             @click="baixarComprovantePdf"
             :disabled="!vendaRecibo?.id || downloadingCupom"
           >
-            <Download class="w-4 h-4 mr-2" />
+            <Download />
             {{ downloadingCupom ? 'Gerando...' : 'Baixar PDF' }}
           </Button>
           <Button
             type="button"
-            class="h-9 text-white"
-            @click="openModalSelecionarEnvio"
-            :disabled="!vendaRecibo?.id"
+            class="col-span-2 min-h-10 sm:col-span-1"
+            @click="novaVendaAposComprovante"
           >
-            <Send class="w-4 h-4 mr-2" />
-            Enviar
+            <PlusCircleIcon />
+            Nova venda
           </Button>
         </div>
-      </div>
+      </template>
     </ModalView>
     <ModalEnvioComprovante
       v-model:open="openModalEnvioComprovante"
@@ -1176,9 +1184,9 @@ import { ClienteRepository } from '@/repositories/cliente-repository'
 import { VendaRepository } from '@/repositories/venda-repository'
 import { CaixaRepository, type FecharCaixaPayload } from '@/repositories/caixa-repository'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Banknote,
+  Check,
   CirclePercent,
   CreditCard,
   Dot,

@@ -3,7 +3,8 @@
     <!-- Busca e menu -->
     <div class="flex flex-wrap items-center gap-2 py-2">
       <div
-        class="flex w-full items-center space-x-1 rounded-md border border-border bg-card pl-4 sm:w-auto sm:min-w-52 sm:max-w-xl sm:flex-1 focus-within:ring-2 focus-within:ring-ring"
+        class="flex w-full items-center space-x-1 rounded-md border border-border bg-card pl-4 sm:w-auto sm:min-w-52 sm:flex-1 focus-within:ring-2 focus-within:ring-ring"
+        :class="{ 'sm:max-w-xl': !compact }"
       >
         <Search
           v-if="feedback === 'subtle'"
@@ -28,9 +29,9 @@
         <slot name="filters" :table="table" :loading="refreshing" />
       </div>
       <ActiveFilterStatus v-if="!managedFilterFeedback" :count="activeFiltersCount" @clear="clearActiveFilters" />
-      <div class="ml-auto flex items-center justify-end gap-2">
+      <div class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
         <Select v-model="pageSize">
-          <SelectTrigger class="border border-border" aria-label="Registros por página">
+          <SelectTrigger class="w-20 shrink-0 border border-border" aria-label="Registros por página">
             <SelectValue placeholder="Registros por página" />
           </SelectTrigger>
           <SelectContent>
@@ -42,7 +43,7 @@
         </Select>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" class="ml-auto bg-card border border-border">
+            <Button variant="outline" class="shrink-0 bg-card border border-border">
               <Eye />
               Colunas
             </Button>
@@ -135,7 +136,7 @@
         <TableBody>
           <template v-if="feedback === 'subtle' && loading">
             <TableRow
-              v-for="index in Math.min(pageSize, 10)"
+              v-for="index in Math.min(pageSize, compact ? 4 : 10)"
               :key="`skeleton-${index}`"
               aria-hidden="true"
               class="pointer-events-none"
@@ -172,17 +173,17 @@
           <TableRow v-else-if="!error">
             <TableCell v-if="loading" :colspan="columns.length" class="h-48" aria-busy="true" />
             <TableCell v-else :colspan="columns.length" class="h-24 text-center">
-              <Empty>
+              <Empty :class="compact ? 'p-4 md:p-5' : undefined">
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
+                  <EmptyMedia v-if="!compact" variant="icon">
                     <BadgeQuestionMark />
                   </EmptyMedia>
-                  <EmptyTitle>{{
+                  <EmptyTitle :class="compact ? 'text-sm font-semibold' : undefined">{{
                     search.trim()
                       ? 'Nenhum resultado para esta busca'
                       : emptyTitle || 'Nenhum registro encontrado'
                   }}</EmptyTitle>
-                  <EmptyDescription>
+                  <EmptyDescription :class="compact ? 'text-xs' : undefined">
                     {{
                       search.trim()
                         ? 'Tente outro termo ou limpe a busca para ver os registros.'
@@ -208,6 +209,7 @@
 
     <!-- Paginação -->
     <div
+      v-if="!compact || total > 0 || pageIndex > 0"
       class="items-center gap-3 py-3"
       :class="
         paginationAlign === 'center'
@@ -321,6 +323,8 @@ const props = withDefaults(
     clearSearchToken?: number
     /** Notifica o contexto da tabela sobre o texto de busca atual. */
     onSearchChange?: (value: string) => void
+    /** Reduz o espaço de carregamento e do estado vazio em modais. */
+    compact?: boolean
     /** Mensagens opcionais para o estado vazio de cada domínio. */
     emptyTitle?: string
     emptyDescription?: string

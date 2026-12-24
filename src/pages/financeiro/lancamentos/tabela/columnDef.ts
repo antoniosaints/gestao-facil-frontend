@@ -278,8 +278,7 @@ export const columnsLancamentos: ColumnDef<
   },
   {
     id: 'quitacao',
-    enableSorting: false,
-    header: () => render('div', {}, 'Quitação'),
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Quitação' }),
     cell: ({ row }) => {
       const { quitacao } = getDatasTabelaLancamento(row.original.parcelas)
       return render(BadgeCell, {

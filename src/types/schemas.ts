@@ -119,6 +119,8 @@ export interface OrigemCobranca {
 }
 
 export type CobrancaFinanceira = {
+  clienteId?: number | null
+  Cliente?: Pick<ClientesFornecedores, 'id' | 'nome'> | null
   id?: number
   contaId?: number
   idCobranca: string

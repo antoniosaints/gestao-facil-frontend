@@ -26,6 +26,24 @@ const mountList = () =>
   })
 
 describe('Clientes no mobile', () => {
+  it('envia tipo e situação dos cards e volta à primeira página quando os filtros mudam', async () => {
+    vi.mocked(http.get).mockResolvedValue({
+      data: { data: [], pagination: { page: 2, totalPages: 2 } },
+    })
+    const wrapper = mountList()
+    await flushPromises()
+    const store = useClientesStore()
+    store.filters.tipo = 'FORNECEDOR'
+    store.filters.status = 'INATIVO'
+    store.updateTable()
+    await flushPromises()
+    expect(http.get).toHaveBeenLastCalledWith('/clientes/mobile', {
+      signal: expect.any(AbortSignal),
+      params: { search: '', limit: 10, page: 1, tipo: 'FORNECEDOR', status: 'INATIVO' },
+    })
+    expect(wrapper.text()).toContain('Nenhum cadastro para estes filtros')
+    expect(wrapper.text()).not.toContain('Nenhum cadastro ainda')
+  })
   it('distingue falha de lista vazia e recupera na nova tentativa', async () => {
     vi.mocked(http.get).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(empty)
     const wrapper = mountList()
@@ -100,9 +118,7 @@ describe('Clientes no mobile', () => {
     await flushPromises()
     const nav = wrapper.get('nav')
     const previous = nav.findAll('button').find((b) => b.text() === 'Anterior')!
-    const next = nav
-      .findAll('button')
-      .find((b) => b.text() === 'Pr\u00f3ximo')!
+    const next = nav.findAll('button').find((b) => b.text() === 'Pr\u00f3ximo')!
     expect(previous.attributes('disabled')).toBeDefined()
     let finish!: (value: unknown) => void
     vi.mocked(http.get).mockImplementationOnce(
@@ -165,21 +181,36 @@ describe('Clientes no mobile', () => {
   })
   it('ajusta a lista ate 8px antes da barra ao redimensionar', async () => {
     let barTop = 720
-    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const top = this.tagName === 'NAV' ? barTop : this.hasAttribute('aria-busy') ? 140 : 0
-      return { top, bottom: top, left: 0, right: 360, width: 360, height: 0, x: 0, y: top, toJSON: () => ({}) }
-    })
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const top = this.tagName === 'NAV' ? barTop : this.hasAttribute('aria-busy') ? 140 : 0
+        return {
+          top,
+          bottom: top,
+          left: 0,
+          right: 360,
+          width: 360,
+          height: 0,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        }
+      })
     try {
       vi.mocked(http.get).mockResolvedValue(empty)
       const wrapper = mountList()
       await flushPromises()
-      await vi.waitFor(() => expect(wrapper.get('[aria-busy]').attributes('style')).toContain('max-height: 572px'))
+      await vi.waitFor(() =>
+        expect(wrapper.get('[aria-busy]').attributes('style')).toContain('max-height: 572px'),
+      )
       barTop = 560
       window.dispatchEvent(new Event('resize'))
-      await vi.waitFor(() => expect(wrapper.get('[aria-busy]').attributes('style')).toContain('max-height: 412px'))
+      await vi.waitFor(() =>
+        expect(wrapper.get('[aria-busy]').attributes('style')).toContain('max-height: 412px'),
+      )
     } finally {
       rect.mockRestore()
     }
   })
-
 })

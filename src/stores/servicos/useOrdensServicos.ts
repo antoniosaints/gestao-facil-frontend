@@ -175,8 +175,9 @@ export const useOrdemServicoStore = defineStore('ordemServicoStore', () => {
     openModal.value = true
   }
 
-  const filters = ref<Partial<OrdensServico> & { update: boolean }>({
+  const filters = ref<Omit<Partial<OrdensServico>, 'status'> & { status?: OrdensServico['status'] | ''; update: boolean }>({
     update: false,
+    status: '',
   })
 
   const updateTable = () => {

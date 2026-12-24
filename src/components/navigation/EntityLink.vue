@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ClienteDetalhesTab } from '@/repositories/cliente-repository'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight } from 'lucide-vue-next'
@@ -14,6 +15,7 @@ const props = defineProps<{
   fallback?: string
   iconOnly?: boolean
   newTab?: boolean
+  clientTab?: ClienteDetalhesTab
 }>()
 const route = useRoute()
 const router = useRouter()
@@ -27,6 +29,7 @@ const to = computed(() => {
     props.recordId,
     props.variantId,
     route?.path?.startsWith('/modofacil/') ?? false,
+    props.clientTab,
   )
   if (!target) return null
   if (

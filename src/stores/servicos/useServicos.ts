@@ -55,8 +55,9 @@ export const useServicoStore = defineStore('servicoStore', () => {
     openModal.value = true
   }
 
-  const filters = ref<Partial<Servicos> & { update: boolean }>({
+  const filters = ref<Omit<Partial<Servicos>, 'status'> & { status?: boolean | 'ATIVO' | 'INATIVO' | ''; update: boolean }>({
     update: false,
+    status: '',
   })
 
   const updateTable = () => {

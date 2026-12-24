@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ListingHeader from '@/components/tabela/ListingHeader.vue'
@@ -129,6 +130,7 @@ const filterFeedback = provideFilterFeedback({
             </Button>
           </template>
         </ListingHeader>
+        <ListingOverviewCards domain="vendas" :filters="listing.filters" :cliente-id="clienteId" @filter-change="store.updateTable" />
         <div class="overflow-x-auto rounded-lg">
             <TabelaVendas @loading-change="tableLoading = $event" v-if="!storeUi.isMobile" />
             <MobileVendas v-else @loading-change="tableLoading = $event" />

@@ -560,7 +560,7 @@ watch(
             <Select2Ajax
               id="clienteIdLancamentoEdicao"
               v-model="store.form.clienteId"
-              url="/clientes/select2" linked-kind="cliente"
+              url="/clientes/select2" linked-kind="cliente" linked-client-tab="lancamentos"
               allowClear
             />
           </div>
@@ -1020,7 +1020,7 @@ watch(
               <Select2Ajax
                 id="clienteIdLancamento"
                 v-model="store.form.clienteId"
-                url="/clientes/select2" linked-kind="cliente"
+                url="/clientes/select2" linked-kind="cliente" linked-client-tab="lancamentos"
                 allowClear
               />
             </div>

@@ -157,7 +157,7 @@ export const columnsServicos: ColumnDef<OrdemRecebida>[] = [
     header: ({ column }) =>
       render(DataTableColumnHeader, { column, title: 'Cliente' }),
     cell: ({ row }) => {
-      return render(EntityLink, { kind: 'cliente', recordId: row.original.clienteId ?? row.original.Cliente?.id, label: row.original.Cliente?.nome })
+      return render(EntityLink, { kind: 'cliente', clientTab: 'ordens', recordId: row.original.clienteId ?? row.original.Cliente?.id, label: row.original.Cliente?.nome })
     },
   },
   {

@@ -6,6 +6,7 @@
     :style="{ height: `${filterStripHeight}px` }"
   />
   <nav
+    ref="navigation"
     aria-label="Ações desta página"
     class="operation-mobile fixed bottom-0 left-0 z-20 flex w-full justify-around gap-1 border-t border-border bg-card px-2 pt-4 shadow-lg dark:border-border-dark dark:bg-card-dark md:hidden"
   >
@@ -26,12 +27,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { useFilterFeedback } from '@/composables/useFilterFeedback'
 const filterFeedback = useFilterFeedback()
 const filterStrip = ref<HTMLElement | null>(null)
+const navigation = ref<HTMLElement | null>(null)
+// A raiz é um fragmento. Expõe o limite real da barra, incluindo a faixa de filtros.
+defineExpose({ boundaryElement: computed(() => filterStrip.value ?? navigation.value) })
 const { height: filterStripHeight } = useElementSize(filterStrip, undefined, { box: 'border-box' })
 </script>
 

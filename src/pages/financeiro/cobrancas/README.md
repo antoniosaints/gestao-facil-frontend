@@ -15,3 +15,5 @@ O backend revalida conta, usuário, status e natureza operacional. Remove transa
 Validação: `node node_modules/vitest/vitest.mjs run src/pages/financeiro/cobrancas/chargeDeletionPolicy.spec.ts src/pages/financeiro/cobrancas/tabela/Actions.spec.ts --maxWorkers=1`.
 
 Prévia: `npm run qa:clientes`, URL `http://127.0.0.1:4196/?cobrancasQa=1#/cobrancas`. Apenas o DELETE do link fictício 802 é simulado em memória; recarregar restaura os dados. Não acessa o banco nem cancela pagamentos reais.
+
+Cobranças avulsas criadas no perfil passam a salvar `clienteId`. Na ausência de outra origem, a coluna **Origem vinculada** mostra o cliente e abre sua aba de cobranças. O formulário mantém cliente e gateway em **Gerar outra** e converte o valor monetário com o parser comum. A API requer a migration `20261224180000_cobranca_vinculo_cliente`, documentada em `api/docs/cobranca-vinculo-cliente.md`.

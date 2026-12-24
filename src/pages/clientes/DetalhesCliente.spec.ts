@@ -33,7 +33,7 @@ afterEach(() => {
   wrappers.splice(0).forEach((w) => w.unmount())
   vi.restoreAllMocks()
 })
-async function render() {
+async function render(path = '/clientes/28') {
   const pinia = createPinia()
   setActivePinia(pinia)
   const ui = useUiStore()
@@ -45,13 +45,13 @@ async function render() {
       { path: '/clientes/:id', name: 'clientes-detalhes', component: { render: () => null } },
     ],
   })
-  await router.push('/clientes/28')
+  await router.push(path)
   const wrapper = shallowMount(DetalhesCliente, {
     global: { plugins: [pinia, router], renderStubDefaultSlot: true },
   })
   wrappers.push(wrapper)
   await flushPromises()
-  return { wrapper, edit, ui }
+  return { wrapper, edit, ui, router }
 }
 
 it('carrega o cliente e fornece os mesmos dados ao painel financeiro e à lateral', async () => {
@@ -89,3 +89,33 @@ it('oferece nova tentativa quando falha o carregamento do cliente', async () => 
   expect(ClienteRepository.getStats).toHaveBeenCalledTimes(2)
   expect(wrapper.findComponent(ClientePerfilSidebar).exists()).toBe(true)
 })
+
+it.each(['vendas', 'lancamentos', 'ordens'] as const)(
+  'abre a aba %s indicada pelo link e mantém o cliente da listagem',
+  async (tab) => {
+    const { wrapper } = await render(`/clientes/28?tab=${tab}`)
+    expect((wrapper.vm as any).displayTab).toBe(tab)
+    expect(wrapper.html()).toContain('cliente-id="28"')
+  },
+)
+
+it('sincroniza a troca de abas com a URL, preserva outros parâmetros e aceita voltar ao resumo', async () => {
+  const { wrapper, router } = await render('/clientes/28?tab=vendas&origem=lista')
+  ;(wrapper.vm as any).displayTab = 'lancamentos'
+  await flushPromises()
+  expect(router.currentRoute.value.query).toEqual({ tab: 'lancamentos', origem: 'lista' })
+  await router.replace('/clientes/28?tab=ordens')
+  await flushPromises()
+  expect((wrapper.vm as any).displayTab).toBe('ordens')
+  await router.push('/clientes/29')
+  await flushPromises()
+  expect((wrapper.vm as any).displayTab).toBe('resumo')
+})
+
+it.each(['tab=inexistente', 'tab=vendas&tab=ordens'])(
+  'usa o resumo para parâmetro inválido: %s',
+  async (query) => {
+    const { wrapper } = await render(`/clientes/28?${query}`)
+    expect((wrapper.vm as any).displayTab).toBe('resumo')
+  },
+)

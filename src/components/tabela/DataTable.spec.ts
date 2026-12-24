@@ -439,3 +439,26 @@ describe('Contador e limpeza de todos os filtros da listagem', () => {
     expect(http.get).toHaveBeenLastCalledWith('/vendas', expect.objectContaining({ params: expect.objectContaining({ status: '', search: '', page: 1 }) }))
   })
 })
+
+it('mantém busca e controles de coluna na tabela compacta sem exibir paginação vazia', async () => {
+  vi.mocked(http.get).mockResolvedValue({
+    data: { data: [], total: 0, page: 1, pageSize: 10, totalPages: 0 },
+  } as any)
+  const wrapper = mount(DataTable, {
+    props: {
+      api: '/parcelas',
+      compact: true,
+      columns: [{ accessorKey: 'descricao', header: 'Descrição' }],
+      emptyTitle: 'Nenhuma parcela em aberto',
+    },
+  })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Nenhuma parcela em aberto')
+  expect(wrapper.find('input[type="search"]').exists()).toBe(true)
+  expect(wrapper.get('[aria-label="Registros por página"]').classes()).toContain('w-20')
+  const menu = wrapper.findAll('button').find((button) => button.text() === 'Colunas')
+  expect(menu?.classes()).toContain('shrink-0')
+  expect(wrapper.find('[aria-label="Paginação da tabela"]').exists()).toBe(false)
+  await wrapper.setProps({ compact: false })
+  expect(wrapper.find('[aria-label="Paginação da tabela"]').exists()).toBe(true)
+})

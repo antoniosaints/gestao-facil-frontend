@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 import { clearFilterValues } from '@/utils/filterFeedback'
@@ -79,6 +80,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
         </Button>
             </div>
         </div>
+        <ListingOverviewCards domain="servicos" :filters="store.filters" @filter-change="store.updateTable" />
         <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
             <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
             <Tabela @loading-change="tableLoading = $event" />

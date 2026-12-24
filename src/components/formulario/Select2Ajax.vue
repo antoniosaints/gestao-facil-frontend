@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ClienteDetalhesTab } from '@/repositories/cliente-repository'
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick, getCurrentInstance } from 'vue'
 import http from '@/utils/axios'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -29,6 +30,7 @@ const props = withDefaults(
     loadOptions?: SelectAjaxLoader
     allowClear?: boolean
     linkedKind?: LinkedRecordKind
+    linkedClientTab?: ClienteDetalhesTab
     disabled?: boolean
     required?: boolean
     initialSearch?: string
@@ -331,6 +333,7 @@ defineExpose({ open, focus: open, refresh })
       <EntityLink
         v-if="linkedKind && selectedId != null && (selectedItem?.label || label)"
         :kind="linkedKind"
+        :client-tab="linkedClientTab"
         :record-id="selectedId"
         :label="selectedItem?.label || label"
         icon-only

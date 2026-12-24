@@ -1003,7 +1003,7 @@ watch(() => store.filters.update, loadLancamento)
               >Cliente:</span
             >
             <EntityLink
-              kind="cliente"
+              kind="cliente" client-tab="lancamentos"
               :record-id="lancamento?.clienteId"
               :label="lancamento?.cliente?.nome || 'Não informado'"
               class="font-medium"

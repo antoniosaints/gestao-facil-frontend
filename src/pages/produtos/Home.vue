@@ -5,6 +5,7 @@ import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
 import Tabela from '@/pages/produtos/partials/Tabela.vue'
+import ProductsOverviewCards from './partials/ProductsOverviewCards.vue'
 import Mobile from '@/pages/produtos/partials/Mobile.vue'
 import { useProdutoStore } from '@/stores/produtos/useProduto'
 import ModalProdutos from './formulario/ModalProdutos.vue'
@@ -152,6 +153,7 @@ const filterFeedback = provideFilterFeedback({
                 </Button>
             </div>
         </div>
+        <ProductsOverviewCards />
         <div v-if="isDesktop" class="min-w-0 rounded-lg">
             <Tabela :initial-search="desktopSearch" @loading-change="value => listingBusy = value" />
         </div>

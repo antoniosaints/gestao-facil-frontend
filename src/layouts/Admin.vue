@@ -43,7 +43,7 @@
 
     <main
       id="container-main-app-sistema"
-      class="mobile-page-content mt-0 min-h-0 flex-1 overflow-y-auto p-6 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
+      class="mobile-page-content mt-0 min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-6 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
       :class="{
         'md:ml-64': store.openSidebar && !store.usaNavegacaoSemSidebar && !store.usaNavegacaoSideV2,
         'md:ml-72': store.openSidebar && store.usaNavegacaoSideV2,

@@ -29,7 +29,7 @@
             </div>
         </aside>
         <main id="container-main-app-sistema"
-            class="mobile-page-content min-h-0 flex-1 overflow-y-auto p-6 mt-0 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
+            class="mobile-page-content min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-6 mt-0 text-gray-700 transition-all duration-300 ease-in-out dark:text-gray-300"
             :class="{ 'md:ml-64': store.openSidebar }">
             <div class="mx-auto max-w-8xl" id="content">
                 <!-- O header é hidden md:flex, então no mobile o badge de suporte

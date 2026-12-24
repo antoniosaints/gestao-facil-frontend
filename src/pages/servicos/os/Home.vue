@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import ListingHeader from '@/components/tabela/ListingHeader.vue'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -25,7 +26,7 @@ import ModalFaturarOs from './ModalFaturarOs.vue'
 import GerarCobranca from '@/pages/financeiro/lancamentos/modais/GerarCobranca.vue'
 
 const store = useOrdemServicoStore()
-const listing = provideListingContext(store, { name: 'ordens', clienteId: props.clienteId, defaults: { update: false } })
+const listing = provideListingContext(store, { name: 'ordens', clienteId: props.clienteId, defaults: { update: false, status: '' } })
 
 const uiStore = useUiStore()
 const route = useRoute()
@@ -79,6 +80,8 @@ const filterFeedback = provideFilterFeedback({ filters: () => (listing.filters),
         </Button>
       </template>
     </ListingHeader>
+
+    <ListingOverviewCards domain="ordens" :filters="listing.filters" :cliente-id="clienteId" @filter-change="store.updateTable" />
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
       <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />

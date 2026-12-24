@@ -12,7 +12,7 @@ vi.mock('vue-toastification', () => ({ useToast: () => ({ error: vi.fn(), succes
 vi.mock('@/components/formulario/ModalView.vue', () => ({ default: { props: ['open'], template: '<div v-if="open"><slot /></div>' } }))
 const options = {
   status: [{ id: 'ATIVO', label: 'Ativo' }, { id: 'INATIVO', label: 'Inativo' }, { id: 'BLOQUEADO', label: 'Bloqueado' }],
-  estoqueBaixo: [{ id: 'SIM', label: 'Somente estoque baixo' }, { id: 'NAO', label: 'Sem estoque baixo' }],
+  estoqueBaixo: [{ id: 'SIM', label: 'Somente estoque baixo' }, { id: 'NAO', label: 'Sem estoque baixo' }, { id: 'BAIXO', label: 'Estoque baixo com saldo positivo' }, { id: 'ESGOTADO', label: 'Esgotados' }],
   maisVendas: [{ id: 'SIM', label: 'Mais vendas' }],
   categoria: [{ id: 7, label: 'Metal' }],
 }
@@ -72,6 +72,16 @@ describe('Filtros de Produtos', () => {
     expect(store.filters).toMatchObject({ status: 'ATIVO', categoriaId: 7, estoqueBaixo: 'NAO', maisVendas: 'SIM' })
     expect(store.filters.update).not.toBe(updated)
     expect(open.value).toBe(false)
+  })
+  it.each(['BAIXO', 'ESGOTADO'] as const)('restaura e aplica o filtro %s selecionado pelo card', async value => {
+    const store = useProdutoStore()
+    store.filters.estoqueBaixo = value
+    const { wrapper } = render()
+    await flushPromises()
+    expect(selectors(wrapper)[2].props('modelValue')).toBe(value)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    await button(wrapper, 'Filtrar').trigger('click')
+    expect(store.filters.estoqueBaixo).toBe(value)
   })
   it('limpa filtros e reabre sem seleção indisponível', async () => {
     const store = useProdutoStore()

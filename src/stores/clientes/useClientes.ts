@@ -72,8 +72,16 @@ export const useClientesStore = defineStore('clientesStore', () => {
     openModal.value = true
   }
 
-  const filters = ref<Partial<ClientesFornecedores> & { update: boolean }>({
+  const filters = ref<
+    Omit<Partial<ClientesFornecedores>, 'status' | 'tipo'> & {
+      update: boolean
+      status?: ClientesFornecedores['status'] | ''
+      tipo?: ClientesFornecedores['tipo'] | ''
+    }
+  >({
     update: false,
+    status: '',
+    tipo: '',
   })
 
   const updateTable = () => {

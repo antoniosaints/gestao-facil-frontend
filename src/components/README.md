@@ -35,3 +35,11 @@
 - Se o componente existe apenas para um módulo específico, prefira mantê-lo perto da página em `pages/<dominio>`.
 - Manter a linguagem visual, densidade, espaçamento e naming já presentes no projeto.
 - Ao alterar `ui/`, considerar impacto em vários módulos antes de editar.
+
+## Validação dos selects em formulários
+
+`ui/select/Select.vue` valida `required` a partir do valor do componente, sem depender das opções montadas no select nativo do Reka (que mudam com busca, paginação e carregamento AJAX). `SelectFormValidation.vue` participa da validação HTML do formulário e direciona o foco ao primeiro campo inválido visível; `SelectTrigger.vue` aplica o destaque e os atributos acessíveis do erro. O select nativo continua disponível para FormData/autofill, sem duplicação de valores. Campos opcionais, desabilitados e a obrigatoriedade condicional são respeitados.
+
+A regra atende também `Select2Ajax` e `Select2AjaxCreate`, incluindo os formulários de vendas, OS, financeiro e reservas. Não usar `novalidate` para contornar problemas de sincronização. A regressão está em `formulario/SelectNativeValidation.spec.ts`.
+
+Para conferir os modais reais sem gravar dados, executar `npm exec vite -- --config vite.form-validation-qa.config.ts` e acessar `http://127.0.0.1:4197/`. A prévia usa respostas fictícias e simula os envios de venda/OS localmente. Testar o envio com vendedor inicial, o bloqueio sem vendedor e o envio após corrigir a seleção; em OS, selecionar cliente e adicionar um item antes de registrar.

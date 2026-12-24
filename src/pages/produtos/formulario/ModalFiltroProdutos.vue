@@ -36,7 +36,7 @@ watch(
 function aplicarFiltro() {
   store.filters.status = (status.value as string) || ''
   store.filters.categoriaId = categoriaId.value ? Number(categoriaId.value) : null
-  store.filters.estoqueBaixo = (estoqueBaixo.value as 'TODOS' | 'SIM' | 'NAO') || 'TODOS'
+  store.filters.estoqueBaixo = (estoqueBaixo.value as typeof store.filters.estoqueBaixo) || 'TODOS'
   store.filters.maisVendas = (maisVendas.value as 'TODOS' | 'SIM') || 'TODOS'
   store.updateTable()
   open.value = false
@@ -86,7 +86,7 @@ function limparFiltro() {
         </div>
 
         <div class="md:col-span-6">
-          <label class="mb-1 flex items-center gap-1.5 text-sm"><Package class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Estoque baixo</label>
+          <label class="mb-1 flex items-center gap-1.5 text-sm"><Package class="hidden h-3.5 w-3.5 text-muted-foreground md:inline-flex" aria-hidden="true" />Situação do estoque</label>
           <Select2Ajax
             v-model="estoqueBaixo"
             class="w-full"

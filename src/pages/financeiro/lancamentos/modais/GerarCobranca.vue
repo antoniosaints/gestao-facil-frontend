@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { formatToNumberValue } from '@/utils/formatters'
 import { moneyMaskOptions } from '@/lib/imaska'
 import { Copy, ExternalLink, FilePlus, Loader2, Receipt } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
@@ -50,13 +51,16 @@ async function gerarCobrancaLancamento() {
             return toast.error('A data de vencimento deve ser mais de um dia.', { timeout: 5000 })
         }
 
+        const valor = formatToNumberValue(storeCobranca.form.valor)
+        if (!Number.isFinite(valor) || valor <= 0) return toast.error('Informe um valor válido para a cobrança.')
+
         if (storeCobranca.form.tipo === "BOLETO") {
             if (!storeCobranca.form.clienteId) {
                 return toast.error('Informe o cliente para gerar o boleto.', {
                     timeout: 5000
                 })
             }
-            if (Number(storeCobranca.form.valor.replace(",", ".")) < 4) {
+            if (valor < 4) {
                 return toast.error('O valor mínimo para boleto é R$ 4,00', {
                     timeout: 5000
                 })
@@ -64,7 +68,7 @@ async function gerarCobrancaLancamento() {
         }
         storeCobranca.form.loading = true
         submitText.value = 'Gerando cobrança...'
-        const response = await LancamentosRepository.gerarCobranca(storeCobranca.form.tipo, Number(storeCobranca.form.valor), storeCobranca.form.gateway, storeCobranca.form.clienteId, storeCobranca.vinculoCobranca)
+        const response = await LancamentosRepository.gerarCobranca(storeCobranca.form.tipo, valor, storeCobranca.form.gateway, storeCobranca.form.clienteId, storeCobranca.vinculoCobranca)
         linkPayment.value = response.data?.paymentLink || response.message
         storeCobranca.form.linkExists = true
         toast.success('Cobrança gerada com sucesso.', {
@@ -82,6 +86,11 @@ async function gerarCobrancaLancamento() {
         storeCobranca.form.loading = false
         submitText.value = 'Gerar cobrança'
     }
+}
+
+function gerarOutra() {
+    storeCobranca.reset()
+    if (mercadoPagoAtivo.value) storeCobranca.form.gateway = 'mercadopago'
 }
 
 function copiarLink() {
@@ -180,13 +189,13 @@ watch(
                         </RadioGroup>
                     </div>
                     <div class="md:col-span-12"
-                        v-show="mercadoPagoAtivo && storeCobranca.form.tipo === 'BOLETO'">
+                        v-show="mercadoPagoAtivo">
                         <label class="block text-sm font-medium mb-1">
-                            Cliente * <a href="javascript:void(0)" @click="storeClientes.openSave"
+                            Cliente <span v-if="storeCobranca.form.tipo === 'BOLETO'">*</span> <a v-if="!storeCobranca.clienteContextoId" href="javascript:void(0)" @click="storeClientes.openSave"
                                 class="text-blue-500 px-2 cursor-pointer">+ Novo</a>
                         </label>
                         <Select2Ajax id="clienteIdLancamento" v-model="storeCobranca.form.clienteId"
-                            url="/clientes/select2" allowClear />
+                            url="/clientes/select2" :disabled="Boolean(storeCobranca.clienteContextoId)" :allow-clear="!storeCobranca.clienteContextoId" />
                     </div>
                     <div v-if="mercadoPagoAtivo" class="md:col-span-12 -my-2">
                         <hr class="mb-2">
@@ -238,7 +247,7 @@ watch(
                     <FilePlus />
                     {{ submitText }}
                 </Button>
-                <Button v-else :disabled="storeCobranca.form.loading" @click="storeCobranca.reset" class="text-white"
+                <Button v-else :disabled="storeCobranca.form.loading" @click="gerarOutra" class="text-white"
                     type="button">
                     <FilePlus />
                     Gerar outra

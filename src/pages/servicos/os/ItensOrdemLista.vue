@@ -38,29 +38,29 @@ function buildItemKey(item: ItensOrdensServico, index: number) {
 </script>
 
 <template>
-  <section class="operations-workspace rounded-xl border bg-card p-4">
+  <section class="operations-workspace min-w-0">
     <div class="mb-3 flex items-center gap-2">
       <component :is="icone" class="h-4 w-4 shrink-0" :class="corIcone" />
       <div class="min-w-0">
         <h3 class="text-sm font-semibold">{{ titulo }}</h3>
-        <p class="truncate text-xs text-muted-foreground">{{ descricao }}</p>
+        <p class="break-words text-xs text-muted-foreground">{{ descricao }}</p>
       </div>
       <Badge variant="outline" class="ml-auto shrink-0">{{ itens.length }}</Badge>
     </div>
 
-    <div v-if="!itens.length" class="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
-      <Inbox class="h-8 w-8 opacity-50" />
+    <div v-if="!itens.length" class="flex items-center gap-2 py-1 text-sm text-muted-foreground">
+      <Inbox class="h-4 w-4 shrink-0 opacity-50" />
       {{ vazioTexto }}
     </div>
 
     <template v-else>
-      <div class="grid gap-2 lg:grid-cols-2">
+      <div class="grid gap-2">
         <div v-for="(item, index) in itens" :key="buildItemKey(item, index)"
           class="rounded-lg border bg-background px-3 py-2.5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0 space-y-1">
               <BadgeCell :label="badgeLabel" :color="badgeColor" :icon="icone" :capitalize="false" size="sm" />
-              <p class="truncate text-sm font-medium text-foreground">{{ item.itemName }}</p>
+              <p class="break-words text-sm font-medium text-foreground">{{ item.itemName }}</p>
               <p class="text-xs tabular-nums text-muted-foreground">
                 {{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}
               </p>
@@ -72,7 +72,7 @@ function buildItemKey(item: ItensOrdensServico, index: number) {
         </div>
       </div>
 
-      <div class="mt-3 flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span class="font-semibold">Total em {{ titulo.toLowerCase() }}</span>
         <span class="flex items-center gap-3">
           <span class="tabular-nums text-muted-foreground">{{ quantidadeTotal }} un.</span>

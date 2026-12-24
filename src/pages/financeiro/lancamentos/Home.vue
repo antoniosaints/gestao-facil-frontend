@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import ListingHeader from '@/components/tabela/ListingHeader.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -76,7 +77,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
-import type { CategoriaFinanceiro, ContasFinanceiro } from '@/types/schemas'
+import type { ContasFinanceiro } from '@/types/schemas'
 import { useSocketEvent } from '@/composables/useSocketEvent'
 
 const store = useLancamentosStore()
@@ -105,7 +106,6 @@ const uiStore = useUiStore()
 const toast = useToast()
 
 const contas = reactive<{ data: ContasFinanceiro[] }>({ data: [] })
-const categorias = reactive<{ data: CategoriaFinanceiro[] }>({ data: [] })
 const openFiltersModal = ref(false)
 const quickFiltersContainer = ref<HTMLElement | null>(null)
 const quickFiltersLabel = ref<HTMLElement | null>(null)
@@ -256,16 +256,12 @@ defineExpose({ openSave: () => openByTipo('RECEITA') })
 
 async function loadFilterOptions() {
   try {
-    const [responseContas, responseCategorias] = await Promise.all([
-      LancamentosRepository.listarContas(),
-      LancamentosRepository.listarCategorias(),
-    ])
+    const responseContas = await LancamentosRepository.listarContas()
 
     contas.data = responseContas.data ?? []
-    categorias.data = responseCategorias.data ?? []
   } catch (error) {
     console.error(error)
-    toast.warning('Não foi possível carregar contas e categorias dos filtros.')
+    toast.warning('Não foi possível carregar as contas dos filtros.')
   }
 }
 
@@ -478,9 +474,9 @@ function filtrarPeriodoTabela(value: string) {
   }
   applyFilters()
 }
-function filtrarCategoriaTabela(value: string) {
+function filtrarCategoriaTabela(value: string | number | null) {
   syncLocalFiltersFromStore()
-  filtros.categoriaId = value
+  filtros.categoriaId = value == null || value === '' ? 'all' : String(value)
   applyFilters()
 }
 function filtrarStatusTabela(value: string) {
@@ -524,9 +520,13 @@ useSocketEvent('financeiro:updated', () => {
 })
 
 const filterFeedback = provideFilterFeedback({
-  filters: () => (filters),
-  clear: () => { clearAndApplyFilters() },
-  open: () => { openFiltersModal.value = true },
+  filters: () => filters,
+  clear: () => {
+    clearAndApplyFilters()
+  },
+  open: () => {
+    openFiltersModal.value = true
+  },
 })
 </script>
 
@@ -609,6 +609,13 @@ const filterFeedback = provideFilterFeedback({
       </template>
     </ListingHeader>
 
+    <ListingOverviewCards
+      domain="lancamentos"
+      :filters="filters"
+      :cliente-id="clienteId"
+      @filter-change="store.updateTable"
+    />
+
     <section
       ref="quickFiltersContainer"
       class="rounded-lg border border-border bg-card px-3 py-1"
@@ -676,7 +683,6 @@ const filterFeedback = provideFilterFeedback({
           ><FiltrosTabela
             :periodo="periodoTabela"
             :categoria-id="filters.categoriaId"
-            :categorias="categorias.data"
             :status="filters.status"
             :has-active-filters="hasActiveFilters"
             @periodo="filtrarPeriodoTabela"
@@ -860,21 +866,14 @@ const filterFeedback = provideFilterFeedback({
           <label class="flex items-center gap-1.5 text-sm font-medium"
             ><Tags class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Categoria</label
           >
-          <Select v-model="filtros.categoriaId">
-            <SelectTrigger>
-              <SelectValue placeholder="Categoria" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas</SelectItem>
-              <SelectItem
-                v-for="categoria in categorias.data"
-                :key="categoria.id"
-                :value="String(categoria.id)"
-              >
-                {{ categoria.nome }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <Select2Ajax
+            :model-value="filtros.categoriaId === 'all' ? null : filtros.categoriaId"
+            url="/lancamentos/categorias/select2"
+            placeholder="Todas as categorias"
+            aria-label="Categoria dos filtros avançados"
+            allow-clear
+            @update:model-value="filtros.categoriaId = $event == null ? 'all' : String($event)"
+          />
         </div>
 
         <div v-if="!clienteId" class="space-y-1.5">

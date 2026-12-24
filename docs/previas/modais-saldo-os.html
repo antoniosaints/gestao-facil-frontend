@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Gestão Fácil • Ajuste de saldo e ordem de serviço</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --bg: #fff;
+        --ink: #111d33;
+        --sub: #57677c;
+        --line: #dfe5ee;
+        --soft: #f3f6fb;
+        --blue: #2159da;
+        --link: #2056cd;
+        --green: #04734e;
+        --mint: #dff8ed;
+        --back: #dce4ef;
+        --red: #bf2945;
+        margin: 0;
+        background: var(--back);
+        color: var(--ink);
+        font:
+          14px/1.45 Inter,
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      body.dark {
+        color-scheme: dark;
+        --bg: #0d1526;
+        --ink: #f3f6fc;
+        --sub: #aab7cc;
+        --line: #29374e;
+        --soft: #172236;
+        --blue: #265edc;
+        --link: #8bb4ff;
+        --green: #62e3ac;
+        --mint: #123d35;
+        --back: #050a14;
+        --red: #ff8292;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 0 15px;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        font-weight: 550;
+      }
+      button:hover {
+        background: var(--soft);
+        color: var(--link);
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--link);
+        outline-offset: 2px;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+      }
+      button.primary,
+      nav button[aria-pressed='true'] {
+        background: var(--blue);
+        color: white;
+        border-color: transparent;
+      }
+      button.primary:hover {
+        filter: brightness(1.1);
+      }
+      nav,
+      .row,
+      footer,
+      .pair,
+      .tabs,
+      .links {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      nav {
+        justify-content: center;
+        padding: 14px 0;
+        gap: 5px;
+      }
+      nav button {
+        font-size: 13px;
+        min-height: 36px;
+        padding: 0 12px;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        height: calc(100dvh - 64px);
+        padding: 0 12px 18px;
+      }
+      article {
+        width: min(672px, 100%);
+        background: var(--bg);
+        box-shadow:
+          0 22px 65px #0b203728,
+          0 1px 3px #0b203718;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        max-height: calc(100dvh - 84px);
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      header {
+        padding: 22px 24px 0;
+        position: relative;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+        line-height: 1.25;
+      }
+      h2 {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .pill,
+      .check {
+        background: var(--mint);
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 650;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 30px;
+      }
+      .pill svg {
+        width: 14px;
+        height: 14px;
+      }
+      .check {
+        padding: 7px;
+      }
+      .check svg {
+        width: 19px;
+        height: 19px;
+      }
+      .muted,
+      small,
+      .links,
+      .links button {
+        font-size: 12px;
+        color: var(--sub);
+        font-weight: 450;
+      }
+      .links {
+        margin-top: 6px;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .flat {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        min-height: 24px;
+      }
+      .links button svg {
+        width: 14px;
+      }
+      .close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 32px;
+        height: 32px;
+        color: var(--sub);
+      }
+      .inside {
+        overflow: auto;
+        padding: 18px 24px 24px;
+      }
+      .summary,
+      .box {
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1fr;
+        align-items: center;
+        gap: 14px;
+        background: var(--soft);
+        padding: 16px 18px;
+      }
+      .value {
+        font-size: 26px;
+        letter-spacing: -0.9px;
+        line-height: 1.3;
+        font-weight: 680;
+      }
+      small {
+        display: block;
+        margin-bottom: 3px;
+      }
+      b {
+        font-weight: 600;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--line);
+        gap: 24px;
+        margin-bottom: 19px;
+      }
+      .tabs button {
+        background: transparent;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        color: var(--sub);
+        padding: 18px 2px 12px;
+      }
+      .tabs button[aria-pressed='true'] {
+        border-color: var(--link);
+        color: var(--link);
+      }
+      .pair {
+        justify-content: space-between;
+      }
+      .people {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+      .section {
+        margin: 22px 0 10px;
+      }
+      .box {
+        border: 1px solid var(--line);
+      }
+      .product {
+        padding: 14px;
+      }
+      .cube {
+        display: grid;
+        place-items: center;
+        background: var(--soft);
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        color: var(--sub);
+      }
+      .cube svg {
+        width: 21px;
+        height: 21px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 16px 24px;
+        position: relative;
+        justify-content: space-between;
+      }
+      footer .primary {
+        padding: 0 25px;
+      }
+      .menu {
+        position: absolute;
+        bottom: calc(100% - 10px);
+        left: 22px;
+        display: grid;
+        padding: 5px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        box-shadow: 0 10px 28px #10244124;
+        border-radius: 12px;
+      }
+      .menu button {
+        justify-content: start;
+        border: none;
+        font-size: 13px;
+      }
+      .danger {
+        color: var(--red);
+      }
+      .link {
+        color: var(--link);
+      }
+      #toast {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 16px;
+        background: var(--ink);
+        color: var(--bg);
+        border-radius: 10px;
+        text-align: center;
+        max-width: 94%;
+        width: max-content;
+        box-shadow: 0 4px 14px #0002;
+      }
+
+      main {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      header,
+      footer {
+        flex: none;
+      }
+      header {
+        padding-right: 50px;
+      }
+      #saldo {
+        width: min(576px, 100%);
+      }
+      #saldo footer {
+        justify-content: flex-end;
+      }
+      #saldo .inside {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      input,
+      textarea {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        border-radius: 8px;
+        min-width: 0;
+        width: 100%;
+        padding: 9px 11px;
+        display: block;
+        margin-top: 6px;
+      }
+      input:focus,
+      textarea:focus {
+        outline: 3px solid color-mix(in srgb, var(--link) 20%, transparent);
+        border-color: var(--link);
+      }
+      .money {
+        position: relative;
+      }
+      .money span,
+      .money svg {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: var(--link);
+        right: 16px;
+      }
+      .money span {
+        left: 15px;
+        right: auto;
+        color: var(--sub);
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #amount {
+        font-size: 24px;
+        font-weight: 650;
+        padding: 10px 42px 10px 48px;
+        height: 56px;
+        border-radius: 12px;
+        border-color: var(--link);
+      }
+      #preview {
+        background: var(--soft);
+        padding: 14px 16px;
+      }
+      #preview .pair {
+        flex-wrap: wrap;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        font-size: 20px;
+        overflow-wrap: anywhere;
+        letter-spacing: -0.3px;
+      }
+      .compare svg {
+        color: var(--sub);
+        width: 22px;
+        height: 22px;
+      }
+      .compare > div:last-child {
+        text-align: right;
+      }
+      .rule {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 550;
+      }
+      details .pair {
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+      }
+      legend,
+      label {
+        font-weight: 550;
+      }
+      legend {
+        padding: 0;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: var(--soft);
+        border-radius: 10px;
+        padding: 4px;
+        margin: 8px 0;
+        gap: 3px;
+      }
+      .choices label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 6px;
+        text-align: center;
+        font-size: 13px;
+        min-height: 40px;
+        cursor: pointer;
+        color: var(--sub);
+      }
+      .choices label:has(:checked) {
+        background: var(--bg);
+        color: var(--link);
+        border-radius: 7px;
+        box-shadow: 0 1px 4px #13284714;
+      }
+      input[type='radio'] {
+        margin: 0;
+        width: 15px;
+        height: 15px;
+        accent-color: var(--blue);
+        flex: none;
+      }
+      #extra {
+        display: grid;
+        grid-template-columns: 38% 1fr;
+        gap: 12px;
+      }
+      #extra input {
+        font-weight: 400;
+        height: 40px;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+      #os {
+        width: min(730px, 100%);
+      }
+      .tabs {
+        justify-content: flex-start;
+        gap: 22px;
+      }
+      .tabs button {
+        gap: 5px;
+      }
+      .count {
+        font-size: 11px;
+        background: var(--soft);
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+      .pill {
+        background: #efeaff;
+        color: #6436ad;
+      }
+      .dark .pill {
+        background: #30254a;
+        color: #d4bcff;
+      }
+      .note {
+        padding-left: 14px;
+        border-left: 3px solid var(--link);
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      h2 + p {
+        margin-top: 4px;
+      }
+      .data {
+        font-size: 15px;
+      }
+      .panel {
+        min-height: 200px;
+      }
+      .stack {
+        display: grid;
+        gap: 11px;
+      }
+      #os .inside {
+        padding-top: 16px;
+      }
+      .small-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .small-icon svg {
+        width: 14px;
+      }
+      #os footer .primary {
+        padding: 0 15px;
+      }
+      #os svg {
+        stroke-width: 1.8;
+      }
+      #chatlog p {
+        overflow-wrap: anywhere;
+        margin-top: 6px;
+      }
+      @media (max-width: 600px) {
+        main {
+          padding: 0 6px 6px;
+          align-items: end;
+        }
+        article {
+          max-height: calc(100dvh - 72px);
+          border-radius: 16px;
+        }
+        header {
+          padding: 18px 40px 0 16px;
+        }
+        h1 {
+          font-size: 17px;
+        }
+        .close {
+          top: 12px;
+          right: 8px;
+        }
+        .inside,
+        footer {
+          padding: 16px;
+        }
+        .compare {
+          font-size: 16px;
+        }
+        nav button,
+        footer button,
+        #os footer .primary {
+          padding: 0 9px;
+          font-size: 12px;
+          gap: 5px;
+        }
+        nav button svg {
+          display: none;
+        }
+        nav button:last-child svg {
+          display: block;
+        }
+        .tabs {
+          gap: 0;
+          justify-content: space-between;
+        }
+        .tabs button {
+          font-size: 12px;
+          padding: 15px 0 10px;
+          gap: 3px;
+        }
+        .people {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .summary {
+          grid-template-columns: 1fr 1fr;
+          padding: 12px;
+          gap: 12px;
+        }
+        .summary > div:first-child {
+          grid-column: span 2;
+        }
+        .value {
+          font-size: 22px;
+        }
+        #extra {
+          grid-template-columns: 1fr;
+        }
+        .choices label {
+          font-size: 12px;
+        }
+        .row,
+        footer {
+          gap: 5px;
+          flex-wrap: wrap;
+        }
+        .links {
+          gap: 6px;
+        }
+        .menu {
+          left: 10px;
+        }
+        .pill {
+          font-size: 11px;
+        }
+        .panel {
+          min-height: 0;
+        }
+      }
+      @media (max-width: 390px) {
+        footer button svg,
+        .count {
+          display: none;
+        }
+        #os footer button {
+          padding: 0 7px;
+        }
+        .pill {
+          padding: 3px 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Escolher prévia">
+      <button id="bSaldo" onclick="openView('saldo')">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="lucide lucide-wallet-icon lucide-wallet"
+        >
+          <path
+            d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"
+          ></path>
+          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg
+        >Ajustar saldo</button
+      ><button id="bOs" onclick="openView('os')">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="lucide lucide-wrench-icon lucide-wrench"
+        >
+          <path
+            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
+          ></path></svg
+        >Detalhes da OS</button
+      ><button
+        title="Alternar tema"
+        aria-label="Alternar tema"
+        onclick="document.body.classList.toggle('dark')"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="lucide lucide-sun-moon-icon lucide-sun-moon"
+        >
+          <path d="M12 2v2"></path>
+          <path
+            d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"
+          ></path>
+          <path d="M16 12a4 4 0 0 0-4-4"></path>
+          <path d="m19 5-1.256 1.256"></path>
+          <path d="M20 12h2"></path>
+        </svg>
+      </button>
+    </nav>
+    <main>
+      <article id="saldo" aria-labelledby="ts">
+        <header>
+          <h1 id="ts">Ajustar saldo • Nubank</h1>
+          <p class="links">Digite o saldo do extrato para calcular a diferença.</p>
+          <button class="flat close" aria-label="Fechar" onclick="closeView()">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              class="lucide lucide-x-icon lucide-x"
+            >
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </header>
+        <div class="inside">
+          <div>
+            <label for="amount">Qual é o saldo real da conta?</label>
+            <div class="money">
+              <input
+                id="amount"
+                type="text"
+                autocomplete="off"
+                inputmode="decimal"
+                value="880,00"
+                placeholder="0,00"
+                onfocus="this.select()"
+              /><span>R$</span
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-pencil-icon lucide-pencil"
+              >
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                ></path>
+                <path d="m15 5 4 4"></path>
+              </svg>
+            </div>
+          </div>
+          <section id="preview" class="box" aria-live="polite">
+            <div class="compare">
+              <div><small>Saldo atual</small><b>R$ 880,00</b></div>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-arrow-right-icon lucide-arrow-right"
+              >
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+              <div><small>Após o ajuste</small><b id="after"></b></div>
+            </div>
+            <div class="pair rule"><span id="reason"></span><strong id="delta"></strong></div>
+          </section>
+          <details class="muted">
+            <summary>Ver entradas e saídas realizadas</summary>
+            <div class="pair">
+              <span>Entradas R$ 41.917,52</span><span>Saídas R$ 41.037,52</span>
+            </div>
+          </details>
+          <fieldset>
+            <legend>Como registrar o ajuste?</legend>
+            <div class="choices">
+              <label
+                ><input name="mode" type="radio" checked id="financial" />Lançar no
+                financeiro</label
+              ><label><input name="mode" type="radio" id="internal" />Ajuste interno</label>
+            </div>
+            <p class="muted" id="hint"></p>
+          </fieldset>
+          <div id="extra">
+            <label>Data do ajuste<input type="date" id="date" value="2026-12-24" required /></label
+            ><label
+              >Descrição <span class="muted">(opcional)</span
+              ><input id="desc" placeholder="Ex. Conferência do extrato"
+            /></label>
+          </div>
+        </div>
+        <footer>
+          <button onclick="resetBalance();closeView()">Cancelar</button
+          ><button
+            id="apply"
+            class="primary"
+            disabled
+            onclick="notify('Simulação concluída. Nenhum saldo real foi alterado.')"
+          >
+            Confirmar ajuste
+          </button>
+        </footer>
+      </article>
+      <article id="os" hidden aria-labelledby="to">
+        <header>
+          <div class="row">
+            <h1 id="to">Detalhes da OS</h1>
+            <span class="pill"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-badge-check-icon lucide-badge-check"
+              >
+                <path
+                  d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+                ></path>
+                <path d="m9 12 2 2 4-4"></path></svg
+              >Aprovada</span
+            >
+          </div>
+          <div class="links">
+            <button class="flat" onclick="copyId()" title="Copiar ID">
+              OS_6WS334020
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-copy-icon lucide-copy"
+              >
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg></button
+            ><span>Aberta em 25/05/2026 às 08:08</span>
+          </div>
+          <button class="flat close" aria-label="Fechar" onclick="closeView()">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              class="lucide lucide-x-icon lucide-x"
+            >
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </header>
+        <div class="inside">
+          <div class="summary">
+            <div>
+              <small>Total final</small>
+              <div class="value">R$ 350,00</div>
+            </div>
+            <div><small>Itens da OS</small><b>1 serviço · 0 produtos</b></div>
+            <div><small>Garantia</small><b>Não informada</b></div>
+          </div>
+          <div class="tabs">
+            <button aria-pressed="true" onclick="tab(0)">Geral</button
+            ><button aria-pressed="false" onclick="tab(1)">
+              Itens <span class="count">1</span></button
+            ><button aria-pressed="false" onclick="tab(2)">
+              Mensagens <span class="count" id="count">1</span></button
+            ><button aria-pressed="false" onclick="tab(3)">Financeiro</button>
+          </div>
+          <section class="panel">
+            <div class="people">
+              <div>
+                <small>Cliente</small><b class="data">Meganet MA</b>
+                <div class="muted">Sem telefone · Sem e-mail</div>
+              </div>
+              <div><small>Responsável</small><b class="data">Antonio Costa dos Santos</b></div>
+            </div>
+            <div class="rule">
+              <h2 class="section" style="margin-top: 4px">Descrição técnica</h2>
+              <p class="note" id="technical">
+                Site de provedor para a meganet, entregue hospedado em meganetma.com.br
+              </p>
+            </div>
+            <h2 class="section">Observações do cliente</h2>
+            <p class="muted">Nenhuma observação registrada.</p>
+          </section>
+          <section class="panel" hidden>
+            <div class="pair">
+              <h2>Serviços</h2>
+              <span class="muted">1 unidade</span>
+            </div>
+            <div class="pair box product" style="margin-top: 10px">
+              <div class="row">
+                <span class="cube"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    class="lucide lucide-wrench-icon lucide-wrench"
+                  >
+                    <path
+                      d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
+                    ></path></svg
+                ></span>
+                <div>
+                  <b>Site de provedor</b>
+                  <p class="muted">1 × R$ 350,00</p>
+                </div>
+              </div>
+              <b>R$ 350,00</b>
+            </div>
+            <h2 class="section">Produtos</h2>
+            <p class="muted">Nenhum produto vinculado a esta OS.</p>
+          </section>
+          <section class="panel" hidden>
+            <h2>Histórico da OS</h2>
+            <div class="rule" id="chatlog">
+              <small>25/05/2026 · 1 mensagem registrada</small>
+              <p class="muted">O conteúdo da mensagem original não aparece na captura.</p>
+            </div>
+            <form onsubmit="addMessage(event)">
+              <label class="section" style="display: block"
+                >Nova mensagem de teste<textarea
+                  rows="2"
+                  maxlength="500"
+                  id="message"
+                  placeholder="Escreva uma atualização…"
+                  required
+                ></textarea>
+              </label>
+              <div class="pair">
+                <span class="muted">Visível só nesta prévia</span
+                ><button class="primary">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    class="lucide lucide-send-icon lucide-send"
+                  >
+                    <path
+                      d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"
+                    ></path>
+                    <path d="m21.854 2.147-10.94 10.939"></path></svg
+                  >Adicionar
+                </button>
+              </div>
+            </form>
+          </section>
+          <section class="panel" hidden>
+            <div class="stack">
+              <div class="pair"><span>Subtotal dos itens</span><b>R$ 350,00</b></div>
+              <div class="pair"><span>Desconto</span><b>R$ 0,00</b></div>
+              <div class="pair rule" style="margin-top: 0">
+                <b>Total final</b><strong>R$ 350,00</strong>
+              </div>
+            </div>
+            <div class="pair rule">
+              <div>
+                <h2>Cobranças vinculadas</h2>
+                <p class="muted">Nenhuma cobrança vinculada a esta OS.</p>
+              </div>
+              <button data-demo>Gerar cobrança</button>
+            </div>
+          </section>
+        </div>
+        <footer>
+          <button id="more" onclick="menu()" aria-expanded="false">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              class="lucide lucide-ellipsis-vertical-icon lucide-ellipsis-vertical"
+            >
+              <circle cx="12" cy="12" r="1"></circle>
+              <circle cx="12" cy="5" r="1"></circle>
+              <circle cx="12" cy="19" r="1"></circle></svg
+            >Mais ações
+          </button>
+          <div class="menu" hidden>
+            <button data-demo>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-circle-dollar-sign-icon lucide-circle-dollar-sign"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
+                <path d="M12 18V6"></path></svg
+              >Gerar cobrança</button
+            ><button data-demo>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-file-text-icon lucide-file-text"
+              >
+                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                <path d="M10 9H8"></path>
+                <path d="M16 13H8"></path>
+                <path d="M16 17H8"></path></svg
+              >Exportar PDF</button
+            ><button data-demo>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-refresh-cw-icon lucide-refresh-cw"
+              >
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                <path d="M8 16H3v5"></path></svg
+              >Atualizar dados
+            </button>
+          </div>
+          <div class="row">
+            <button data-demo>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-pencil-icon lucide-pencil"
+              >
+                <path
+                  d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                ></path>
+                <path d="m15 5 4 4"></path></svg
+              >Editar</button
+            ><button class="primary" data-demo>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="lucide lucide-receipt-text-icon lucide-receipt-text"
+              >
+                <path
+                  d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"
+                ></path>
+                <path d="M14 8H8"></path>
+                <path d="M16 12H8"></path>
+                <path d="M13 16H8"></path></svg
+              >Faturar OS
+            </button>
+          </div>
+        </footer>
+      </article>
+      <button id="reopen" hidden onclick="openView(last)">Reabrir modal</button>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        all = (s) => document.querySelectorAll(s)
+      const brl = (cents) =>
+        (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+      let last = 'saldo',
+        timer
+      function update() {
+        const text = $('#amount').value,
+          financial = $('#financial').checked
+        const parts = text.replace(/\./g, '').split(',')
+        const cents = Number(parts[0]) * 100 + Number((parts[1] || '').padEnd(2, '0'))
+        const valid = /\d/.test(text) && Number.isSafeInteger(cents) && cents >= 0
+        const diff = cents - 88000
+        $('#after').textContent = valid ? brl(cents) : '—'
+        $('#reason').textContent = !valid
+          ? 'Informe o saldo para ver a diferença.'
+          : !diff
+            ? 'Os saldos são iguais. Nenhum ajuste necessário.'
+            : !financial
+              ? 'Ajuste interno'
+              : diff > 0
+                ? 'Receita de ajuste'
+                : 'Despesa de ajuste'
+        $('#reason').className = valid && diff ? '' : 'muted'
+        $('#delta').textContent =
+          valid && diff ? (diff > 0 ? '+ ' : '− ') + brl(Math.abs(diff)) : ''
+        $('#delta').style.color = diff > 0 ? 'var(--green)' : 'var(--red)'
+        $('#hint').textContent = financial
+          ? 'A diferença será registrada como receita ou despesa no financeiro.'
+          : 'O saldo base será alterado sem criar um lançamento financeiro.'
+        $('#extra').hidden = !financial
+        $('#apply').disabled = !valid || !diff || (financial && !$('#date').value)
+      }
+      $('#amount').addEventListener('input', (e) => {
+        const input = e.target,
+          raw = input.value,
+          pos = input.selectionStart
+        const digits = raw.slice(0, pos).replace(/[^0-9,]/g, '').length
+        const [a, ...b] = raw.replace(/[^\d,]/g, '').split(',')
+        input.value =
+          a.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.') +
+          (b.length ? ',' + b.join('').slice(0, 2) : '')
+        let cursor = 0,
+          n = 0
+        while (cursor < input.value.length && n < digits) {
+          if (input.value[cursor++] !== '.') n++
+        }
+        input.setSelectionRange(cursor, cursor)
+        update()
+      })
+      $('#saldo').addEventListener('change', update)
+      function resetBalance() {
+        $('#amount').value = '880,00'
+        $('#financial').checked = true
+        $('#date').value = '2026-12-24'
+        $('#desc').value = ''
+        update()
+      }
+      function openView(id) {
+        last = id
+        $('#reopen').hidden = true
+        all('article').forEach((a, i) => {
+          a.hidden = a.id !== id
+          all('nav button')[i].setAttribute('aria-pressed', !a.hidden)
+        })
+        menu(false)
+      }
+      function closeView() {
+        all('article').forEach((a) => (a.hidden = true))
+        $('#reopen').hidden = false
+        menu(false)
+      }
+      function tab(index) {
+        all('.panel').forEach((p, i) => {
+          p.hidden = i !== index
+          all('.tabs button')[i].setAttribute('aria-pressed', i === index)
+        })
+      }
+      function menu(show = $('.menu').hidden) {
+        $('.menu').hidden = !show
+        $('#more').setAttribute('aria-expanded', show)
+      }
+      function notify(msg) {
+        clearTimeout(timer)
+        $('#toast').hidden = false
+        $('#toast').textContent = msg
+        timer = setTimeout(() => ($('#toast').hidden = true), 2600)
+      }
+      async function copyId() {
+        try {
+          await navigator.clipboard.writeText('OS_6WS334020')
+          notify('ID copiado')
+        } catch {
+          notify('OS_6WS334020')
+        }
+      }
+      function addMessage(e) {
+        e.preventDefault()
+        const field = $('#message')
+        if (!field.value.trim()) return
+        const p = document.createElement('p')
+        p.textContent = field.value.trim()
+        p.className = 'note'
+        $('#chatlog').append(p)
+        field.value = ''
+        $('#count').textContent = Number($('#count').textContent) + 1
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('button')
+        if (b !== $('#more')) menu(false)
+        if (b?.hasAttribute('data-demo')) notify(b.textContent.trim() + ' · Apenas simulação')
+      })
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') $('.menu').hidden ? closeView() : menu(false)
+      })
+      update()
+      openView(location.hash === '#os' ? 'os' : 'saldo')
+    </script>
+  </body>
+</html>

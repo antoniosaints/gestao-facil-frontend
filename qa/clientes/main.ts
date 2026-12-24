@@ -1,5 +1,7 @@
 import { createApp, h } from 'vue'
 import App from './App.vue'
+import { productFixture } from './productFixture'
+import { accountFixture } from './accountFixture'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import Toast from 'vue-toastification'
@@ -117,6 +119,18 @@ const list = [
     },
   },
 ]
+list.push(
+  { ...cliente, id: 35, Uid: 'CLI_DEMO35', nome: 'Fornecedor de materiais', tipo: 'FORNECEDOR' },
+  {
+    ...cliente,
+    id: 36,
+    Uid: 'CLI_DEMO36',
+    nome: 'Fornecedor inativo',
+    tipo: 'FORNECEDOR',
+    status: 'INATIVO',
+  },
+  { ...cliente, id: 37, Uid: 'CLI_DEMO37', nome: 'Cadastro bloqueado', status: 'BLOQUEADO' },
+)
 const clienteSemContato = {
   ...cliente,
   id: 34,
@@ -277,9 +291,32 @@ const dividasQa = Array.from({ length: 14 }, (_, index) => ({
     descricao: index === 0 ? 'Contrato de consultoria' : `Manutenção mensal ${index + 1}`,
   },
 }))
+const cobrancasAvulsasQa: any[] = []
 http.defaults.adapter = async (config) => {
   const url = config.url || ''
   if (config.method !== 'get') {
+    if (cobrancaQa && url === '/lancamentos/cobrancas/cobrar') {
+      const payload = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+      cobrancasAvulsasQa.push({
+        id: 900 + cobrancasAvulsasQa.length,
+        idCobranca: `QA_AVULSA_${cobrancasAvulsasQa.length + 1}`,
+        Uid: `COB_AVULSA_${cobrancasAvulsasQa.length + 1}`,
+        clienteId: payload.clienteId,
+        Cliente: payload.clienteId ? { id: payload.clienteId, nome: cliente.nome } : null,
+        gateway: payload.gateway,
+        valor: payload.value,
+        status: 'PENDENTE',
+        observacao: `Simulada para cliente #${payload.clienteId}`,
+        dataVencimento: new Date().toISOString(),
+      })
+      return {
+        data: { data: { paymentLink: 'https://example.invalid/cobranca-simulada' } },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
     if (
       cobrancasListaQaAtiva &&
       config.method === 'delete' &&
@@ -325,14 +362,21 @@ http.defaults.adapter = async (config) => {
     total: 0,
     totalPages: 1,
   }
-  if (url.startsWith('/lancamentos/cobrancas/lista/')) {
+  const produtoQa = productFixture(url, config.params)
+  const contaQa = accountFixture(url, config.params)
+  if (produtoQa) data = produtoQa
+  else if (contaQa) data = contaQa
+  else if (url.startsWith('/lancamentos/cobrancas/lista/')) {
+    const chargeRows = [...cobrancasListaQa, ...cobrancasAvulsasQa].filter(
+      (row) => !config.params?.clienteId || row.clienteId === Number(config.params.clienteId),
+    )
     data = {
-      data: cobrancasListaQa,
+      data: chargeRows,
       page: 1,
       pageSize: 10,
-      total: cobrancasListaQa.length,
+      total: chargeRows.length,
       totalPages: 1,
-      pagination: { page: 1, totalPages: 1, total: cobrancasListaQa.length },
+      pagination: { page: 1, totalPages: 1, total: chargeRows.length },
     }
   } else if (/^\/lancamentos\/7[012]$/.test(url)) {
     const quitado = url.endsWith('/72')
@@ -451,8 +495,25 @@ http.defaults.adapter = async (config) => {
       new URL(url, 'http://localhost').searchParams.get('id') === '34' ? clienteSemContato : cliente
     data = { results: [{ id: selected.id, label: selected.nome }] }
   } else if (url.includes('select2')) data = { results: [] }
-  else if (url === '/clientes/getDataTable' || url === '/clientes/mobile') {
-    const rows = [...list]
+  else if (url === '/clientes/indicadores/listagem') {
+    data = {
+      total: list.length,
+      groups: ['CLIENTE', 'FORNECEDOR', 'ATIVO', 'INATIVO', 'BLOQUEADO'].map((key) => ({
+        key,
+        count: list.filter((row) => row.tipo === key || row.status === key).length,
+      })),
+    }
+  } else if (url === '/clientes/getDataTable' || url === '/clientes/mobile') {
+    const search = String(config.params?.search || '')
+      .trim()
+      .toLowerCase()
+    const rows = list.filter(
+      (row) =>
+        (!config.params?.tipo || row.tipo === config.params.tipo) &&
+        (!config.params?.status || row.status === config.params.status) &&
+        (!search ||
+          [row.nome, row.Uid, row.documento].some((value) => value.toLowerCase().includes(search))),
+    )
     if (config.params?.sortBy === 'score') {
       const direction = config.params.order === 'desc' ? -1 : 1
       rows.sort((a, b) => direction * (a.score.valor - b.score.valor) || a.id - b.id)
@@ -461,9 +522,9 @@ http.defaults.adapter = async (config) => {
       data: rows,
       page: 1,
       pageSize: 10,
-      total: list.length,
+      total: rows.length,
       totalPages: 1,
-      pagination: { total: list.length, page: 1, limit: 10, totalPages: 1 },
+      pagination: { total: rows.length, page: 1, limit: 10, totalPages: 1 },
     }
   } else if (/^\/clientes\/\d+$/.test(url))
     data = { data: url.endsWith('/34') ? clienteSemContato : cliente }
@@ -494,10 +555,26 @@ const { default: FinanceiroDetalhes } = await import(
   '../../src/pages/financeiro/lancamentos/Detalhes.vue'
 )
 const { default: CobrancasHome } = await import('../../src/pages/financeiro/cobrancas/Home.vue')
+const { default: ContaDetalhes } = await import('../../src/pages/financeiro/contas/Detalhes.vue')
+const { default: ProdutoDetalhes } = await import(
+  '../../src/pages/produtos/others/DetalhesProduto.vue'
+)
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: '/produtos/detalhes', name: 'produtos-detalhes', component: ProdutoDetalhes },
+    {
+      path: '/produtos',
+      name: 'produtos-tabela',
+      component: { template: '<p>Produtos · prévia</p>' },
+    },
     { path: '/', redirect: '/clientes/28' },
+    { path: '/financeiro/contas/:id', name: 'financeiro-conta-detalhes', component: ContaDetalhes },
+    {
+      path: '/financeiro/contas',
+      name: 'financeiro-contas',
+      component: { template: '<p>Contas financeiras · prévia</p>' },
+    },
     { path: '/clientes', name: 'clientes-tabela', component: Home },
     { path: '/financeiro', name: 'financeiro-qa', component: FinanceiroHome },
     { path: '/cobrancas', name: 'cobrancas-qa', component: CobrancasHome },

@@ -21,6 +21,7 @@ export const useCobrancasFinanceirasStore = defineStore('cobrancasFinanceirasSto
   const uiStore = useUiStore()
   const toast = useToast()
   const openModal = ref(false)
+  const clienteContextoId = ref<number | null>(null)
   const idMutation = ref<number | null>(null)
   const vinculoCobranca = ref<{ id: number; tipo: 'parcela' | 'venda' | 'os' } | undefined>(
     undefined,
@@ -47,18 +48,22 @@ export const useCobrancasFinanceirasStore = defineStore('cobrancasFinanceirasSto
       vencimento: new Date(),
       criterio: 'avulso',
       tipo: 'PIX',
-      clienteId: null,
+      clienteId: clienteContextoId.value,
       observacao: '',
     }
     vinculoCobranca.value = undefined
   }
 
-  const openSave = (vinculo?: { id: number; tipo: 'parcela' | 'venda' | 'os'; valor?: number }) => {
+  const openSave = (
+    vinculo?: { id: number; tipo: 'parcela' | 'venda' | 'os'; valor?: number },
+    clienteId: number | null = null,
+  ) => {
     if (!uiStore.canCreateCharge) {
       toast.info('A criação de cobranças está desativada nas configurações financeiras da conta.')
       return
     }
 
+    clienteContextoId.value = clienteId
     reset()
     vinculoCobranca.value = vinculo
     if (vinculo?.valor) form.value.valor = String(vinculo?.valor).replace('.', ',')
@@ -79,6 +84,7 @@ export const useCobrancasFinanceirasStore = defineStore('cobrancasFinanceirasSto
 
   return {
     openModal,
+    clienteContextoId,
     idMutation,
     openSave,
     openUpdate,

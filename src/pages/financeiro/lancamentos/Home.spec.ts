@@ -62,6 +62,8 @@ describe('Filtros dos lançamentos', () => {
     expect(store.tableSearch).toBe('Contrato')
     vm.filtrarPeriodoTabela('TODOS')
     expect(store.filters).toMatchObject({ inicio: null, fim: null, categoriaId: 8, status: 'PAGO' })
+    vm.filtrarCategoriaTabela(null)
+    expect(store.filters).toMatchObject({ categoriaId: null, status: 'PAGO', clienteId: 7 })
   })
   it('abre novo lançamento com o cliente do detalhe e sem dados do formulário anterior', async () => {
     const store = useLancamentosStore()
