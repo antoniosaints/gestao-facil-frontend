@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import FilterCount from '@/components/formulario/FilterCount.vue'
+import CompactMetricCard, { type MetricMiniChart } from '@/components/dashboard/CompactMetricCard.vue'
+import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -11,7 +13,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   AlarmClock,
-  BellRing,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -25,8 +26,6 @@ import {
   SlidersHorizontal,
   TriangleAlert,
   UserCog,
-  Users,
-  Wallet,
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 
@@ -84,6 +83,48 @@ const totalPages = ref(1)
 const selected = ref<Set<number>>(new Set())
 const enviandoId = ref<number | null>(null)
 const alternandoLembreteIds = ref<Set<number>>(new Set())
+
+const overviewCards = computed(() => {
+  const data = resumo.value
+  const overdue = Number(data?.totalAtrasado || 0)
+  const receivable = Number(data?.totalAReceber || 0)
+  const balanceChart = (tone: MetricMiniChart['tone'], highlight?: number): MetricMiniChart | undefined =>
+    data ? {
+      type: 'bar',
+      tone,
+      labels: ['Atrasado', 'A vencer'],
+      values: [overdue, Math.max(0, receivable - overdue)],
+      description: 'Distribuição atual dos valores a receber, em reais',
+      highlight,
+    } : undefined
+
+  return [
+    {
+      label: 'A receber',
+      value: formatCurrencyBR(receivable),
+      description: 'valores em aberto dos clientes',
+      chart: balanceChart('blue'),
+      statusFilter: 'TODOS' as const,
+    },
+    {
+      label: 'Atrasado',
+      value: formatCurrencyBR(overdue),
+      description: 'parcelas com vencimento passado',
+      chart: balanceChart('red', 0),
+      statusFilter: 'ATRASADOS' as const,
+    },
+    {
+      label: 'Inadimplentes',
+      value: Number(data?.clientesInadimplentes || 0).toLocaleString('pt-BR'),
+      description: 'clientes com parcelas atrasadas',
+    },
+    {
+      label: 'Com lembrete',
+      value: Number(data?.lancamentosComLembrete || 0).toLocaleString('pt-BR'),
+      description: 'lançamentos com lembrete ativo',
+    },
+  ]
+})
 
 // Modal
 const modalOpen = ref(false)
@@ -153,6 +194,12 @@ async function load() {
 function aplicarFiltros() {
   page.value = 1
   load()
+}
+
+function filtrarPeloCard(value: InadimplenciaStatusFiltro) {
+  const next = value === 'ATRASADOS' && status.value === value ? 'TODOS' : value
+  if (status.value === next) aplicarFiltros()
+  else status.value = next
 }
 
 watch(status, aplicarFiltros)
@@ -372,24 +419,23 @@ const filterFeedback = provideFilterFeedback({
     </div>
 
     <!-- KPIs -->
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div class="rounded-xl border bg-card p-4">
-        <div class="flex items-center gap-2 text-xs text-muted-foreground"><Wallet class="h-4 w-4" /> A receber</div>
-        <div class="mt-1 text-xl font-bold text-foreground">{{ formatCurrencyBR(resumo?.totalAReceber || 0) }}</div>
-      </div>
-      <div class="rounded-xl border bg-card p-4">
-        <div class="flex items-center gap-2 text-xs text-muted-foreground"><TriangleAlert class="h-4 w-4 text-red-500" /> Atrasado</div>
-        <div class="mt-1 text-xl font-bold text-red-600">{{ formatCurrencyBR(resumo?.totalAtrasado || 0) }}</div>
-      </div>
-      <div class="rounded-xl border bg-card p-4">
-        <div class="flex items-center gap-2 text-xs text-muted-foreground"><Users class="h-4 w-4" /> Inadimplentes</div>
-        <div class="mt-1 text-xl font-bold text-foreground">{{ resumo?.clientesInadimplentes || 0 }}</div>
-      </div>
-      <div class="rounded-xl border bg-card p-4">
-        <div class="flex items-center gap-2 text-xs text-muted-foreground"><BellRing class="h-4 w-4" /> Com lembrete</div>
-        <div class="mt-1 text-xl font-bold text-foreground">{{ resumo?.lancamentosComLembrete || 0 }}</div>
-      </div>
-    </div>
+    <CompactMetricRow
+      title="Indicadores de inadimplência"
+      description="Totais gerais dos clientes, independentes da busca, dos filtros e da página da tabela."
+    >
+      <CompactMetricCard
+        v-for="card in overviewCards"
+        :key="card.label"
+        :label="card.label"
+        :value="card.value"
+        :description="card.description"
+        :chart="card.chart"
+        :loading="loading && !resumo"
+        :interactive="!!card.statusFilter"
+        :active="status === card.statusFilter"
+        @select="card.statusFilter && filtrarPeloCard(card.statusFilter)"
+      />
+    </CompactMetricRow>
 
     <!-- Filtros -->
     <div class="flex flex-col gap-2 md:flex-row md:items-center">

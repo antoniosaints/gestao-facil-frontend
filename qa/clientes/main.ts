@@ -1,6 +1,7 @@
 import { createApp, h } from 'vue'
 import App from './App.vue'
 import { productFixture } from './productFixture'
+import { inadimplenciaFixture } from './inadimplenciaFixture'
 import { accountFixture } from './accountFixture'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createWebHashHistory } from 'vue-router'
@@ -363,8 +364,10 @@ http.defaults.adapter = async (config) => {
     totalPages: 1,
   }
   const produtoQa = productFixture(url, config.params)
+  const inadimplenciaQa = inadimplenciaFixture(url, config.params)
   const contaQa = accountFixture(url, config.params)
   if (produtoQa) data = produtoQa
+  else if (inadimplenciaQa) data = inadimplenciaQa
   else if (contaQa) data = contaQa
   else if (url.startsWith('/lancamentos/cobrancas/lista/')) {
     const chargeRows = [...cobrancasListaQa, ...cobrancasAvulsasQa].filter(
@@ -555,6 +558,7 @@ const { default: FinanceiroDetalhes } = await import(
   '../../src/pages/financeiro/lancamentos/Detalhes.vue'
 )
 const { default: CobrancasHome } = await import('../../src/pages/financeiro/cobrancas/Home.vue')
+const { default: InadimplenciaHome } = await import('../../src/pages/financeiro/inadimplencia/Home.vue')
 const { default: ContaDetalhes } = await import('../../src/pages/financeiro/contas/Detalhes.vue')
 const { default: ProdutoDetalhes } = await import(
   '../../src/pages/produtos/others/DetalhesProduto.vue'
@@ -562,6 +566,7 @@ const { default: ProdutoDetalhes } = await import(
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: '/financeiro/inadimplencia', name: 'inadimplencia-qa', component: InadimplenciaHome },
     { path: '/produtos/detalhes', name: 'produtos-detalhes', component: ProdutoDetalhes },
     {
       path: '/produtos',

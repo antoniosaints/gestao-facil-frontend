@@ -16,7 +16,7 @@ const cobrancaQa = new URLSearchParams(window.location.search).get('cobrancaQa')
         Cobranças simuladas · nenhum pagamento real é gerado.
       </p>
       <nav
-        v-if="$route.path.startsWith('/financeiro/contas') || $route.path.startsWith('/produtos')"
+        v-if="$route.path.startsWith('/financeiro/contas') || $route.path.startsWith('/financeiro/inadimplencia') || $route.path.startsWith('/produtos')"
         class="mb-4 flex flex-wrap items-center gap-3 text-xs"
         aria-label="Controles da prévia"
       >
