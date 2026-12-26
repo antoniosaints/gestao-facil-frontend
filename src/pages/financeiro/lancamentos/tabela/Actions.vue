@@ -11,12 +11,14 @@ import { LancamentosRepository } from '@/repositories/lancamento-repository';
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos';
 import { useConfirm } from '@/composables/useConfirm';
 import ExportarCobrancaPdf from '../modais/ExportarCobrancaPdf.vue'
+import ExportarComprovanteQuitacao from '../modais/ExportarComprovanteQuitacao.vue'
 
 const store = useLancamentosStore()
 const toast = useToast()
 const converting = ref(false)
 const convertDialogOpen = ref(false)
 const exportPdfOpen = ref(false)
+const comprovanteOpen = ref(false)
 
 const { data } = defineProps<{
     data: LancamentoFinanceiro,
@@ -109,6 +111,10 @@ async function alternarIgnorado() {
                         <FileDown class="w-4 h-4 mr-1" />
                         Exportar cobrança em PDF
                     </DropdownMenuItem>
+                    <DropdownMenuItem v-if="data.parcelas?.some(parcela => parcela.pago)" @select="comprovanteOpen = true">
+                        <FileDown class="w-4 h-4 mr-1" />
+                        Exportar comprovante de quitação
+                    </DropdownMenuItem>
                     <DropdownMenuItem @click="convertDialogOpen = true">
                         <ArrowLeftRight class="w-4 h-4 mr-1" />
                         Converter para {{ tipoDestino }}
@@ -142,5 +148,7 @@ async function alternarIgnorado() {
             </AlertDialogContent>
         </AlertDialog>
         <ExportarCobrancaPdf v-model:open="exportPdfOpen" :lancamento="data" />
+        <ExportarComprovanteQuitacao v-if="comprovanteOpen" v-model:open="comprovanteOpen"
+          :lancamento-id="data.id!" :descricao="data.descricao" />
     </div>
 </template>

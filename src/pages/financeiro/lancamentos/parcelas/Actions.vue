@@ -7,6 +7,7 @@ import {
   CircleDollarSign,
   ExternalLink,
   EyeOff,
+  FileDown,
   Menu,
   Pencil,
   Settings2,
@@ -29,6 +30,7 @@ import { useUiStore } from '@/stores/ui/uiStore'
 import { financialDateInput } from '@/utils/financialDate'
 import { useToast } from 'vue-toastification'
 import type { ParcelaListing } from './columns'
+import ExportarComprovanteQuitacao from '../modais/ExportarComprovanteQuitacao.vue'
 
 const props = defineProps<{ data: ParcelaListing }>()
 const store = useLancamentosStore()
@@ -36,6 +38,7 @@ const cobrancas = useCobrancasFinanceirasStore()
 const ui = useUiStore()
 const toast = useToast()
 const busy = ref(false)
+const comprovanteOpen = ref(false)
 const paga = computed(() => props.data.pago ?? props.data.status === 'PAGO')
 const ignorada = computed(() => props.data.ignoradoParcela ?? props.data.ignorado)
 const linkCobranca = computed(
@@ -146,6 +149,9 @@ function gerarCobranca() {
         <DropdownMenuItem v-else :disabled="busy" @select="executar('estornar')"
           ><Undo2 class="mr-1 h-4 w-4" />Estornar parcela</DropdownMenuItem
         >
+        <DropdownMenuItem v-if="paga" :disabled="busy" @select="comprovanteOpen = true"
+          ><FileDown class="mr-1 h-4 w-4" />Exportar comprovante de quitação</DropdownMenuItem
+        >
         <DropdownMenuItem v-if="!paga" :disabled="busy" @select="editar"
           ><Pencil class="mr-1 h-4 w-4" />Editar parcela</DropdownMenuItem
         >
@@ -181,5 +187,7 @@ function gerarCobranca() {
         </template>
       </DropdownMenuContent>
     </DropdownMenu>
+    <ExportarComprovanteQuitacao v-if="comprovanteOpen" v-model:open="comprovanteOpen"
+      :lancamento-id="data.lancamentoId" :parcela-id="data.id" :descricao="data.descricao" />
   </div>
 </template>

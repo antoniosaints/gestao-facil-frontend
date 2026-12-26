@@ -100,6 +100,7 @@ import ModalParcela from './modais/ModalParcela.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import CobrancaRapidaModal from '../inadimplencia/CobrancaRapidaModal.vue'
 import ExportarCobrancaPdf from './modais/ExportarCobrancaPdf.vue'
+import ExportarComprovanteQuitacao from './modais/ExportarComprovanteQuitacao.vue'
 import { moneyMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 
@@ -131,6 +132,12 @@ const openAdicionarParcela = ref(false)
 const cobrancaRapidaOpen = ref(false)
 const cobrancaRapidaSending = ref(false)
 const exportPdfOpen = ref(false)
+const comprovanteOpen = ref(false)
+const comprovanteParcelaId = ref<number | undefined>()
+function abrirComprovante(parcelaId?: number) {
+  comprovanteParcelaId.value = parcelaId
+  comprovanteOpen.value = true
+}
 const cobrancaRapidaParcela = ref<ParcelaDetalhe | null>(null)
 const mensagemCobrancaPadrao = ref('')
 const lancamento = ref<LancamentoDetalhe | null>(null)
@@ -858,9 +865,13 @@ watch(() => store.filters.update, loadLancamento)
             <DropdownMenuItem :disabled="!lancamento?.id" @click="editarLancamento">
               <PenLine class="mr-2 h-4 w-4" /> Editar lançamento
             </DropdownMenuItem>
+            <DropdownMenuItem v-if="lancamento?.parcelas?.some(parcela => parcela.pago)" @select="abrirComprovante()">
+              <FileDown class="mr-2 h-4 w-4" /> Exportar comprovante de quitação
+            </DropdownMenuItem>
             <DropdownMenuItem :disabled="!lancamento?.id" @click="exportPdfOpen = true">
               <FileDown class="mr-2 h-4 w-4" /> Exportar cobrança em PDF
             </DropdownMenuItem>
+
             <DropdownMenuItem @click="loadLancamento">
               <RotateCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" /> Atualizar dados
             </DropdownMenuItem>
@@ -1493,8 +1504,12 @@ watch(() => store.filters.update, loadLancamento)
                   >
                     <Undo2 class="h-4 w-4" />
                   </Button>
+                  <Button v-if="parcela.pago && !uiStore.isMobile" size="icon" variant="outline" class="h-8 w-8"
+                    aria-label="Exportar comprovante de quitação" v-tooltip="'Comprovante de quitação'"
+                    @click="abrirComprovante(parcela.id!)">
+                    <FileDown class="h-4 w-4" />
+                  </Button>
                 </div>
-
                 <DropdownMenu v-if="uiStore.isMobile">
                   <DropdownMenuTrigger as-child>
                     <Button variant="outline" size="icon" class="h-8 w-8">
@@ -1527,6 +1542,9 @@ watch(() => store.filters.update, loadLancamento)
                     </DropdownMenuItem>
                     <DropdownMenuItem v-else @click="estornarParcela(parcela.id!)">
                       <Undo2 class="mr-2 h-4 w-4" /> Estornar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-if="parcela.pago" @select="abrirComprovante(parcela.id!)">
+                      <FileDown class="mr-2 h-4 w-4" /> Comprovante de quitação
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       v-if="
@@ -1633,6 +1651,9 @@ watch(() => store.filters.update, loadLancamento)
           >
             <CircleDollarSign class="mr-2 h-4 w-4" /> Gerar cobrança
           </DropdownMenuItem>
+          <DropdownMenuItem v-if="lancamento?.parcelas?.some(parcela => parcela.pago)" @select="abrirComprovante()">
+            <FileDown class="mr-2 h-4 w-4" /> Exportar comprovante de quitação
+          </DropdownMenuItem>
           <DropdownMenuItem :disabled="!lancamento?.id" @click="exportPdfOpen = true">
             <FileDown class="mr-2 h-4 w-4" /> Exportar cobrança em PDF
           </DropdownMenuItem>
@@ -1649,6 +1670,8 @@ watch(() => store.filters.update, loadLancamento)
     </MobileBottomBar>
 
     <GerarCobranca />
+    <ExportarComprovanteQuitacao v-if="lancamento && comprovanteOpen" v-model:open="comprovanteOpen"
+      :lancamento-id="lancamento.id!" :parcela-id="comprovanteParcelaId" :descricao="lancamento.descricao" />
     <ExportarCobrancaPdf v-if="lancamento" v-model:open="exportPdfOpen" :lancamento="lancamento" />
     <LancamentoModal />
     <ClientesModal />

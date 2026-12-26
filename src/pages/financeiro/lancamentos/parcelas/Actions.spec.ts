@@ -7,12 +7,14 @@ import { financialDatePayload } from '@/utils/financialDate'
 import { LancamentosRepository as repo } from '@/repositories/lancamento-repository'
 import Actions from './Actions.vue'
 import type { ParcelaListing } from './columns'
+import ExportarComprovanteQuitacao from '../modais/ExportarComprovanteQuitacao.vue'
 
 const mocks = vi.hoisted(() => ({ confirm: vi.fn(), success: vi.fn(), error: vi.fn() }))
 vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: mocks.confirm }) }))
 vi.mock('vue-toastification', () => ({
   useToast: () => ({ success: mocks.success, error: mocks.error, info: vi.fn() }),
 }))
+vi.mock('../modais/ExportarComprovanteQuitacao.vue', () => ({ default: { props: ['open', 'lancamentoId', 'parcelaId', 'descricao'], template: '<div data-comprovante />' } }))
 vi.mock('@/repositories/lancamento-repository', () => ({
   LancamentosRepository: {
     estornarParcela: vi.fn(),
@@ -83,6 +85,7 @@ it('abre efetivação pelo ID da parcela com conta e vínculo do cartão', async
     ]),
   )
   expect(labels).not.toContain('Estornar parcela')
+  expect(labels).not.toContain('Exportar comprovante de quitação')
   await select('Efetivar parcela')
   expect(useLancamentosStore()).toMatchObject({
     idMutation: 81,
@@ -90,6 +93,15 @@ it('abre efetivação pelo ID da parcela com conta e vínculo do cartão', async
     valorParcelaEfetivar: 50,
     contaFinanceiraParcelaEfetivar: 9,
     cartaoParcelaEfetivar: fatura,
+  })
+})
+
+it('oferece comprovante somente para parcela quitada e mantém a identificação após fechar o menu', async () => {
+  const wrapper = render({ pago: true, status: 'PAGO' })
+  await openMenu(wrapper)
+  await select('Exportar comprovante de quitação')
+  expect(wrapper.findComponent(ExportarComprovanteQuitacao).props()).toMatchObject({
+    open: true, lancamentoId: 12, parcelaId: 81, descricao: 'Contrato',
   })
 })
 

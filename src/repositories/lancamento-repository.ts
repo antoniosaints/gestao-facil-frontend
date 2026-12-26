@@ -203,7 +203,7 @@ export class LancamentosRepository {
     return response.data
   }
   static async reciboParcela(idParcela: number) {
-    const recibo = await http.post(`/lancamentos/parcelas/${idParcela}/recibo`)
+    const recibo = await http.post(`/lancamentos/parcelas/${idParcela}/recibo`, {}, { responseType: 'blob' })
     return recibo
   }
   static async exportarCobrancaPdf(
@@ -213,6 +213,16 @@ export class LancamentosRepository {
     return http.post(`/lancamentos/${lancamentoId}/cobranca-pdf`, data, {
       responseType: 'blob',
     })
+  }
+  static async exportarComprovanteQuitacao(
+    lancamentoId: number,
+    data: { formato: 'A4' | '80mm'; mensagem?: string },
+    parcelaId?: number,
+  ) {
+    const path = parcelaId
+      ? `/lancamentos/parcelas/${parcelaId}/comprovante-pdf`
+      : `/lancamentos/${lancamentoId}/comprovante-pdf`
+    return http.post<Blob>(path, data, { responseType: 'blob' })
   }
   static async pagarParcela(
     idParcela: number,
