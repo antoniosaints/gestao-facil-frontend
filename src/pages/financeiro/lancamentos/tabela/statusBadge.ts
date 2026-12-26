@@ -47,10 +47,11 @@ export function getLancamentoStatusBadge(
   return { status, detail }
 }
 
-/** A linha individual considera apenas sua própria quitação e vencimento. */
+/** A linha individual permanece pendente até a quitação, considerando seu vencimento. */
 export function getParcelaStatusBadge(
   parcela: ParcelaSituacao & { modalidade: ModalidadeLancamento },
   now: Date | string = new Date(),
 ) {
-  return { status: getSituacaoFinanceira([parcela], parcela.modalidade, now) }
+  const status = getSituacaoFinanceira([parcela], parcela.modalidade, now)
+  return { status: status === 'EM_DIA' ? ('PENDENTE' as const) : status }
 }

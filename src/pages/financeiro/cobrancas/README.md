@@ -10,7 +10,7 @@ Registros legados `CCP_`/`CCL_` são reconhecidos pelo identificador mesmo quand
 
 A exclusão de link pede confirmação, mantém as parcelas em aberto, mostra erros retornados pelo servidor e atualiza a listagem após o sucesso. O botão **Cancelar** não aparece para links, pois a operação de cancelamento existente exige um ID de pagamento real. A confirmação esclarece que excluir o registro local **não cancela o checkout já compartilhado no Mercado Pago**. Pagamentos posteriores a essa remoção podem exigir conciliação manual.
 
-O backend revalida conta, usuário, status e natureza operacional. Remove transacionalmente os vínculos restritivos dos links antigos, sem apagar lançamentos, parcelas ou registrar baixa. Contrato e testes do serviço estão em `backend/app/services/README.md`.
+O backend revalida conta, usuário, status e natureza operacional. Em toda exclusão permitida, inclusive cobranças canceladas/estornadas com ID numérico de pagamento, verifica se há parcelas liquidadas e remove transacionalmente as reservas e vínculos restritivos da cobrança antes do registro local. Isso evita a mensagem de chave estrangeira inválida quando o checkout já foi convertido em pagamento. Não apaga lançamentos ou parcelas, não registra baixa e bloqueia vínculos liquidados. Contrato e testes do serviço estão em `backend/app/services/README.md`.
 
 Validação: `node node_modules/vitest/vitest.mjs run src/pages/financeiro/cobrancas/chargeDeletionPolicy.spec.ts src/pages/financeiro/cobrancas/tabela/Actions.spec.ts --maxWorkers=1`.
 

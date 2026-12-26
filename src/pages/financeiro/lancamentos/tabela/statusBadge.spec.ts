@@ -130,10 +130,12 @@ it.each(modalidades)('na visão por parcelas, avalia apenas a própria linha de 
   expect(
     getParcelaStatusBadge({ ...parcela(2, false, '2026-12-09'), modalidade }, now).status,
   ).toBe('ATRASADO')
-  expect(
-    getParcelaStatusBadge({ ...parcela(3, false, '2026-12-13'), modalidade }, now).status,
-  ).toBe('VENCENDO')
+  for (const dia of ['2026-12-10', '2026-12-11', '2026-12-13']) {
+    expect(getParcelaStatusBadge({ ...parcela(3, false, dia), modalidade }, now).status).toBe(
+      'VENCENDO',
+    )
+  }
   expect(
     getParcelaStatusBadge({ ...parcela(4, false, '2026-12-14'), modalidade }, now).status,
-  ).toBe(modalidade === 'AVISTA' ? 'PENDENTE' : 'EM_DIA')
+  ).toBe('PENDENTE')
 })

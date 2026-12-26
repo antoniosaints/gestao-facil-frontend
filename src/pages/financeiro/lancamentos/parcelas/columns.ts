@@ -43,7 +43,9 @@ export interface ParcelaListing {
 export const parcelaLabel = (row: ParcelaListing) =>
   row.numero === 0
     ? 'Entrada'
-    : `Parcela ${row.numero}${row.totalParcelas >= row.numero ? `/${row.totalParcelas}` : ''}`
+    : row.modalidade === 'AVISTA'
+      ? 'À vista'
+      : `Parcela ${row.numero}${row.totalParcelas >= row.numero ? `/${row.totalParcelas}` : ''}`
 export const lancamentoLink = (row: ParcelaListing) => ({
   path: '/financeiro/detalhes',
   query: { id: row.lancamentoId },
