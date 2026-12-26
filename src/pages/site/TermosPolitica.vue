@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './siteTypography.css'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { AlertCircle, ArrowLeft, FileText, Mail, Printer, ShieldCheck } from 'lucide-vue-next'
@@ -65,7 +66,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-muted/20 text-foreground">
+  <div class="public-site-legal min-h-screen bg-muted/20 text-foreground">
     <header class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 print:hidden">
       <div class="container mx-auto flex h-16 items-center justify-between px-4">
         <RouterLink to="/site" class="flex items-center gap-2" aria-label="Gestão Fácil — página inicial">

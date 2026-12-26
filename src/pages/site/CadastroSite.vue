@@ -329,19 +329,19 @@ onUnmounted(() => {
     class="registration min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[minmax(20rem,.75fr)_minmax(0,1.25fr)]"
   >
     <aside
-      class="relative flex flex-col justify-between overflow-hidden bg-[#122b29] p-6 text-white sm:p-10 lg:sticky lg:top-0 lg:h-screen lg:p-12"
+      class="relative flex flex-col justify-between overflow-hidden bg-[#10224d] p-6 text-white sm:p-10 lg:sticky lg:top-0 lg:h-screen lg:p-12"
     >
       <RouterLink to="/site" class="flex w-fit items-center gap-3 font-semibold"
         ><img src="/imgs/logo.png" alt="" class="h-9 w-9 rounded-lg" />Gestão Fácil</RouterLink
       >
       <div class="relative mb-0 mt-4 max-w-lg lg:my-16">
         <p
-          class="mb-4 hidden text-xs font-semibold uppercase tracking-[.2em] text-[#b8e7bc] lg:block"
+          class="mb-4 hidden text-xs font-semibold uppercase tracking-[.2em] text-[#bfdbfe] lg:block"
         >
           Um começo com direção
         </p>
         <h1 class="text-2xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-          Seu negócio tem um jeito.<br /><span class="text-[#b8e7bc]">Seu sistema também.</span>
+          Seu negócio tem um jeito.<br /><span class="text-[#bfdbfe]">Seu sistema também.</span>
         </h1>
         <p class="mt-5 hidden leading-relaxed text-white/70 lg:block">
           Conte como você trabalha. Organize seus módulos e escolha uma identidade para o seu
@@ -848,21 +848,8 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.registration {
-  --app-font: 'Site Inter';
-  font-family: 'Site Inter', sans-serif;
-}
-.registration h1,
-.registration h2 {
-  --app-font: 'Site Sora';
-  font-family: 'Site Sora', sans-serif;
-}
 .registration-select {
   @apply h-11 rounded-lg bg-background shadow-none;
-}
-.registration-select-options {
-  --app-font: 'Site Inter';
-  font-family: 'Site Inter', sans-serif;
 }
 .registration-choice {
   @apply flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;

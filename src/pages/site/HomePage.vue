@@ -121,7 +121,7 @@ onMounted(async () => {
           to="/site"
           class="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
           ><img src="/imgs/logo.png" alt="" class="h-9 w-9 rounded-lg" /><span
-            >Gestão Fácil<span class="ml-1 text-xs font-normal text-[#56706b]">ERP</span></span
+            >Gestão Fácil<span class="ml-1 text-xs font-normal text-[#64748b]">ERP</span></span
           ></RouterLink
         >
         <nav aria-label="Navegação principal" class="hidden items-center gap-6 text-sm lg:flex">
@@ -140,7 +140,7 @@ onMounted(async () => {
             >Criar minha conta<ArrowUpRight class="h-4 w-4" aria-hidden="true" /></RouterLink
           ><button
             type="button"
-            class="grid h-11 w-11 place-items-center rounded-lg border border-[#cbd7d1] lg:hidden"
+            class="grid h-11 w-11 place-items-center rounded-lg border border-[#cbd5e1] lg:hidden"
             aria-label="Menu do site"
             aria-controls="site-mobile-menu"
             :aria-expanded="menuOpen"
@@ -154,7 +154,7 @@ onMounted(async () => {
         v-if="menuOpen"
         id="site-mobile-menu"
         aria-label="Navegação mobile"
-        class="site-container grid gap-1 border-t border-[#dce3dd] pb-5 lg:hidden"
+        class="site-container grid gap-1 border-t border-[#e2e8f0] pb-5 lg:hidden"
       >
         <a
           v-for="link in navigation"
@@ -174,16 +174,16 @@ onMounted(async () => {
       >
         <div>
           <p class="site-eyebrow">
-            <span class="h-2 w-2 rounded-full bg-[#34755f]" />{{ config.hero.badge }}
+            <span class="h-2 w-2 rounded-full bg-[#2563eb]" />{{ config.hero.badge }}
           </p>
           <h1
             class="mt-6 max-w-2xl text-[clamp(2.5rem,4.5vw,4.7rem)] font-medium leading-[1.08] tracking-[-.055em]"
           >
             {{ heroParts.before
-            }}<em class="not-italic text-[#39725d]">{{ heroParts.highlight }}</em
+            }}<em class="not-italic text-[#1d4ed8]">{{ heroParts.highlight }}</em
             >{{ heroParts.after }}
           </h1>
-          <p class="mt-6 max-w-xl text-base leading-7 text-[#53655c] sm:text-lg">
+          <p class="mt-6 max-w-xl text-base leading-7 text-[#475569] sm:text-lg">
             {{ config.hero.subtitle }}
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
@@ -191,15 +191,15 @@ onMounted(async () => {
               >Configurar meu negócio<ArrowRight class="h-4 w-4" aria-hidden="true" /></RouterLink
             ><a href="#features" class="site-button site-button-outline">Conhecer a plataforma</a>
           </div>
-          <p class="mt-4 text-xs leading-5 text-[#62726a]">
+          <p class="mt-4 text-xs leading-5 text-[#64748b]">
             Cadastro guiado · sugestões revisáveis · cores e fontes para o seu painel
           </p>
           <dl
             v-if="stats.length"
-            class="mt-10 grid grid-cols-2 gap-5 border-t border-[#d5ded4] pt-6 sm:grid-cols-3"
+            class="mt-10 grid grid-cols-2 gap-5 border-t border-[#dbe4f0] pt-6 sm:grid-cols-3"
           >
             <div v-for="stat in stats" :key="stat.label">
-              <dt class="text-xs text-[#62726a]">{{ stat.label }}</dt>
+              <dt class="text-xs text-[#64748b]">{{ stat.label }}</dt>
               <dd class="mt-1 font-semibold">{{ stat.value }}</dd>
             </div>
           </dl>
@@ -207,18 +207,18 @@ onMounted(async () => {
         <div class="hero-board">
           <div class="mb-7 flex items-center justify-between border-b border-white/15 pb-4">
             <span class="text-xs uppercase tracking-[.2em] text-white/60">Gestão com direção</span
-            ><span class="rounded-full bg-[#d6efaf] px-3 py-1 text-[10px] font-bold text-[#143b30]"
+            ><span class="rounded-full bg-[#bfdbfe] px-3 py-1 text-[10px] font-bold text-[#1e3a8a]"
               >DO SEU JEITO</span
             >
           </div>
           <div class="grid grid-cols-[36px_1fr] gap-4">
             <div class="flex flex-col items-center gap-5 pt-2 text-white/50" aria-hidden="true">
-              <LayoutDashboard class="h-5 w-5 text-[#d6efaf]" /><Box class="h-5 w-5" /><Wallet
+              <LayoutDashboard class="h-5 w-5 text-[#bfdbfe]" /><Box class="h-5 w-5" /><Wallet
                 class="h-5 w-5"
               /><UsersRound class="h-5 w-5" />
             </div>
             <div class="min-w-0">
-              <p class="mb-1 text-xs text-[#b8c8ba]">Um ambiente para sua rotina</p>
+              <p class="mb-1 text-xs text-[#bfcee3]">Um ambiente para sua rotina</p>
               <h2 class="mb-5 text-xl font-medium text-white sm:text-2xl">
                 Menos dispersão.<br />Mais visão do negócio.
               </h2>
@@ -246,38 +246,38 @@ onMounted(async () => {
         </div>
       </section>
 
-      <section id="features" class="border-y border-[#d5ded4] bg-white/60 py-16 lg:py-24">
+      <section id="features" class="border-y border-[#dbe4f0] bg-white/60 py-16 lg:py-24">
         <div class="site-container">
           <div class="mb-10 grid gap-5 md:grid-cols-2 md:items-end">
             <div>
               <p class="site-eyebrow">A plataforma</p>
               <h2 class="site-title mt-3">O dia a dia conectado.<br />A gestão mais clara.</h2>
             </div>
-            <p class="max-w-lg text-base leading-7 text-[#62726a]">
+            <p class="max-w-lg text-base leading-7 text-[#64748b]">
               Reúna as informações da operação em um ambiente. Escolha os recursos adequados ao seu
               negócio e mantenha o foco no que precisa acompanhar.
             </p>
           </div>
           <div
-            class="grid gap-px overflow-hidden rounded-2xl border border-[#d5ded4] bg-[#d5ded4] sm:grid-cols-2 lg:grid-cols-4"
+            class="grid gap-px overflow-hidden rounded-2xl border border-[#dbe4f0] bg-[#dbe4f0] sm:grid-cols-2 lg:grid-cols-4"
           >
             <article
               v-for="feature in config.features"
               :key="feature.title"
-              class="bg-[#fcfdf9] p-6"
+              class="bg-[#ffffff] p-6"
             >
               <component
                 :is="icon(feature.icon)"
-                class="mb-7 h-6 w-6 text-[#39725d]"
+                class="mb-7 h-6 w-6 text-[#1d4ed8]"
                 aria-hidden="true"
               />
               <h3 class="text-base font-semibold">{{ feature.title }}</h3>
-              <p class="mt-3 text-sm leading-6 text-[#62726a]">{{ feature.description }}</p>
+              <p class="mt-3 text-sm leading-6 text-[#64748b]">{{ feature.description }}</p>
             </article>
           </div>
           <ul class="mt-8 grid gap-3 text-sm sm:grid-cols-2">
             <li v-for="benefit in config.benefits" :key="benefit" class="flex gap-2">
-              <Check class="h-4 w-4 shrink-0 text-[#39725d]" aria-hidden="true" />{{ benefit }}
+              <Check class="h-4 w-4 shrink-0 text-[#1d4ed8]" aria-hidden="true" />{{ benefit }}
             </li>
           </ul>
         </div>
@@ -291,7 +291,7 @@ onMounted(async () => {
           </div>
           <RouterLink
             to="/site/cadastro"
-            class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#265541] underline underline-offset-4"
+            class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#2563eb] underline underline-offset-4"
             >Montar meu painel<ArrowUpRight class="h-4 w-4"
           /></RouterLink>
         </div>
@@ -299,17 +299,17 @@ onMounted(async () => {
           <article
             v-for="item in journey"
             :key="item.number"
-            class="rounded-2xl border border-[#d5ded4] p-6"
+            class="rounded-2xl border border-[#dbe4f0] p-6"
           >
             <div class="mb-8 flex items-center justify-between">
-              <span class="text-xs font-medium text-[#819385]">{{ item.number }}</span
-              ><component :is="item.icon" class="h-6 w-6 text-[#39725d]" aria-hidden="true" />
+              <span class="text-xs font-medium text-[#64748b]">{{ item.number }}</span
+              ><component :is="item.icon" class="h-6 w-6 text-[#1d4ed8]" aria-hidden="true" />
             </div>
             <h3 class="text-lg font-semibold">{{ item.title }}</h3>
-            <p class="mt-3 text-sm leading-6 text-[#62726a]">{{ item.description }}</p>
+            <p class="mt-3 text-sm leading-6 text-[#64748b]">{{ item.description }}</p>
           </article>
         </div>
-        <ul class="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs text-[#62726a]">
+        <ul class="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs text-[#64748b]">
           <li v-for="benefit in config.adaptBenefits" :key="benefit">{{ benefit }}</li>
         </ul>
       </section>
@@ -322,7 +322,7 @@ onMounted(async () => {
             <p class="site-eyebrow">Expanda quando fizer sentido</p>
             <h2 class="site-title mt-3">Uma base para começar.<br />Apps para ir além.</h2>
           </div>
-          <p class="max-w-lg text-base leading-7 text-[#62726a]">
+          <p class="max-w-lg text-base leading-7 text-[#64748b]">
             Apps adicionais têm disponibilidade e condições próprias. O cadastro recomenda os que
             combinam com sua operação; apps pagos só são contratados depois, na App Store.
           </p>
@@ -331,41 +331,41 @@ onMounted(async () => {
           <article
             v-for="app in config.apps"
             :key="app.title"
-            class="flex flex-col rounded-2xl border border-[#d5ded4] bg-white p-6"
+            class="flex flex-col rounded-2xl border border-[#dbe4f0] bg-white p-6"
           >
             <component
               :is="icon(app.icon)"
-              class="mb-6 h-7 w-7 text-[#39725d]"
+              class="mb-6 h-7 w-7 text-[#1d4ed8]"
               aria-hidden="true"
             />
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-[#819385]">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-[#64748b]">
               {{ app.category }}
             </p>
             <h3 class="mt-1 text-lg font-semibold">{{ app.title }}</h3>
-            <p class="mb-6 mt-3 flex-1 text-sm leading-6 text-[#62726a]">{{ app.description }}</p>
-            <p class="border-t border-[#e0e7dd] pt-4 text-sm font-semibold">
+            <p class="mb-6 mt-3 flex-1 text-sm leading-6 text-[#64748b]">{{ app.description }}</p>
+            <p class="border-t border-[#e2e8f0] pt-4 text-sm font-semibold">
               {{ app.price > 0 ? `${money(app.price)}/mês` : 'Sem mensalidade adicional' }}
             </p>
           </article>
         </div>
-        <p class="mt-4 text-xs leading-5 text-[#62726a]">
+        <p class="mt-4 text-xs leading-5 text-[#64748b]">
           Preços informativos do site. Confira o catálogo atualizado no cadastro e as condições na
           App Store. Integrações precisam de configuração.
         </p>
       </section>
 
-      <section id="precos" class="bg-[#122b29] py-16 text-white lg:py-24">
+      <section id="precos" class="bg-[#10224d] py-16 text-white lg:py-24">
         <div class="site-container grid gap-10 lg:grid-cols-2 lg:gap-20">
           <div>
-            <p class="site-eyebrow !text-[#b8e7bc]">O próximo passo</p>
+            <p class="site-eyebrow !text-[#bfdbfe]">O próximo passo</p>
             <h2 class="site-title mt-4">
-              Organize hoje.<br /><span class="text-[#b8e7bc]">Evolua no seu ritmo.</span>
+              Organize hoje.<br /><span class="text-[#bfdbfe]">Evolua no seu ritmo.</span>
             </h2>
             <p class="mt-6 max-w-lg leading-7 text-white/65">
               Conheça o sistema no teste inicial de {{ config.hero.trialDays }} dias. Personalize
               seu ambiente e avalie o que atende à sua rotina.
             </p>
-            <RouterLink to="/site/cadastro" class="site-button mt-8 !bg-[#d6efaf] !text-[#122b29]"
+            <RouterLink to="/site/cadastro" class="site-button mt-8 !bg-[#bfdbfe] !text-[#10224d]"
               >Começar meu cadastro<ArrowRight class="h-4 w-4"
             /></RouterLink>
           </div>
@@ -380,7 +380,7 @@ onMounted(async () => {
             </p>
             <ul class="grid gap-3 border-t border-white/15 pt-6 text-sm sm:grid-cols-2">
               <li v-for="item in config.included" :key="item" class="flex gap-2">
-                <Check class="h-4 w-4 shrink-0 text-[#b8e7bc]" />{{ item }}
+                <Check class="h-4 w-4 shrink-0 text-[#bfdbfe]" />{{ item }}
               </li>
             </ul>
           </div>
@@ -394,27 +394,27 @@ onMounted(async () => {
         <div>
           <p class="site-eyebrow">Antes de começar</p>
           <h2 class="site-title mt-3">Espaço para<br />suas dúvidas.</h2>
-          <p class="mt-5 max-w-sm text-sm leading-6 text-[#62726a]">
+          <p class="mt-5 max-w-sm text-sm leading-6 text-[#64748b]">
             Entenda o cadastro, o plano e os apps adicionais antes de escolher.
           </p>
         </div>
         <div>
-          <details v-for="faq in config.faqs" :key="faq.q" class="border-b border-[#d5ded4] py-5">
+          <details v-for="faq in config.faqs" :key="faq.q" class="border-b border-[#dbe4f0] py-5">
             <summary
-              class="cursor-pointer pr-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#39725d]"
+              class="cursor-pointer pr-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1d4ed8]"
             >
               {{ faq.q }}
             </summary>
-            <p class="mt-4 text-sm leading-7 text-[#62726a]">{{ faq.a }}</p>
+            <p class="mt-4 text-sm leading-7 text-[#64748b]">{{ faq.a }}</p>
           </details>
         </div>
       </section>
     </main>
-    <footer class="border-t border-[#d5ded4] py-8">
+    <footer class="border-t border-[#dbe4f0] py-8">
       <div class="site-container flex flex-wrap items-center justify-between gap-6">
         <div>
           <p class="font-semibold">Gestão Fácil</p>
-          <p class="mt-2 text-xs text-[#62726a]">
+          <p class="mt-2 text-xs text-[#64748b]">
             © {{ new Date().getFullYear() }} · Gestão para o seu negócio.
           </p>
         </div>
@@ -433,16 +433,8 @@ onMounted(async () => {
 <style scoped>
 .public-site {
   overflow-x: clip;
-  background: #f4f6ed;
-  color: #1c332a;
-  --app-font: 'Site Inter';
-  font-family: 'Site Inter', sans-serif;
-}
-.public-site h1,
-.public-site h2,
-.public-site h3 {
-  --app-font: 'Site Sora';
-  font-family: 'Site Sora', sans-serif;
+  background: #f8fafc;
+  color: #172554;
 }
 .site-container {
   width: 100%;
@@ -454,16 +446,17 @@ onMounted(async () => {
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid #d5ded4;
-  background: #f4f6edf5;
+  border-bottom: 1px solid #dbe4f0;
+  background: #f8fafcf5;
   backdrop-filter: blur(16px);
 }
 .site-nav-link {
   padding-block: 12px;
-  color: #53655c;
+  font-weight: 600;
+  color: #475569;
 }
 .site-nav-link:hover {
-  color: #143b30;
+  color: #1e3a8a;
   text-decoration: underline;
   text-underline-offset: 6px;
 }
@@ -476,28 +469,28 @@ onMounted(async () => {
   border: 1px solid transparent;
   border-radius: 10px;
   padding: 12px 20px;
-  background: #265541;
+  background: #2563eb;
   color: white;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   transition:
     background 150ms,
     transform 150ms;
 }
 .site-button:hover {
-  background: #153f2e;
+  background: #1d4ed8;
 }
 .site-button:active {
   transform: translateY(1px);
 }
 .site-button:focus-visible {
-  outline: 3px solid #6a987e;
+  outline: 3px solid #60a5fa;
   outline-offset: 4px;
 }
 .site-button-outline {
-  border-color: #c5d1c2;
+  border-color: #bfdbfe;
   background: transparent;
-  color: #265541;
+  color: #2563eb;
 }
 .site-button-outline:hover {
   background: white;
@@ -516,11 +509,11 @@ onMounted(async () => {
   line-height: 1.6;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #39725d;
+  color: #1d4ed8;
 }
 .site-title {
   font-size: clamp(1.8rem, 3vw, 2.7rem);
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1.2;
 }
@@ -528,8 +521,8 @@ onMounted(async () => {
   min-width: 0;
   padding: 28px;
   border-radius: 24px;
-  background: #183a31;
-  box-shadow: 0 30px 50px -30px #153a3340;
+  background: #142c59;
+  box-shadow: 0 30px 50px -30px #1e3a8a40;
 }
 section[id] {
   scroll-margin-top: 100px;

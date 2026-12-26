@@ -1,7 +1,50 @@
-/* Public pages use the installed font files with explicit weights.
-   Distinct family names avoid changing typography in the private ERP. */
-@font-face { font-family: 'Site Inter'; src: url('/fonts/Inter/Inter_24pt-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Site Inter'; src: url('/fonts/Inter/Inter_18pt-SemiBold.ttf') format('truetype'); font-weight: 500 600; font-display: swap; }
-@font-face { font-family: 'Site Inter'; src: url('/fonts/Inter/Inter_18pt-Bold.ttf') format('truetype'); font-weight: 700 900; font-display: swap; }
-@font-face { font-family: 'Site Sora'; src: url('/fonts/Sora/Sora-Medium.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: 'Site Sora'; src: url('/fonts/Sora/Sora-Bold.ttf') format('truetype'); font-weight: 600 900; font-display: swap; }
+/* Fontes exclusivas do site público: não alteram a tipografia do painel. */
+@font-face {
+  font-family: 'Site Sora';
+  src: url('/fonts/Sora/Sora-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Site Sora';
+  src: url('/fonts/Sora/Sora-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Site Sora';
+  src: url('/fonts/Sora/Sora-Bold.ttf') format('truetype');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Site Sora';
+  src: url('/fonts/Sora/Sora-ExtraBold.ttf') format('truetype');
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:is(.public-site, .registration, .niche-page, .public-site-legal, .registration-select-options) {
+  --app-font: 'Site Sora';
+  font-family: 'Site Sora', sans-serif;
+  font-weight: 500;
+}
+:is(.public-site, .registration, .niche-page, .public-site-legal, .registration-select-options)
+  :is(.font-thin, .font-extralight, .font-light, .font-normal):not(:is(h1, h2, h3, h4, h5, h6)) {
+  font-weight: 500;
+}
+:is(.public-site, .registration, .niche-page, .public-site-legal, .registration-select-options)
+  .font-medium:not(:is(h1, h2, h3, h4, h5, h6)) {
+  font-weight: 600;
+}
+:is(.public-site, .registration, .niche-page, .public-site-legal, .registration-select-options)
+  .font-semibold:not(:is(h1, h2, h3, h4, h5, h6)) {
+  font-weight: 700;
+}
+:is(.public-site, .registration, .niche-page, .public-site-legal) :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+}

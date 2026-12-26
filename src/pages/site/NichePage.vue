@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './siteTypography.css'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
