@@ -104,30 +104,79 @@
 #sidebar-content-sistema .dark\:text-gray-300 {
   color: hsl(var(--sidebar-foreground));
 }
-.dp__main {
-  --dp-font-family: 'Poppins', 'Roboto', sans-serif !important;
-  --dp-font-size: 14px !important;
-  --dp-input-padding: 7px 30px 7px 30px !important;
+/* O seletor também recebe estes tokens quando o popup é teleportado para o diálogo/body. */
+:root :is(.dp__theme_light, .dp__theme_dark) {
+  --dp-font-family: var(--app-font, 'Inter'), 'Roboto', 'Poppins', 'Montserrat', 'Sora', sans-serif;
+  --dp-font-size: 0.875rem;
+  --dp-preview-font-size: 0.75rem;
+  --dp-time-font-size: 1.5rem;
+  --dp-input-padding: 0.25rem 1.875rem;
+  --dp-border-radius: calc(var(--radius) * 0.75);
+  --dp-cell-border-radius: calc(var(--radius) * 0.75);
+  --dp-background-color: hsl(var(--popover));
+  --dp-text-color: hsl(var(--popover-foreground));
+  --dp-hover-color: hsl(var(--accent));
+  --dp-hover-text-color: hsl(var(--accent-foreground));
+  --dp-hover-icon-color: hsl(var(--foreground));
+  --dp-primary-color: hsl(var(--primary));
+  --dp-primary-text-color: hsl(var(--primary-foreground));
+  --dp-primary-disabled-color: hsl(var(--primary) / 0.45);
+  --dp-secondary-color: hsl(var(--muted-foreground));
+  --dp-border-color: hsl(var(--input));
+  --dp-menu-border-color: hsl(var(--border));
+  --dp-border-color-hover: hsl(var(--input));
+  --dp-border-color-focus: hsl(var(--ring));
+  --dp-disabled-color: hsl(var(--muted));
+  --dp-disabled-color-text: hsl(var(--muted-foreground));
+  --dp-scroll-bar-background: hsl(var(--muted));
+  --dp-scroll-bar-color: hsl(var(--muted-foreground));
+  --dp-icon-color: hsl(var(--muted-foreground));
+  --dp-success-color: hsl(var(--primary));
+  --dp-success-color-disabled: hsl(var(--primary) / 0.45);
+  --dp-danger-color: hsl(var(--destructive));
+  --dp-marker-color: hsl(var(--primary));
+  --dp-tooltip-color: hsl(var(--popover));
+  --dp-highlight-color: hsl(var(--primary) / 0.12);
+  --dp-range-between-dates-background-color: hsl(var(--accent));
+  --dp-range-between-dates-text-color: hsl(var(--accent-foreground));
+  --dp-range-between-border-color: hsl(var(--accent));
+  --dp-loader: 5px solid hsl(var(--primary));
 }
-.dp__theme_light {
-  --dp-background-color: #f9fafb !important;
-  --dp-cell-border-radius: 0.5rem !important;
-  --dp-border-radius: 0.3rem !important;
-  --dp-text-color: #000 !important;
-  --dp-border-radius: 0.5rem !important;
+
+/* Mesma superfície, contorno, altura e foco interno de ui/input/Input.vue. */
+.dp__main .dp__input {
+  height: 2.25rem;
+  min-height: 2.25rem;
+  border: 1px solid hsl(var(--input));
+  border-radius: calc(var(--radius) * 0.75);
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font-family: var(--dp-font-family);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
-.dark .dp__theme_light {
-  --dp-background-color: #111827 !important;
-  --dp-text-color: hsl(var(--foreground)) !important;
-  --dp-hover-color: #484848 !important;
-  --dp-hover-text-color: hsl(var(--foreground)) !important;
-  --dp-hover-icon-color: #959595 !important;
-  --dp-cell-border-radius: 0.5rem !important;
-  --dp-border-color: #21303d !important;
-  --dp-border-radius: 0.5rem !important;
-  --dp-menu-border-color: #2d2d2d !important;
-  --dp-border-color-hover: #aaaeb7 !important;
-  --dp-border-color-focus: #28292b !important;
+.dp__main .dp__input::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 1;
+}
+.dp__main :is(.dp__input:focus-visible, .dp__input_focus) {
+  outline: none;
+  border-color: hsl(var(--ring));
+  box-shadow: inset 0 0 0 1px hsl(var(--ring));
+}
+.dp__main .dp__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.dp__menu {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+@media (max-width: 767px) {
+  .dp__main .dp__input {
+    min-height: 44px;
+    font-size: max(16px, 0.875rem);
+  }
 }
 
 /* Tema claro */
