@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-center gap-2 py-2">
       <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-52 sm:flex-1" :class="{ 'sm:max-w-xl': !compact }" aria-label="Busca e limpeza de filtros">
       <div
-        class="flex min-w-0 flex-1 items-center space-x-1 rounded-md border border-border bg-card pl-4 focus-within:ring-2 focus-within:ring-ring"
+        class="flex min-w-0 flex-1 items-center space-x-1 rounded-md border border-border bg-card pl-4 focus-within:border-ring focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
       >
         <Search
           v-if="feedback === 'subtle'"
@@ -18,7 +18,7 @@
           :placeholder="searchPlaceholder || 'Buscar registros…'"
           :model-value="search"
           @update:model-value="setSearch"
-          class="min-w-0 border-none outline-none focus-visible:ring-0 shadow-none"
+          class="min-w-0 border-none bg-transparent outline-none focus-visible:ring-0 shadow-none"
         />
       </div>
       <ActiveFilterStatus inline class="shrink-0" :count="activeFiltersCount" @clear="clearActiveFilters" />
