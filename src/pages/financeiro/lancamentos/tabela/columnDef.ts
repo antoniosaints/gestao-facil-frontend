@@ -3,27 +3,19 @@ import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue
 import { render } from '@/lib/utils'
 import type { CategoriaFinanceiro, LancamentoFinanceiro, ParcelaFinanceiro } from '@/types/schemas'
 import type { ColumnDef } from '@tanstack/vue-table'
-import {
-  ArrowUpRightSquare,
-  BadgeCheck,
-  Calendar,
-  ClockAlert,
-  EyeOff,
-  Loader,
-  Tag,
-  TrendingDown,
-  TrendingUp,
-  Ungroup,
-} from 'lucide-vue-next'
+import { ArrowUpRightSquare, Calendar, EyeOff, Tag } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
 import { formatCurrencyBR } from '@/utils/formatters'
-import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
+import { formatFinancialDate } from '@/utils/financialDate'
 import { RouterLink } from 'vue-router'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { getDatasTabelaLancamento } from './dateColumns'
 import { getResumoValorLancamento } from './valorExibido'
+import ParcelaBadge from '../parcelas/ParcelaBadge.vue'
+import { getLancamentoStatusBadge } from './statusBadge'
+import ClienteNome from '../components/ClienteNome.vue'
 const store = useLancamentosStore()
 export const columnsLancamentos: ColumnDef<
   LancamentoFinanceiro & { parcelas: Array<ParcelaFinanceiro>; categoria: CategoriaFinanceiro }
@@ -79,74 +71,77 @@ export const columnsLancamentos: ColumnDef<
     accessorKey: 'descricao',
     header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Descrição' }),
     cell: ({ row }) =>
-      render(
-        RouterLink,
-        {
-          to: `/financeiro/detalhes?id=${row.original.id}`,
-          class: 'min-w-0 p-1 px-2 pl-4 flex items-center gap-2 cursor-pointer transition-colors',
-          title: 'Ver detalhes',
-        },
-        () => [
-          row.original.notificarVencimento
-            ? render('div', { class: 'flex flex-wrap items-center gap-2 shrink-0' }, [
-                render('i', {
-                  class: 'fa-solid fa-bell text-yellow-600',
-                }),
-              ])
-            : null,
-
-          row.original.ignorado || row.original.parcelas.some((parcela) => parcela.ignorado)
-            ? render(BadgeCell, {
-                label: 'Ignorado',
-                color: 'gray',
-                icon: EyeOff,
-                capitalize: false,
-                size: 'sm',
-              })
-            : null,
-
-          render(
-            'div',
-            {
-              class: 'truncate max-w-[420px] font-medium text-left',
-            },
-            row.original.vendaId
-              ? `🏷️ ${row.getValue('descricao')}`
-              : `${row.getValue('descricao') as string}`,
-          ),
-
-          render(
-            'div',
-            {
-              class:
-                'shrink-0 text-gray-600 dark:text-gray-300 border border-border rounded flex items-center transition-colors',
-            },
-            [
-              render(ArrowUpRightSquare, {
-                class: 'w-4 h-4',
-              }),
-            ],
-          ),
-
-          row.original.origemSistema === 'ASSINATURA_PAGAR' && row.original.assinaturaPagar
-            ? render(
-                'div',
-                {
-                  class: 'mt-1 flex flex-wrap items-center gap-2',
-                },
-                [
-                  render(BadgeCell, {
-                    label: 'Assinatura',
-                    color: 'violet',
-                    icon: Tag,
-                    capitalize: false,
-                    size: 'sm',
+      render('div', { class: 'flex min-w-0 flex-col pl-3' }, [
+        render(
+          RouterLink,
+          {
+            to: `/financeiro/detalhes?id=${row.original.id}`,
+            class: 'min-w-0 pr-2 flex items-center gap-2 cursor-pointer transition-colors',
+            title: 'Ver detalhes',
+          },
+          () => [
+            row.original.notificarVencimento
+              ? render('div', { class: 'flex flex-wrap items-center gap-2 shrink-0' }, [
+                  render('i', {
+                    class: 'fa-solid fa-bell text-yellow-600',
                   }),
-                ],
-              )
-            : null,
-        ],
-      ),
+                ])
+              : null,
+
+            row.original.ignorado || row.original.parcelas.some((parcela) => parcela.ignorado)
+              ? render(BadgeCell, {
+                  label: 'Ignorado',
+                  color: 'gray',
+                  icon: EyeOff,
+                  capitalize: false,
+                  size: 'sm',
+                })
+              : null,
+
+            render(
+              'div',
+              {
+                class: 'truncate max-w-[420px] font-medium text-left',
+              },
+              row.original.vendaId
+                ? `🏷️ ${row.getValue('descricao')}`
+                : `${row.getValue('descricao') as string}`,
+            ),
+
+            render(
+              'div',
+              {
+                class:
+                  'shrink-0 text-gray-600 dark:text-gray-300 border border-border rounded flex items-center transition-colors',
+              },
+              [
+                render(ArrowUpRightSquare, {
+                  class: 'w-4 h-4',
+                }),
+              ],
+            ),
+
+            row.original.origemSistema === 'ASSINATURA_PAGAR' && row.original.assinaturaPagar
+              ? render(
+                  'div',
+                  {
+                    class: 'mt-1 flex flex-wrap items-center gap-2',
+                  },
+                  [
+                    render(BadgeCell, {
+                      label: 'Assinatura',
+                      color: 'violet',
+                      icon: Tag,
+                      capitalize: false,
+                      size: 'sm',
+                    }),
+                  ],
+                )
+              : null,
+          ],
+        ),
+        render(ClienteNome, { cliente: row.original.cliente }),
+      ]),
   },
   {
     accessorKey: 'categoriaId',
@@ -164,11 +159,10 @@ export const columnsLancamentos: ColumnDef<
     accessorKey: 'tipo',
     header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Tipo' }),
     cell: ({ row }) => {
-      return render(BadgeCell, {
-        label: row.getValue('tipo') as string,
-        color: row.original.tipo === 'RECEITA' ? 'green' : 'red',
-        icon: row.original.tipo === 'RECEITA' ? TrendingUp : TrendingDown,
-        capitalize: false,
+      return render(ParcelaBadge, {
+        kind: 'tipo',
+        tipo: row.original.tipo,
+        status: row.original.status,
       })
     },
   },
@@ -176,46 +170,10 @@ export const columnsLancamentos: ColumnDef<
     accessorKey: 'status',
     header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Status' }),
     cell: ({ row }) => {
-      let status = row.original.status as string
-      const parcelas = row.original.parcelas.filter((p) => p.numero !== 0)
-      const efetivadas = parcelas.filter((p) => p.pago).length
-      const pendentes = parcelas.length - efetivadas
-      const hasOverdue = parcelas.some(
-        (p) => !p.pago && financialDateKey(p.vencimento) < financialDateKey(),
-      )
-
-      // Mapeamento direto de cores e ícones
-      const statusConfig: Record<
-        string,
-        { color: 'green' | 'blue' | 'yellow' | 'red'; icon: any }
-      > = {
-        PAGO: { color: 'green', icon: BadgeCheck },
-        PARCIAL: { color: 'blue', icon: Ungroup },
-        PENDENTE: { color: 'yellow', icon: Loader },
-        ATRASADO: { color: 'red', icon: ClockAlert },
-      }
-
-      // O status persistido na API é a regra principal. O cálculo abaixo só
-      // cobre o vencimento que pode ter ocorrido desde a última atualização.
-      if (hasOverdue && status === 'PENDENTE') status = 'ATRASADO'
-
-      const { color, icon } = statusConfig[status] || { color: 'gray', icon: BadgeCheck }
-      let label = status
-
-      if (pendentes > 0 && row.original.recorrente) {
-        const percentual = Math.round((efetivadas / parcelas.length) * 100)
-        label = `${status} (${efetivadas}/${parcelas.length} · ${percentual}%)`
-      }
-
-      if (row.original.recorrencia?.ativo) {
-        label = `${status} · FIXA (${efetivadas}/${parcelas.length})`
-      }
-
-      return render(BadgeCell, {
-        label,
-        color,
-        icon,
-        capitalize: false,
+      return render(ParcelaBadge, {
+        kind: 'status',
+        tipo: row.original.tipo,
+        ...getLancamentoStatusBadge(row.original),
       })
     },
   },

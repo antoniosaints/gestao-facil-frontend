@@ -37,7 +37,9 @@ describe('Controles de filtros compartilhados', () => {
     const wrapper = mount(
       defineComponent({
         setup() {
-          provideFilterFeedback({ filters: () => filters, clear, open: vi.fn() })
+          const feedback = provideFilterFeedback({ filters: () => filters, clear, open: vi.fn() })
+          // A tabela desktop pode continuar montada e oculta por CSS no celular.
+          feedback.tableControls.value = 1
           return () => h(Child)
         },
       }),

@@ -128,7 +128,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
 
 <template>
   <div class="operations-workspace">
-    <div class="mb-4 flex flex-col justify-between gap-2 md:flex-row">
+    <div class="mb-4 flex flex-col justify-between gap-2 md:flex-row md:flex-wrap md:items-center">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
           <Tags class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
@@ -138,8 +138,11 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
           Organize a hierarquia usada nos lançamentos financeiros
         </p>
       </div>
-      <div class="hidden items-center gap-2 md:flex">
-        <Input v-model="search" type="search" placeholder="Buscar categoria..." class="w-56" />
+      <div class="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
+        <div class="flex min-w-0 flex-1 items-center gap-2" aria-label="Busca e limpeza de filtros">
+          <Input v-model="search" type="search" placeholder="Buscar categoria..." class="w-56 min-w-0 flex-1" />
+          <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+        </div>
         <button
           @click="store.openSave()"
           class="flex items-center gap-1 rounded-md bg-primary px-2 py-1.5 text-sm text-white"
@@ -157,7 +160,6 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
       </div>
     </div>
 
-    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     <ArvoreCategorias
       :arvore="arvore"
       :loading="loading"

@@ -390,16 +390,19 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
       ></Card
     >
     <div class="flex flex-wrap items-center gap-3">
+      <div class="flex w-full min-w-0 items-center gap-2 sm:max-w-xl" aria-label="Busca e limpeza de filtros">
       <Input
         v-model="search"
         aria-label="Buscar cartão"
         placeholder="Buscar cartão..."
-        class="w-full sm:max-w-sm"
-      /><label class="flex items-center gap-2 text-sm"
+        class="min-w-0 flex-1"
+      />
+        <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+      </div>
+      <label class="flex items-center gap-2 text-sm"
         ><input v-model="arquivados" type="checkbox" />Mostrar arquivados</label
       >
     </div>
-    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
 <div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Skeleton v-for="i in 3" :key="i" class="h-60 rounded-xl" />
     </div>

@@ -48,6 +48,7 @@ watch(
 )
 
 async function submit() {
+  if (salvando.value) return
   if (!props.parcelasIds.length) {
     toast.error('Nenhuma parcela selecionada')
     return
@@ -80,7 +81,7 @@ async function submit() {
     size="md"
     title="Efetivar parcelas"
     :description="`Registre o pagamento de ${parcelasIds.length} parcela(s) selecionada(s).`"
-    @update:open="emit('update:open', $event)"
+    @update:open="!salvando && emit('update:open', $event)"
   >
     <form class="grid grid-cols-1 gap-2 px-4" @submit.prevent="submit">
       <div>

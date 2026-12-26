@@ -16,6 +16,7 @@
       class="absolute inset-x-0 bottom-full flex justify-center border-t bg-card px-2 py-2 shadow-sm"
     >
       <ActiveFilterStatus
+        inline
         :count="filterFeedback.count.value"
         :show-open="Boolean(filterFeedback.open)"
         @open="filterFeedback.open?.()"

@@ -201,12 +201,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
       </div>
     </header>
 
-    <div class="relative max-w-md">
+    <div class="flex min-w-0 max-w-xl items-center gap-2" aria-label="Busca e limpeza de filtros">
+    <div class="relative min-w-0 flex-1">
       <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input v-model="search" class="pl-9" placeholder="Buscar por nome ou código" @keyup.enter="page = 1; load()" />
     </div>
-
-    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+      <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+    </div>
 <div v-if="loading" class="rounded-xl border border-border bg-card p-10 text-center text-muted-foreground">Carregando combos…</div>
     <div v-else-if="!items.length" class="rounded-xl border border-dashed border-border bg-card p-12 text-center">
       <Layers3 class="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />

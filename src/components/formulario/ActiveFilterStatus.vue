@@ -2,12 +2,14 @@
 import FilterCount from './FilterCount.vue'
 import { Filter, FilterX } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-defineProps<{ count: number; showOpen?: boolean }>()
+import { useFilterFeedback } from '@/composables/useFilterFeedback'
+defineProps<{ count: number; showOpen?: boolean; inline?: boolean }>()
+const filterFeedback = useFilterFeedback()
 defineEmits<{ clear: []; open: [] }>()
 </script>
 <template>
   <div
-    v-if="count > 0"
+    v-if="count > 0 && (inline || !filterFeedback?.tableControls.value)"
     class="inline-flex max-w-full flex-wrap items-center gap-2"
     aria-label="Filtros aplicados"
   >

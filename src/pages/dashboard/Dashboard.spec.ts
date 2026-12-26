@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from 'vitest'
+import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { OPT_IN_SUBMENU_KEYS } from '@/layouts/submenuVisibility'
 import { nextTick } from 'vue'
@@ -15,6 +15,8 @@ const espiao = (nome: string, retorno: any) =>
   })
 
 const serie = { labels: [], datasets: [] }
+enableAutoUnmount(afterEach)
+const carregarResumo = espiao('dashboard.resumo', { data: { vendasCount: 'R$ 500,00', clientes: 12, percentageByLastMonth: 5 } })
 
 vi.mock('@/repositories/venda-repository', () => ({
   VendaRepository: {
@@ -63,7 +65,7 @@ vi.mock('@/repositories/dashboard-repository', () => ({
   },
 }))
 vi.mock('@/stores/dashboard/useDashboardStore', () => ({
-  useDashboardStore: () => ({ getResumo: espiao('dashboard.resumo', { data: { vendasCount: 'R$ 500,00', clientes: 12, percentageByLastMonth: 5 } }) }),
+  useDashboardStore: () => ({ getResumo: carregarResumo }),
 }))
 
 const permissaoCheia = { editar: true, visualizar: true, criar: true, excluir: true, painel: true }
@@ -241,14 +243,83 @@ describe('Continuidade da dashboard geral', () => {
     expect(wrapper.text()).toContain('última consulta')
     wrapper.unmount()
   })
-  it('apresenta erro inicial sem renderizar widgets com valores falsos', async () => {
+  it('carrega os demais blocos quando uma consulta falha na primeira visita, sem exibir zero no bloco indisponível', async () => {
     const repository = (await import('@/repositories/venda-repository')).VendaRepository
     vi.mocked(repository.resumo).mockRejectedValueOnce(new Error('Offline'))
     const wrapper = await montarDashboard()
-    expect(wrapper.text()).toContain('Não foi possível carregar os dados')
-    expect(wrapper.find('.dashboard-widget').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Alguns dados não puderam ser atualizados')
+    expect(wrapper.text()).toContain('2 Produto(s)')
+    const ticket = wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]')
+    expect(ticket.text()).toContain('Não foi possível carregar este bloco')
+    expect(ticket.text()).not.toMatch(/R\$\s*0,00/)
+    expect(ticket.text()).not.toMatch(/R\$\s*100,00/)
     expect(wrapper.text()).not.toContain('Nenhum card visível')
     wrapper.unmount()
+  })
+
+  it('atualiza os blocos disponíveis e preserva com aviso somente os valores cuja consulta falhou', async () => {
+    const wrapper = await montarDashboard()
+    const vendas = (await import('@/repositories/venda-repository')).VendaRepository
+    const produtos = (await import('@/repositories/produto-repository')).ProdutoRepository
+    vi.mocked(vendas.resumo).mockRejectedValueOnce(new Error('Offline'))
+    vi.mocked(produtos.getResumoGeral).mockResolvedValueOnce({ totalProdutosBase: 25, totalVariantes: 50 } as any)
+    await wrapper.get('[aria-label="Atualizar dashboard"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-dashboard-widget="kpi:catalogo"]').text()).toContain('25 Produto(s)')
+    const ticket = wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]')
+    expect(ticket.text()).toMatch(/R\$\s*100,00/)
+    expect(ticket.text()).toContain('última consulta')
+    expect(wrapper.get('[data-dashboard-widget="kpi:catalogo"]').text()).not.toContain('última consulta')
+  })
+
+  it('tenta novamente apenas as consultas com falha do bloco e remove o aviso após recuperar', async () => {
+    const vendas = (await import('@/repositories/venda-repository')).VendaRepository
+    vi.mocked(vendas.resumo).mockRejectedValueOnce(new Error('Offline'))
+    const wrapper = await montarDashboard()
+    const consultasAntes = chamadas.length
+    const retry = wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]').findAll('button').find(button => button.text() === 'Tentar novamente')!
+    await retry.trigger('click')
+    await flushPromises()
+    expect(chamadas.slice(consultasAntes)).toEqual(['vendas.resumo'])
+    expect(wrapper.text()).not.toContain('Alguns dados não puderam ser atualizados')
+    expect(wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]').text()).toMatch(/R\$\s*100,00/)
+    expect(wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]').text()).not.toContain('Não foi possível')
+  })
+
+  it('mantém os outros módulos disponíveis mesmo se o resumo geral falhar ou vier vazio', async () => {
+    carregarResumo.mockResolvedValueOnce(undefined)
+    const wrapper = await montarDashboard()
+    expect(wrapper.get('[data-dashboard-widget="kpi:clientes"]').text()).toContain('Não foi possível carregar este bloco')
+    expect(wrapper.get('[data-dashboard-widget="kpi:catalogo"]').text()).toContain('2 Produto(s)')
+    expect(wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]').text()).toMatch(/R\$\s*100,00/)
+  })
+
+  it('distingue falha total inicial e permite recuperar pela nova tentativa', async () => {
+    uiStoreMock = montarUiStore({ visibleMenuKeys: ['clientes'], appModules: {} })
+    carregarResumo.mockRejectedValueOnce(new Error('Offline'))
+    const wrapper = await montarDashboard()
+    expect(wrapper.text()).toContain('Não foi possível carregar os dados')
+    expect(wrapper.find('.dashboard-widget').exists()).toBe(false)
+    const retry = wrapper.findAll('button').find(button => button.text() === 'Tentar novamente')!
+    await retry.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-dashboard-widget="kpi:clientes"]').text()).toContain('12')
+    expect(wrapper.text()).not.toContain('Não foi possível')
+  })
+
+  it('ignora resultados atrasados de um período anterior', async () => {
+    const wrapper = await montarDashboard()
+    const vendas = (await import('@/repositories/venda-repository')).VendaRepository
+    let resolveOld!: (value: any) => void
+    vi.mocked(vendas.resumo).mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve }))
+    await wrapper.get('[aria-label="Atualizar dashboard"]').trigger('click')
+    vi.mocked(vendas.resumo).mockResolvedValueOnce({ data: { ticketMedio: 250, totalFaturado: 7 } } as any)
+    await wrapper.findAll('button').find(button => button.text() === 'Hoje')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]').text()).toMatch(/R\$\s*250,00/)
+    resolveOld({ data: { ticketMedio: 10, totalFaturado: 1 } })
+    await flushPromises()
+    expect(wrapper.get('[data-dashboard-widget="kpi:ticket-medio"]').text()).toMatch(/R\$\s*250,00/)
   })
 })
 

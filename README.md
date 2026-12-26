@@ -1,6 +1,28 @@
 �### Gestão Fácil ERP
 
+## Sessão e atualização parcial do dashboard
+
+O cliente HTTP do ERP compartilha uma única renovação de sessão entre consultas concorrentes, inclusive para o `403` de token inválido/expirado. Cada consulta pode ser repetida apenas uma vez; falha ou rejeição da renovação encerra a sessão uma única vez e rejeita todas as consultas pendentes. Cancelamentos e negativas de permissão mantêm seus tratamentos próprios.
+
+A dashboard geral atualiza as fontes disponíveis mesmo quando outra consulta falha. Um bloco sem resposta anterior exibe indisponibilidade, sem converter falha em zero. Se houver dados anteriores, eles são preservados com aviso de que podem corresponder aos filtros anteriores. O botão **Tentar novamente** do bloco refaz apenas suas fontes com falha; a ação global refaz todas as consultas habilitadas. Módulos ocultos e permissões continuam restringindo as consultas, e respostas de períodos anteriores não substituem o lote mais recente.
+
+Regressões: `node node_modules/vitest/vitest.mjs run src/utils/axiosRefresh.spec.ts src/utils/axios.spec.ts src/utils/axiosCancellation.spec.ts src/pages/dashboard/Dashboard.spec.ts --maxWorkers=1`. Confira também `npm run type-check` e `npm run build`.
+
+## Busca e limpeza nas listagens
+
+**Limpar filtros** fica ao lado da busca em um grupo horizontal que pode reduzir a largura do campo sem separar o botão. A regra é compartilhada por `DataTable`, inclusive tabelas compactas e tabelas com filtros fornecidos pela página, com um único controle desktop por contexto. A limpeza móvel permanece na barra inferior. Categorias financeiras (inclusive busca por ID, como `#53`), listagens próprias da Arena, Inadimplência, Cartões, Caixinhas, Combos, Peças, Contatos e Salão seguem o mesmo agrupamento onde possuem busca própria. Os demais filtros e ações podem mudar de linha para acomodar telas estreitas.
+
 ## Listagem financeira
+
+Na visão agrupada, Este mês, Mês passado e período personalizado selecionam lançamentos por qualquer parcela com vencimento no intervalo, mantendo o cronograma completo e os demais filtros, inclusive Parcelados e Recorrentes. A seleção independe de mostrar valor total ou parcelas. Dias e limites mensais seguem Brasília (UTC-3); o detalhe diferencia a data financeira do horário real de cadastro (`createdAt`). Contrato e validação SQL em [Lançamentos](src/pages/financeiro/lancamentos/README.md).
+
+O switch **Parcelas**, à direita dos filtros rápidos de Lançamentos, oferece uma linha por parcela no desktop e um card por parcela no mobile. Nessa visão, mês, status e conta financeira filtram a própria parcela; descrição/categoria/tipo se repetem, os valores e datas são individuais e Gerenciar abre o lançamento correspondente. Busca e filtros acompanham a troca; paginação e resumo usam as parcelas exibidas. Detalhes e exceções dos filtros estão no mesmo [contrato da listagem](src/pages/financeiro/lancamentos/README.md).
+
+A escolha do switch Parcelas fica salva no localStorage (`gestaofacil:lancamentos:por-parcelas`) e é restaurada ao voltar ou recarregar a tela. A visão por parcelas mantém linhas compactas e o mesmo botão azul de ações da visão agrupada, alinhado à direita junto ao cabeçalho Ações. O menu permite efetivar, estornar, editar, excluir e ignorar/reativar a parcela conforme sua situação, além de gerar/abrir cobrança e gerenciar o lançamento. Os formulários financeiros existentes são reutilizados, com atualização da lista após salvar; operações usam o ID da parcela.
+
+As duas visões compartilham as badges compactas de tipo e status no desktop e no mobile, com ícone, fundo suave e variantes para tema escuro. A visão agrupada mantém o progresso das parcelas e a indicação de recorrência fixa; **Parcial** usa violeta. O cálculo agregado e os filtros permanecem no contrato existente.
+
+A visão por parcelas permite selecionar linhas/cards e a página atual, mantendo a seleção entre páginas. A barra oferece efetivação, estorno, exclusão e ignorar/reativar em lote; o resultado detalha as parcelas processadas e as puladas pelo backend. A última parcela de cada lançamento, parcelas pagas, com cobranças ou protegidas são preservadas na exclusão. Busca, filtros e troca de visão limpam a seleção. O [contrato de Lançamentos](src/pages/financeiro/lancamentos/README.md) descreve os estados e a validação.
 
 A listagem mantém os filtros rápidos e acrescenta controles de período/categoria/status junto à busca no DataTable. Categoria fica após descrição; o rodapé reúne contagem, paginação centralizada e receitas/despesas/saldo dos valores exibidos **na página atual**. O visual e as regras financeiras existentes são preservados. Uso, escopo e testes no [README dos lançamentos](src/pages/financeiro/lancamentos/README.md); os slots reutilizáveis estão documentados em [componentes](src/components/README.md).
 

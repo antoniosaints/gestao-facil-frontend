@@ -655,7 +655,8 @@ async function atualizarIgnoradoSelecionadas(ignorado: boolean) {
   try {
     loteProcessando.value = true
     const response = await LancamentosRepository.atualizarIgnoradoMultiplasParcelas(ids, ignorado)
-    toast.success(response.message)
+    if (response.data?.atualizadas) toast.success(`${response.data.atualizadas} parcela(s) ${ignorado ? 'ignoradas' : 'reativadas'} nos cálculos.`)
+    reportarIgnoradas(response.data?.ignoradas ?? [])
     await finalizarLote()
   } catch (error: any) {
     toast.error(error?.response?.data?.message || 'Não foi possível atualizar as parcelas.')

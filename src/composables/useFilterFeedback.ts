@@ -15,6 +15,8 @@ type FilterFeedback = {
   count: ComputedRef<number>
   search: Ref<string>
   clearToken: Ref<number>
+  /** Tabelas montadas que exibem a limpeza junto da própria busca. */
+  tableControls: Ref<number>
   clear: () => void
   open?: () => void
 }
@@ -45,6 +47,7 @@ export function provideFilterFeedback(options: {
     filters: options.filters,
     search,
     clearToken,
+    tableControls: ref(0),
     open: options.open,
     count: computed(
       () => (appliedCount.value ?? readCount()) + Number(Boolean(search.value.trim())),

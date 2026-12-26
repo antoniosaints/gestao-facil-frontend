@@ -3,8 +3,11 @@
 ## Padrão de UX das listagens
 
 - `DataTable.vue` oferece `searchPlaceholder` e `columnLabels` opcionais. O menu de colunas usa o rótulo informado, `meta.label`, cabeçalho textual ou o identificador separado em palavras, nessa ordem.
-- A busca tem nome acessível, foco visível no grupo e ação **Limpar busca**. Uma busca sem resultado orienta a mudar ou limpar o termo; erro de conexão não apresenta o estado vazio de cadastro.
+- A busca tem nome acessível e foco visível. Busca e **Limpar filtros** formam um grupo horizontal sem quebra interna: o campo reduz de largura, enquanto filtros adicionais e controles de tamanho/colunas podem ocupar outra linha. Uma busca sem resultado orienta a mudar ou limpar o termo; erro de conexão não apresenta o estado vazio de cadastro.
 - A persistência existente de filtros, página e colunas permanece em `useServerTable`/`serverTableState`.
+- No feedback `subtle`, o skeleton reutiliza a quantidade de linhas da última página visível (respeitando `pageSize`) e suas alturas medidas após o render. Usa o mesmo padding das células reais; sem medidas anteriores, a altura base é `2.75rem`. `ResizeObserver` renova as medidas quando o layout muda. Assim, páginas de 20/50 linhas e células com conteúdo mais alto não alternam artificialmente para dez linhas de 48 px durante a consulta. Páginas finais com menos registros ainda podem mudar de altura ao mostrar a resposta real.
+- O termo pesquisado aparece somente no campo de busca; a `DataTable` não repete “Busca: …” entre os filtros e a tabela. O slot de ações em massa continua disponível nessa posição.
+- Quando `DataTable` recebe o mesmo objeto de filtros do `provideFilterFeedback`, ela assume a limpeza na barra da busca e usa a ação de reset da página. Os controles externos desse contexto ficam ocultos para evitar duplicação; voltam ao desmontar a última tabela correspondente. `ActiveFilterStatus inline` é usado no grupo da busca e na `MobileBottomBar`, preservando a limpeza móvel mesmo quando uma tabela desktop continua montada e oculta por CSS.
 - `useConfirm` resolve como cancelamento também quando o diálogo fecha por Escape, overlay ou gesto do drawer. Uma nova confirmação cancela a anterior, evitando promessas pendentes.
 
 ## Papel da pasta

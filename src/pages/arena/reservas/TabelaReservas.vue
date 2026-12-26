@@ -2,9 +2,12 @@
     <div
         class="flex flex-col gap-1 p-1 overflow-auto max-h-[calc(100vh-13rem)] md:max-h-full min-h-[calc(100vh-13rem)]">
         <div class="grid grid-cols-12 gap-2 mb-2">
+            <div class="col-span-12 md:col-span-5 flex min-w-0 items-center gap-2" aria-label="Busca e limpeza de filtros">
             <input type="text" v-model="searchQuery"
-                class="border bg-card dark:bg-card-dark col-span-12 md:col-span-5 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full"
+                class="border bg-card dark:bg-card-dark min-w-0 flex-1 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full"
                 placeholder="Digite a busca ..." @keyup.enter="renderMobile(1)" />
+              <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+            </div>
             <Select2Ajax class="col-span-12 md:col-span-2" :disabled="loading"
                 v-model="arenaIdFilter" url="/arenas/quadras/select2" :allow-clear="true" />
             <Calendarpicker class="col-span-6 md:col-span-3" v-model="filtroPeriodo" :range="true" />
@@ -34,7 +37,6 @@
                 </SelectContent>
             </Select>
         </div>
-        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <!-- Lista de Vendas -->
         <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-17rem)]">
             <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-primary dark:border-primary-dark"></div>

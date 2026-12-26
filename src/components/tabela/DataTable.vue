@@ -2,9 +2,9 @@
   <div class="w-full" :class="{ 'table-subtle': feedback === 'subtle' }">
     <!-- Busca e menu -->
     <div class="flex flex-wrap items-center gap-2 py-2">
+      <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-52 sm:flex-1" :class="{ 'sm:max-w-xl': !compact }" aria-label="Busca e limpeza de filtros">
       <div
-        class="flex w-full items-center space-x-1 rounded-md border border-border bg-card pl-4 sm:w-auto sm:min-w-52 sm:flex-1 focus-within:ring-2 focus-within:ring-ring"
-        :class="{ 'sm:max-w-xl': !compact }"
+        class="flex min-w-0 flex-1 items-center space-x-1 rounded-md border border-border bg-card pl-4 focus-within:ring-2 focus-within:ring-ring"
       >
         <Search
           v-if="feedback === 'subtle'"
@@ -18,8 +18,10 @@
           :placeholder="searchPlaceholder || 'Buscar registros…'"
           :model-value="search"
           @update:model-value="setSearch"
-          class="border-none outline-none focus-visible:ring-0 shadow-none"
+          class="min-w-0 border-none outline-none focus-visible:ring-0 shadow-none"
         />
+      </div>
+      <ActiveFilterStatus inline class="shrink-0" :count="activeFiltersCount" @clear="clearActiveFilters" />
       </div>
       <div
         v-if="$slots.filters"
@@ -28,7 +30,6 @@
       >
         <slot name="filters" :table="table" :loading="refreshing" />
       </div>
-      <ActiveFilterStatus v-if="!managedFilterFeedback" :count="activeFiltersCount" @clear="clearActiveFilters" />
       <div class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
         <Select v-model="pageSize">
           <SelectTrigger class="w-20 shrink-0 border border-border" aria-label="Registros por página">
@@ -64,12 +65,6 @@
     </div>
 
     <!-- Barra de ações (ex: ações em massa por seleção) -->
-    <div
-      v-if="search.trim()"
-      class="mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
-    >
-      <span class="min-w-0 break-words">Busca: {{ search }}</span>
-    </div>
     <slot name="toolbar" :table="table" :selected-count="table.getSelectedRowModel().rows.length" />
 
     <div
@@ -96,6 +91,7 @@
 
     <!-- Tabela -->
     <div
+      ref="tableFrame"
       class="table-frame relative rounded-lg border bg-background overflow-x-auto"
       :class="feedback === 'subtle' ? 'border-border/80' : 'border-gray-300 dark:border-gray-600'"
       :aria-busy="refreshing"
@@ -136,15 +132,16 @@
         <TableBody>
           <template v-if="feedback === 'subtle' && loading">
             <TableRow
-              v-for="index in Math.min(pageSize, compact ? 4 : 10)"
+              v-for="index in skeletonRowCount"
               :key="`skeleton-${index}`"
               aria-hidden="true"
               class="pointer-events-none"
+              :style="{ height: skeletonRowHeights[index - 1] ? `${skeletonRowHeights[index - 1]}px` : '2.75rem' }"
             >
               <TableCell
                 v-for="column in table.getVisibleLeafColumns()"
                 :key="column.id"
-                class="h-12 px-3"
+                class="px-2 py-1.5"
               >
                 <div
                   class="h-3 rounded bg-muted/70"
@@ -154,7 +151,7 @@
             </TableRow>
           </template>
           <template v-else-if="data.length">
-            <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
+            <TableRow v-for="row in table.getRowModel().rows" :key="row.id" data-table-data-row>
               <TableCell
                 class="text-nowrap px-2 py-1.5"
                 v-for="(cell, i) in row.getVisibleCells()"
@@ -301,7 +298,8 @@ import {
 } from '../ui/dropdown-menu'
 import { Button } from '../ui/button'
 import { BadgeQuestionMark, ChevronLeft, ChevronRight, Eye } from 'lucide-vue-next'
-import { computed, onUnmounted, watch } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import { Search } from 'lucide-vue-next'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { countActiveFilters, clearFilterValues } from '@/utils/filterFeedback'
@@ -366,10 +364,40 @@ const {
   fetchData,
 } = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch)
 
+const tableFrame = ref<HTMLElement | null>(null)
+const skeletonRowHeights = shallowRef<number[]>([])
+// Durante a consulta, mantém a quantidade e as dimensões da última página visível.
+const skeletonRowCount = computed(() => Math.min(pageSize.value, data.value.length || (props.compact ? 4 : 10)))
+function measureDataRows() {
+  if (loading.value || !tableFrame.value) return
+  const heights = Array.from(tableFrame.value.querySelectorAll<HTMLElement>('tbody tr[data-table-data-row]'))
+    .map(row => row.getBoundingClientRect().height)
+  if (!heights.length || heights.some(height => height <= 0)) return
+  if (heights.length !== skeletonRowHeights.value.length || heights.some((height, index) => height !== skeletonRowHeights.value[index])) {
+    skeletonRowHeights.value = heights
+  }
+}
+watch([data, loading, () => table.getVisibleLeafColumns().length], measureDataRows, { flush: 'post' })
+useResizeObserver(tableFrame, measureDataRows)
+
 const parentFilterFeedback = useFilterFeedback()
 const managedFilterFeedback = computed(() => Boolean(parentFilterFeedback && parentFilterFeedback.filters() === props.filters))
-const activeFiltersCount = computed(() => countActiveFilters(props.filters, props.fixedFilterKeys) + Number(Boolean(search.value.trim())))
+watch(managedFilterFeedback, (managed, previous) => {
+  if (!parentFilterFeedback) return
+  if (previous) parentFilterFeedback.tableControls.value--
+  if (managed) parentFilterFeedback.tableControls.value++
+}, { immediate: true })
+onUnmounted(() => {
+  if (managedFilterFeedback.value && parentFilterFeedback) parentFilterFeedback.tableControls.value--
+})
+const activeFiltersCount = computed(() => managedFilterFeedback.value && parentFilterFeedback
+  ? parentFilterFeedback.count.value
+  : countActiveFilters(props.filters, props.fixedFilterKeys) + Number(Boolean(search.value.trim())))
 function clearActiveFilters() {
+  if (managedFilterFeedback.value && parentFilterFeedback) {
+    parentFilterFeedback.clear()
+    return
+  }
   setSearch('')
   pageIndex.value = 0
   if (props.filterReset) props.filterReset()

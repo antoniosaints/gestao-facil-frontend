@@ -33,7 +33,7 @@ describe('Feedback sutil da tabela de Produtos', () => {
     filters.update = true
     await flushPromises()
     expect(wrapper.find('[role="status"]').classes()).toContain('sr-only')
-    expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(10)
+    expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(1)
     expect(document.activeElement).toBe(search.element)
     failRefresh(new Error('Falha temporária'))
     await flushPromises()

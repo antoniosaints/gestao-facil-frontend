@@ -291,15 +291,17 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filtro.
       </div>
     </header>
 
-    <div class="grid gap-3 sm:grid-cols-[1fr_220px]">
-      <div class="relative">
+    <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <div class="flex min-w-0 items-center gap-2" aria-label="Busca e limpeza de filtros">
+      <div class="relative min-w-0 flex-1">
         <Search class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input
           v-model="busca"
           class="pl-9"
           placeholder="Buscar mesa"
         />
       </div>
-      <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+        <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+      </div>
 <Select v-model="filtro">
         <SelectTrigger class="relative overflow-visible">
           <SelectValue placeholder="Status" />

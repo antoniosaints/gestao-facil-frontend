@@ -24,6 +24,7 @@
                 <div class="min-w-0 flex-1 truncate text-sm font-semibold dark:text-white"><EntityLink kind="lancamento" :record-id="row.id" :label="row.descricao" /></div>
                 <span v-if="row.ignorado || row.parcelas?.some((parcela) => parcela.ignorado)" class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Ignorado</span>
               </div>
+              <ClienteNome :cliente="row.cliente" />
               <div v-if="row.origemSistema === 'ASSINATURA_PAGAR' && row.assinaturaPagar" class="mt-1 flex flex-wrap items-center gap-2 text-xs">
                 <span class="rounded-md border border-violet-300 px-2 py-0.5 text-violet-700 dark:border-violet-800 dark:text-violet-300">Assinatura</span>
                 <span class="truncate text-muted-foreground">{{ row.assinaturaPagar.nomeServico }}</span>
@@ -43,21 +44,11 @@
               </template>
             </div>
           </div>
-          <div
-            :class="[
-              'flex flex-wrap items-center justify-between gap-x-2 text-xs',
-              row.tipo === 'RECEITA' ? 'text-green-500 dark:text-green-400' : 'text-red-500 dark:text-red-400',
-            ]"
-          >
-            <span class="flex items-center">
-              {{ row.tipo || '-' }}
-              <Dot class="inline-flex h-5 w-5" />
-              <span
-                :class="`text-xs text-${row.status === 'PAGO' ? 'green' : 'red'}-500 dark:text-${row.status === 'PAGO' ? 'green' : 'gray'}-400`"
-              >
-                {{ row.status }}
-              </span>
-            </span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+              <ParcelaBadge kind="tipo" :tipo="row.tipo" :status="row.status" />
+              <ParcelaBadge kind="status" :tipo="row.tipo" :status="getLancamentoStatusBadge(row).status" :detail="getLancamentoStatusBadge(row).detail" />
+            </div>
             <div class="ml-auto shrink-0 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
               {{ formatFinancialDate(row.dataLancamento) }}
             </div>
@@ -226,7 +217,7 @@ import { ref, onMounted, watch } from 'vue'
 import http from '@/utils/axios'
 import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
-import { ArrowDown, ArrowUp, Dot, Eye, FileChartLine, Pencil, Tags, Trash, TrendingDown, TrendingUp, Upload, Wallet } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Eye, FileChartLine, Pencil, Tags, Trash, TrendingDown, TrendingUp, Upload, Wallet } from 'lucide-vue-next'
 import type { LancamentoFinanceiro } from '@/types/schemas'
 import { formatCurrencyBR } from '@/utils/formatters'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
@@ -235,6 +226,9 @@ import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { useToast } from 'vue-toastification'
 import router from '@/router'
 import { getResumoValorLancamento } from './valorExibido'
+import ParcelaBadge from '../parcelas/ParcelaBadge.vue'
+import { getLancamentoStatusBadge } from './statusBadge'
+import ClienteNome from '../components/ClienteNome.vue'
 
 const store = useLancamentosStore()
 const listing = useListingContext(store)

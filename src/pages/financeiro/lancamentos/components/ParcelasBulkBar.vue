@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CheckCircle2, CircleDollarSign, Eye, EyeOff, MoreVertical, Trash2, Undo2, X } from 'lucide-vue-next'
+import {
+  CheckCircle2,
+  CircleDollarSign,
+  Eye,
+  EyeOff,
+  MoreVertical,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-vue-next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -13,14 +22,18 @@ import {
 import { formatCurrencyBR } from '@/utils/formatters'
 import { useUiStore } from '@/stores/ui/uiStore'
 
-const props = defineProps<{
-  total: number
-  valor: number
-  pendentes: number
-  pagas: number
-  semCobranca: number
-  processando?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    total: number
+    valor: number
+    pendentes: number
+    pagas: number
+    semCobranca: number
+    processando?: boolean
+    permitirCobranca?: boolean
+  }>(),
+  { permitirCobranca: true },
+)
 
 const emit = defineEmits<{
   efetivar: []
@@ -35,7 +48,9 @@ const emit = defineEmits<{
 const uiStore = useUiStore()
 
 const podeEfetivar = computed(() => !props.processando && props.pendentes > 0)
-const podeCobrar = computed(() => !props.processando && uiStore.canCreateCharge && props.semCobranca > 0)
+const podeCobrar = computed(
+  () => !props.processando && uiStore.canCreateCharge && props.semCobranca > 0,
+)
 const podeEstornar = computed(() => !props.processando && props.pagas > 0)
 const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
 </script>
@@ -67,7 +82,7 @@ const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
         <Eye class="h-4 w-4" /> Reativar
       </Button>
       <Button
-        v-if="uiStore.canCreateCharge"
+        v-if="permitirCobranca && uiStore.canCreateCharge"
         size="sm"
         class="bg-success text-white hover:bg-success/80"
         :disabled="!podeCobrar"
@@ -110,7 +125,11 @@ const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
           <DropdownMenuItem :disabled="!podeEfetivar" @click="emit('efetivar')">
             <CheckCircle2 class="mr-2 h-4 w-4" /> Efetivar ({{ pendentes }})
           </DropdownMenuItem>
-          <DropdownMenuItem v-if="uiStore.canCreateCharge" :disabled="!podeCobrar" @click="emit('cobrar')">
+          <DropdownMenuItem
+            v-if="permitirCobranca && uiStore.canCreateCharge"
+            :disabled="!podeCobrar"
+            @click="emit('cobrar')"
+          >
             <CircleDollarSign class="mr-2 h-4 w-4" /> Gerar cobrança ({{ semCobranca }})
           </DropdownMenuItem>
           <DropdownMenuItem :disabled="!podeEstornar" @click="emit('estornar')">

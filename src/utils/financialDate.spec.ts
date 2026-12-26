@@ -9,6 +9,30 @@ import {
 afterEach(() => vi.useRealTimers())
 
 describe('datas financeiras em Brasília', () => {
+  it.each(['UTC', 'America/Sao_Paulo', 'America/Los_Angeles', 'Asia/Tokyo'])('exibe o instante de cadastro em Brasília com navegador em %s', timezone => {
+    const previous = process.env.TZ
+    process.env.TZ = timezone
+    try {
+      for (const [instant, day, display] of [
+        ['2027-01-01T02:59:59.123Z', '2026-12-31', '31/12/2026 23:59'],
+        ['2027-01-01T03:00:00.000Z', '2027-01-01', '01/01/2027 00:00'],
+        ['2026-12-31T23:30:00-03:00', '2026-12-31', '31/12/2026 23:30'],
+        ['2026-12-31T23:30:00', '2026-12-31', '31/12/2026 23:30'],
+      ]) {
+        expect(financialDateKey(instant)).toBe(day)
+        expect(formatFinancialDate(instant, true)).toBe(display)
+        expect(financialDatePayload(financialDateInput(instant))).toBe(day)
+      }
+      const timestamp = new Date('2027-01-01T02:59:59.123Z')
+      const captured = timestamp.getTime()
+      expect(formatFinancialDate(timestamp, true)).toBe('31/12/2026 23:59')
+      expect(timestamp.getTime()).toBe(captured)
+    } finally {
+      if (previous === undefined) delete process.env.TZ
+      else process.env.TZ = previous
+    }
+  })
+
   it('inicia no dia 7 mesmo quando o relógio UTC já está no dia 8', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-08T02:30:00Z'))

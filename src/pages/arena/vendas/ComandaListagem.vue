@@ -183,14 +183,16 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, coun
 
     <div class="space-y-3">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-2 mb-2">
-        <div class="flex items-center space-x-1 bg-card rounded-md border border-border pl-3 md:col-span-7">
+        <div class="flex min-w-0 items-center gap-2 md:col-span-7" aria-label="Busca e limpeza de filtros">
+        <div class="flex min-w-0 flex-1 items-center space-x-1 bg-card rounded-md border border-border pl-3">
           <Search class="h-4 w-4 text-muted-foreground" />
           <Input v-model="search" type="search" placeholder="Buscar comanda..."
-            class="border-none outline-none focus-visible:ring-0 shadow-none h-9" @keyup.enter="loadList(1)" />
+            class="min-w-0 border-none outline-none focus-visible:ring-0 shadow-none h-9" @keyup.enter="loadList(1)" />
+        </div>
+          <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         </div>
 
         <div class="md:col-span-3">
-          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
           <Select v-model="statusFilter">
             <SelectTrigger class="w-full bg-card relative overflow-visible">
               <SelectValue placeholder="Filtrar por status" />

@@ -145,7 +145,7 @@ export class LancamentosRepository {
   }
   static async atualizarIgnoradoMultiplasParcelas(parcelas: number[], ignorado: boolean) {
     const response = await http.post('/lancamentos/parcelas/ignorar-multiplas', { parcelas, ignorado })
-    return response.data as { message: string; data: { atualizadas: number; ignorado: boolean } }
+    return response.data as { message: string; data: { atualizadas: number; ignorado: boolean; ignoradas?: ParcelaIgnoradaLote[] } }
   }
   static async atualizarEmMassa(
     lancamentoIds: number[],

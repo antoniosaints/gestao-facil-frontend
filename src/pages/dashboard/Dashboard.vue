@@ -5,7 +5,6 @@ import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
 import PlanejamentoResumoCard from '@/components/financeiro/PlanejamentoResumoCard.vue'
-import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 
 import { computed, onMounted, ref, type Component } from 'vue'
@@ -79,6 +78,7 @@ import { resolveFileUrl } from '@/utils/fileUrl'
 import { IaRepository, isIaQuotaError } from '@/repositories/ia-repository'
 import { renderMarkdown } from '@/utils/simpleMarkdown'
 import { ajudaDashboard } from './ajudaIndicadores'
+import { dashboardQuery, useDashboardRequests } from './useDashboardRequests'
 
 // Todo bloco da dashboard declara a que módulo pertence, e some junto com ele. Sem isso a
 // dashboard mostrava catálogo, estoque e serviços mesmo para contas com esses menus ocultos.
@@ -180,7 +180,6 @@ const store = useDashboardStore()
 const uiStore = useUiStore()
 const toast = useToast()
 
-const { loading, initialLoading, error: loadError, hasLoaded, run } = useViewRequest()
 const filtroPeriodo = ref<[Date, Date]>(intervaloDoPreset('month'))
 const presetAtivo = ref<string>('month')
 const openModalFiltros = ref(false)
@@ -224,6 +223,30 @@ const modulos = computed(() => {
 const podeVerWidgetsFinanceiros = computed(() =>
   modulos.value.financeiro && uiStore.permissoes.financeiro.painel === true,
 )
+
+const { loading, initialLoading, error: loadError, hasLoaded, refresh, widgetFeedback, retryWidget } = useDashboardRequests(() => {
+  const { inicio, fim } = getPeriodoSelecionado()
+  const m = modulos.value
+  const serie = (fonte: any) => ({ labels: [...fonte.labels], datasets: [...fonte.datasets] })
+  return [
+    dashboardQuery('geral', true, () => store.getResumo(inicio, fim), value => { dashboardResumo.value = value }),
+    dashboardQuery('vendas', m.vendas, () => VendaRepository.resumo(inicio, fim), value => { vendasResumo.value = value.data }),
+    dashboardQuery('vendasMensais', m.vendas, () => VendaRepository.getResumoMensal(inicio, fim), value => { dataVendasMensais.value = serie(value.data) }),
+    dashboardQuery('saldoMensal', m.financeiro, () => LancamentosRepository.getSaldoMensal(inicio, fim), value => { dataSaldoMensal.value = serie(value) }),
+    dashboardQuery('ticketMensal', m.vendas, () => ProdutoRepository.getTicketMedioMensal(inicio, fim), value => { dataTicketMedio.value = serie(value) }),
+    dashboardQuery('topProdutos', m.produtos, () => VendaRepository.getTopProdutos(inicio, fim), value => { dataTopProdutos.value = serie(value) }),
+    dashboardQuery('financeiro', m.financeiro, () => LancamentosRepository.resumoTotal(), value => { financeiroResumo.value = value }),
+    dashboardQuery('pendencias', m.financeiro, () => LancamentosRepository.resumoStatusTotal(), value => { financeiroStatus.value = value }),
+    dashboardQuery('painelFinanceiro', podeVerWidgetsFinanceiros.value, () => LancamentosRepository.getDashboardVisaoGeral({ inicio, fim }), value => { financeiroPainelResumo.value = value.data }),
+    dashboardQuery('produtos', m.produtos, () => ProdutoRepository.getResumoGeral(inicio, fim), value => { produtoResumo.value = value }),
+    dashboardQuery('servicos', m.servicos, () => OrdensServicoRepository.getResumo(), value => { servicosResumo.value = value }),
+    dashboardQuery('metas', m.metas, () => MetasRepository.resumo(), value => { metasResumo.value = value.data }),
+    dashboardQuery('caixas', m.caixas, () => CaixaRepository.getResumo(), value => { caixasResumo.value = value }),
+    dashboardQuery('atendimento', m.atendimento, () => WhatsAppRepository.getPainel(inicio, fim), value => { atendimentoResumo.value = value }),
+    dashboardQuery('assinaturas', m.assinaturas, () => AssinaturaRepository.dashboard(), value => { assinaturasResumo.value = value.data }),
+    dashboardQuery('loja', m['loja-virtual'], () => LojaRepository.getResumo(inicio, fim), value => { lojaResumo.value = value }),
+  ]
+})
 
 const periodoDescricao = computed(() => {
   const preset = PERIODO_PRESETS.find((p) => p.key === presetAtivo.value)
@@ -987,75 +1010,7 @@ function getMetaTipoLabel(meta: MetaResumo) {
 }
 
 async function getDataDashboard(showFeedback = false) {
-  const success = await run(async () => {
-    const { inicio, fim } = getPeriodoSelecionado()
-
-    // Só busca o que a conta enxerga: antes eram 11 requisições fixas, inclusive de módulos
-    // ocultos, cujo resultado era descartado (ou pior, exibido).
-    const m = modulos.value
-    const quando = <T,>(ativo: boolean, promessa: () => Promise<T>) =>
-      ativo ? promessa() : Promise.resolve(null)
-
-return Promise.all([
-      store.getResumo(inicio, fim),
-      quando(m.vendas, () => VendaRepository.resumo(inicio, fim)),
-      quando(m.vendas, () => VendaRepository.getResumoMensal(inicio, fim)),
-      quando(m.financeiro, () => LancamentosRepository.getSaldoMensal(inicio, fim)),
-      quando(m.vendas, () => ProdutoRepository.getTicketMedioMensal(inicio, fim)),
-      quando(m.produtos, () => VendaRepository.getTopProdutos(inicio, fim)),
-      quando(m.financeiro, () => LancamentosRepository.resumoTotal()),
-      quando(m.financeiro, () => LancamentosRepository.resumoStatusTotal()),
-      quando(podeVerWidgetsFinanceiros.value, () => LancamentosRepository.getDashboardVisaoGeral({ inicio, fim })),
-      quando(m.produtos, () => ProdutoRepository.getResumoGeral(inicio, fim)),
-      quando(m.servicos, () => OrdensServicoRepository.getResumo()),
-      quando(m.metas, () => MetasRepository.resumo()),
-      quando(m.caixas, () => CaixaRepository.getResumo()),
-      quando(m.atendimento, () => WhatsAppRepository.getPainel(inicio, fim)),
-      quando(m.assinaturas, () => AssinaturaRepository.dashboard()),
-      quando(m['loja-virtual'], () => LojaRepository.getResumo(inicio, fim)),
-    ])
-  }, (responses) => {
-    const [
-      resumoDashboard,
-      resumoVendas,
-      vendasMensais,
-      saldoMensal,
-      ticketMedio,
-      topProdutos,
-      resumoFinanceiro,
-      resumoFinanceiroStatus,
-      painelFinanceiro,
-      resumoProdutos,
-      resumoServicos,
-      resumoMetas,
-      resumoCaixas,
-      resumoAtendimento,
-      resumoAssinaturas,
-      resumoLoja,
-    ] = responses
-    if (!resumoDashboard) throw new Error('Resumo indisponível')
-    dashboardResumo.value = resumoDashboard
-    vendasResumo.value = resumoVendas?.data ?? null
-    financeiroResumo.value = resumoFinanceiro
-    financeiroStatus.value = resumoFinanceiroStatus
-    financeiroPainelResumo.value = painelFinanceiro?.data ?? null
-    produtoResumo.value = resumoProdutos
-    servicosResumo.value = resumoServicos
-    metasResumo.value = resumoMetas?.data ?? []
-    caixasResumo.value = resumoCaixas
-    atendimentoResumo.value = resumoAtendimento
-    assinaturasResumo.value = resumoAssinaturas?.data ?? null
-    lojaResumo.value = resumoLoja
-
-    const serie = (fonte: any) =>
-      fonte ? { labels: [...fonte.labels], datasets: [...fonte.datasets] } : { labels: [], datasets: [] }
-
-    dataVendasMensais.value = serie(vendasMensais?.data)
-    dataSaldoMensal.value = serie(saldoMensal)
-    dataTicketMedio.value = serie(ticketMedio)
-    dataTopProdutos.value = serie(topProdutos)
-
-  })
+  const success = await refresh()
   if (success && showFeedback) toast.info('Dashboard atualizada!')
 }
 
@@ -1195,6 +1150,7 @@ const filterFeedback = provideFilterFeedback({
       <div
         v-for="widget in visibleWidgets"
         :key="widget.id"
+        :data-dashboard-widget="widget.id"
         class="dashboard-widget relative min-w-0"
         :class="{ 'dashboard-widget--editing': modoPersonalizacao, 'opacity-50': draggingWidgetId === widget.id }"
         :style="{ '--dashboard-span': widget.span, order: widget.order }"
@@ -1205,6 +1161,9 @@ const filterFeedback = provideFilterFeedback({
         @drop.prevent="onWidgetDrop(widget.id)"
         @click.capture="preventNavigationWhileCustomizing"
       >
+        <div class="flex h-full flex-col gap-2">
+        <RefreshFeedback v-if="widgetFeedback(widget.id) && !widgetFeedback(widget.id)?.unavailable" :reserve-space="false" :loading="loading" :error="widgetFeedback(widget.id)?.message" :has-data="true" @retry="retryWidget(widget.id)" />
+        <div class="relative min-h-0 flex-1">
         <div v-if="modoPersonalizacao" class="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-lg border border-border bg-background/95 p-1 shadow-sm" data-widget-control>
           <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Arraste o card para reposicionar" data-widget-control>
             <GripVertical class="h-4 w-4" />
@@ -1225,7 +1184,14 @@ const filterFeedback = provideFilterFeedback({
           :texto="ajudaDashboard[widget.id]!"
           class="absolute right-2 top-2 z-[1]"
         />
-        <RouterLink v-if="widget.kind === 'kpi'" :to="widget.item.link || '/'" class="block h-full">
+        <Card v-if="widgetFeedback(widget.id)?.unavailable" class="operation-surface h-full border-border/70 bg-card shadow-sm">
+          <CardHeader class="pr-14"><CardTitle class="text-sm">{{ widget.titulo }}</CardTitle></CardHeader>
+          <CardContent class="space-y-3">
+            <p role="status" class="text-sm text-muted-foreground">{{ widgetFeedback(widget.id)?.message }}</p>
+            <Button variant="outline" size="sm" :disabled="loading" @click="retryWidget(widget.id)">Tentar novamente</Button>
+          </CardContent>
+        </Card>
+        <RouterLink v-else-if="widget.kind === 'kpi'" :to="widget.item.link || '/'" class="block h-full">
           <Card class="operation-surface h-full rounded-2xl border-border/70 bg-card shadow-sm transition hover:border-primary/30 hover:shadow-md">
             <CardHeader class="py-3 pr-14">
               <CardTitle class="flex items-center gap-3 text-sm text-foreground">
@@ -1339,6 +1305,8 @@ const filterFeedback = provideFilterFeedback({
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><component :is="widget.item.icone" class="h-5 w-5" :class="widget.item.iconClass" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ widget.item.descricao }}</CardDescription></CardHeader>
           <CardContent><div v-if="widget.item.tipo === 'ranking'"><div v-if="!widget.item.data.length" class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem itens vendidos no período.</div><ul v-else class="space-y-3"><li v-for="(item, i) in widget.item.data" :key="i" class="space-y-1"><div class="flex items-center justify-between gap-2 text-sm"><span class="flex min-w-0 items-center gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">{{ mapperIndex(i) }}</span><span class="truncate font-medium" :title="item.nome">{{ item.nome }}</span></span><span class="shrink-0 text-xs text-muted-foreground">{{ item.qtd }} un</span></div><div class="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary" :style="{ width: `${item.pct}%` }" /></div></li></ul></div><div v-else class="h-72"><LineChart v-if="widget.item.tipo === 'line'" :data="widget.item.data" :options="widget.item.options" /><BarChart v-else :data="widget.item.data" :options="widget.item.options" /></div></CardContent>
         </Card>
+        </div>
+        </div>
       </div>
     </div>
     <Card v-else-if="hasLoaded" class="operation-surface border-dashed border-border/80 bg-muted/10">

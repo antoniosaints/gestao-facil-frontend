@@ -4,6 +4,25 @@ import { createPinia, setActivePinia } from 'pinia'
 import ResumoPagina from './ResumoPagina.vue'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 enableAutoUnmount(afterEach)
+it('soma cada parcela uma vez, independentemente da preferência de valor do lançamento', async () => {
+  setActivePinia(createPinia())
+  const wrapper = mount(ResumoPagina, {
+    props: {
+      porParcelas: true,
+      rows: [
+        { id: 81, lancamentoId: 12, tipo: 'RECEITA', valor: 40.1 },
+        { id: 82, lancamentoId: 12, tipo: 'RECEITA', valor: 60.2 },
+        { id: 83, lancamentoId: 13, tipo: 'DESPESA', valor: 20.3 },
+      ] as any,
+    },
+  })
+  expect(wrapper.text()).toMatch(/Receitas:.*100,30/)
+  expect(wrapper.text()).toMatch(/Despesas:.*20,30/)
+  expect(wrapper.text()).toMatch(/Saldo:.*80,00/)
+  useLancamentosStore().toggleExibicaoValorParcelas()
+  await wrapper.vm.$nextTick()
+  expect(wrapper.text()).toMatch(/Saldo:.*80,00/)
+})
 it('resume somente os valores exibidos na página e acompanha a visualização de parcelas', async () => {
   const pinia = createPinia()
   setActivePinia(pinia)

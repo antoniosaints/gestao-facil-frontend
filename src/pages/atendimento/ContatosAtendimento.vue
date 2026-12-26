@@ -193,13 +193,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
           </p>
         </div>
       </div>
-      <div class="flex w-full max-w-sm gap-2">
-        <Input v-model="search" placeholder="Buscar por nome, telefone ou cliente" @keyup.enter="loadContacts" />
+      <div class="flex w-full min-w-0 max-w-xl items-center gap-2" aria-label="Busca e limpeza de filtros">
+        <Input v-model="search" class="min-w-0 flex-1" placeholder="Buscar por nome, telefone ou cliente" @keyup.enter="loadContacts" />
+        <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
         <Button variant="outline" size="icon" v-tooltip="'Buscar'" @click="loadContacts"><Search class="h-4 w-4" /></Button>
       </div>
     </header>
 
-<ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
 
     <div class="min-h-0 flex-1 rounded-lg">
       <ScrollArea class="h-full px-4">

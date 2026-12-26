@@ -438,13 +438,16 @@ const filterFeedback = provideFilterFeedback({
     </CompactMetricRow>
 
     <!-- Filtros -->
-    <div class="flex flex-col gap-2 md:flex-row md:items-center">
+    <div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+      <div class="flex w-full min-w-0 items-center gap-2 md:max-w-xl md:flex-1" aria-label="Busca e limpeza de filtros">
       <Input
         v-model="search"
         placeholder="Buscar por cliente, descrição ou UID..."
-        class="md:max-w-sm"
+        class="min-w-0 flex-1"
         @keyup.enter="aplicarFiltros"
       />
+        <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+      </div>
       <Select v-model="status">
         <SelectTrigger class="w-full md:w-[200px] relative overflow-visible">
           <SelectValue placeholder="Status" />
@@ -463,7 +466,6 @@ const filterFeedback = provideFilterFeedback({
       </Button>
     </div>
 
-    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
     <!-- Barra de ações em massa -->
     <div
       v-if="selected.size"

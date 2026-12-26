@@ -1,4 +1,4 @@
-import { defineComponent, h, reactive } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DataTable from './DataTable.vue'
@@ -164,11 +164,33 @@ describe('Filtros personalizados, resumo e paginação central', () => {
 })
 
 describe('Busca e recuperação na tabela compartilhada', () => {
+  it.each([20, 50])('mantém %i linhas no skeleton após carregar páginas maiores', async (size) => {
+    localStorage.setItem('gestaofacil:datatable:skeleton-rows-qa', JSON.stringify({
+      version: 1, pageIndex: 0, pageSize: size, search: '', sorting: [], columnVisibility: {}, filters: {},
+    }))
+    let finish: (value: any) => void = () => {}
+    vi.mocked(http.get).mockResolvedValueOnce({ data: {
+      data: Array.from({ length: size }, (_, id) => ({ id, nome: `Registro ${id}` })),
+      page: 1, pageSize: size, total: size * 2, totalPages: 2,
+    } }).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const wrapper = mount(DataTable, { props: {
+      api: '/skeleton-rows', stateKey: 'skeleton-rows-qa', columns: [{ accessorKey: 'nome', header: 'Nome' }],
+    } })
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr[data-table-data-row]')).toHaveLength(size)
+    await wrapper.get('[aria-label="Próximo"]').trigger('click')
+    expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(size)
+    finish({ data: { data: [], page: 2, pageSize: size, total: 0, totalPages: 0 } })
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr[aria-hidden="true"]')).toHaveLength(0)
+    localStorage.removeItem('gestaofacil:datatable:skeleton-rows-qa')
+  })
+
   it('mostra o skeleton ao avançar e voltar de página até os novos registros chegarem', async () => {
     let finish: (value: any) => void = () => {}
     const pageResponse = (page: number) => ({
       data: {
-        data: [{ id: page, nome: `Registro da página ${page}` }],
+        data: Array.from({ length: 10 }, (_, index) => ({ id: page * 10 + index, nome: `Registro da página ${page}` })),
         page,
         pageSize: 10,
         total: 20,
@@ -413,7 +435,7 @@ describe('Contador e limpeza de todos os filtros da listagem', () => {
     expect((reopened.get('input[type="search"]').element as HTMLInputElement).value).toBe('')
   })
 
-  it('usa um único controle ao lado do botão de filtros e inclui a busca da tabela na contagem', async () => {
+  it('usa um único controle junto da busca e limpa os filtros da página pela tabela', async () => {
     vi.mocked(http.get).mockImplementation(paginatedResponse as any)
     const filters = reactive({ status: 'PENDENTE', update: 0 })
     const wrapper = mount(defineComponent({ setup() {
@@ -426,6 +448,7 @@ describe('Contador e limpeza de todos os filtros da listagem', () => {
     } }))
     await flushPromises()
     expect(wrapper.findAll('[aria-label="Filtros aplicados"]')).toHaveLength(1)
+    expect(wrapper.find('[aria-label="Busca e limpeza de filtros"] button.filter-clear-button').exists()).toBe(true)
     await wrapper.get('input[type="search"]').setValue('Cliente')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
@@ -438,6 +461,31 @@ describe('Contador e limpeza de todos os filtros da listagem', () => {
     expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('')
     expect(http.get).toHaveBeenLastCalledWith('/vendas', expect.objectContaining({ params: expect.objectContaining({ status: '', search: '', page: 1 }) }))
   })
+})
+
+it('devolve a limpeza à página ao desmontar a tabela e preserva critérios de tabelas independentes', async () => {
+  vi.mocked(http.get).mockResolvedValue(response('PAGO') as any)
+  const visible = ref(true)
+  const filters = reactive({ status: 'PENDENTE', update: 0 })
+  const otherFilters = reactive({ tipo: 'RECEITA', update: 0 })
+  const wrapper = mount(defineComponent({ setup() {
+    const feedback = provideFilterFeedback({ filters: () => filters, clear: () => clearFilterValues(filters) })
+    return () => h('div', [
+      h('header', [h(ActiveFilterStatus, { count: feedback.count.value, onClear: feedback.clear })]),
+      visible.value ? h(DataTable, { api: '/vendas', columns: [{ accessorKey: 'nome' }], filters }) : null,
+      h(DataTable, { api: '/outra-tabela', columns: [{ accessorKey: 'nome' }], filters: otherFilters }),
+    ])
+  } }))
+  await flushPromises()
+  expect(wrapper.find('header button.filter-clear-button').exists()).toBe(false)
+  expect(wrapper.findAll('button.filter-clear-button')).toHaveLength(2)
+  visible.value = false
+  await flushPromises()
+  expect(wrapper.find('header button.filter-clear-button').exists()).toBe(true)
+  expect(wrapper.findAll('button.filter-clear-button')).toHaveLength(2)
+  await wrapper.get('header button.filter-clear-button').trigger('click')
+  expect(filters.status).toBe('')
+  expect(otherFilters.tipo).toBe('RECEITA')
 })
 
 it('mantém busca e controles de coluna na tabela compacta sem exibir paginação vazia', async () => {

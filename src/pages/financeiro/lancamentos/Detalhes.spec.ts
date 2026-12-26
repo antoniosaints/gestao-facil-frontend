@@ -80,6 +80,17 @@ function resumo(wrapper: Awaited<ReturnType<typeof render>>) {
     .replace(/\s+/g, ' ')
 }
 
+it('distingue o dia financeiro do horário exato de cadastro em Brasília na virada do ano', async () => {
+  const wrapper = await render({
+    ...fixture(),
+    dataLancamento: '2026-12-31T03:00:00.000Z',
+    createdAt: '2027-01-01T02:59:59.123Z',
+  } as any)
+  expect(wrapper.text()).toContain('31/12/2026 23:59')
+  expect(wrapper.text()).not.toContain('01/01/2027 02:59')
+  expect(vi.mocked(LancamentosRepository.get)).toHaveBeenCalledWith(70)
+})
+
 it('mostra 70 recebidos e 140 a receber sem subtrair o pendente do recebido', async () => {
   const wrapper = await render()
   expect(resumo(wrapper)).toContain('Total lançado R$ 210,00')

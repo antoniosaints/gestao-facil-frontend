@@ -888,6 +888,7 @@ export interface LancamentoFinanceiro {
   dataLancamento: Date
   dataEntrada?: Date
   clienteId?: number
+  cliente?: Pick<ClientesFornecedores, 'id' | 'nome'> | null
   categoriaId: number
   vendaId?: number
   contasFinanceiroId?: number

@@ -7,6 +7,7 @@ import { promptAppAccess } from '@/composables/useAppAccessPrompt'
 declare module 'axios' {
   interface AxiosRequestConfig {
     showAppAccessPrompt?: boolean
+    _retry?: boolean
   }
 }
 
@@ -19,18 +20,8 @@ const http = axios.create({
   },
 })
 
-// Controle de concorrência do refresh
-let isRefreshing = false
-let refreshSubscribers: ((token: string) => void)[] = []
-
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb)
-}
-
-function onRefreshed(token: string) {
-  refreshSubscribers.forEach((cb) => cb(token))
-  refreshSubscribers = []
-}
+// Todas as consultas aguardam a mesma promessa, tanto no sucesso quanto na falha.
+let refreshPromise: Promise<string> | null = null
 
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem('gestao_facil:token')
@@ -47,7 +38,7 @@ http.interceptors.response.use(
     if (isCancel(cause)) return Promise.reject(cause)
     const error = cause as AxiosError
     const auth = useAuthStore()
-    const originalRequest = error.config as any
+    const originalRequest = error.config
 
     const msg = (error.response?.data as any)?.message || 'Erro inesperado na requisição'
     if (
@@ -77,49 +68,38 @@ http.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // Só tenta renovar se for 401 e não for a rota de refresh
+    // Marca TODAS as consultas antes de aguardar: cada uma só pode ser repetida uma vez.
     if (
       tokenInvalido &&
+      originalRequest &&
       !originalRequest._retry &&
-      localStorage.getItem('gestao_facil:refreshToken')
+      (refreshPromise || localStorage.getItem('gestao_facil:refreshToken'))
     ) {
-      const refreshToken = localStorage.getItem('gestao_facil:refreshToken')
-      if (!refreshToken) {
-        auth.logout()
-        toast.error('Voce precisa efetuar login!')
+      originalRequest._retry = true
+      if (!refreshPromise) {
+        refreshPromise = (async () => {
+          try {
+            const success = await auth.refresh()
+            const newToken = localStorage.getItem('gestao_facil:token')
+            if (!success || !newToken) throw new Error('Não foi possível renovar a sessão')
+            toast.success('Sessão renovada!')
+            return newToken
+          } catch (cause) {
+            auth.logout()
+            toast.error('Voce precisa efetuar login!')
+            throw cause
+          }
+        })().finally(() => { refreshPromise = null })
+      }
+
+      let newToken: string
+      try {
+        newToken = await refreshPromise
+      } catch {
         return Promise.reject(error)
       }
-
-      if (isRefreshing) {
-        // Se já está renovando, espera a nova resposta
-        return new Promise((resolve) => {
-          subscribeTokenRefresh((newToken) => {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`
-            resolve(http(originalRequest))
-          })
-        })
-      }
-
-      originalRequest._retry = true
-      isRefreshing = true
-
-      try {
-        const success = await auth.refresh()
-        if (success) {
-          const newToken = localStorage.getItem('gestao_facil:token') || ''
-          originalRequest.headers.Authorization = `Bearer ${newToken}`
-          onRefreshed(newToken)
-          toast.success('Sessão renovada!')
-          return http(originalRequest)
-        } else {
-          auth.logout()
-        }
-      } catch (err) {
-        auth.logout()
-        toast.error('Voce precisa efetuar login!')
-      } finally {
-        isRefreshing = false
-      }
+      originalRequest.headers.Authorization = `Bearer ${newToken}`
+      return http(originalRequest)
     }
 
     return Promise.reject(error)

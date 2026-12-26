@@ -13,7 +13,8 @@
         ><RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />Atualizar</Button
       >
     </div>
-    <div class="relative max-w-xl">
+    <div class="flex min-w-0 max-w-xl items-center gap-2" aria-label="Busca e limpeza de filtros">
+    <div class="relative min-w-0 flex-1">
       <Search
         class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
       /><Input
@@ -22,7 +23,8 @@
         placeholder="Buscar por peça, código, cliente ou metal"
       />
     </div>
-    <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+      <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+    </div>
 <p v-if="!loading" class="text-sm text-muted-foreground">
       {{ filteredPieces.length }}
       {{ filteredPieces.length === 1 ? 'peça encontrada' : 'peças encontradas' }}

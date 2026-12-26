@@ -22,6 +22,17 @@ import {
 import Tabela from './tabela/Tabela.vue'
 import FiltrosTabela from './tabela/FiltrosTabela.vue'
 import Mobile from './tabela/Mobile.vue'
+import TabelaParcelas from './parcelas/Tabela.vue'
+import MobileParcelas from './parcelas/Mobile.vue'
+import FormularioEfertivar from './modais/FormularioEfertivar.vue'
+import ModalParcela from './modais/ModalParcela.vue'
+import GerarCobranca from './modais/GerarCobranca.vue'
+import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'
+import { provideParcelasLote } from './parcelas/useParcelasLote'
+import EfetivarLoteModal from './modais/EfetivarLoteModal.vue'
+import { Switch } from '@/components/ui/switch'
+import { useId } from 'vue'
+import { loadServerTableState, saveServerTableState } from '@/composables/serverTableState'
 import { useUiStore } from '@/stores/ui/uiStore'
 import LancamentoModal from './formulario/LancamentoModal.vue'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
@@ -81,6 +92,24 @@ import type { ContasFinanceiro } from '@/types/schemas'
 import { useSocketEvent } from '@/composables/useSocketEvent'
 
 const store = useLancamentosStore()
+const cobrancasStore = useCobrancasFinanceirasStore()
+watch(
+  () => cobrancasStore.filters.update,
+  () => store.updateTable(),
+)
+const visualizacaoStorageKey = 'gestaofacil:lancamentos:por-parcelas'
+const porParcelas = ref(visualizacaoPorParcelasSalva())
+
+function visualizacaoPorParcelasSalva() {
+  try {
+    return localStorage.getItem(visualizacaoStorageKey) === 'true'
+  } catch {
+    return false
+  }
+}
+const visaoAlternada = ref(false)
+const parcelasToggleId = useId()
+const parcelasToggle = ref<HTMLElement | null>(null)
 const listing = provideListingContext(store, {
   name: 'lancamentos',
   clienteId: props.clienteId,
@@ -101,6 +130,15 @@ const listing = provideListingContext(store, {
   },
 })
 const { filters } = listing
+const loteParcelas = provideParcelasLote()
+watch(
+  () =>
+    JSON.stringify({
+      filters: Object.fromEntries(Object.entries(filters).filter(([key]) => key !== 'update')),
+      search: listing.tableSearch.value,
+    }),
+  () => loteParcelas.limpar(),
+)
 
 const uiStore = useUiStore()
 const toast = useToast()
@@ -396,7 +434,8 @@ function recalcularFiltrosRapidosVisiveis() {
   const menuButton = quickFiltersMenuButton.value?.$el as HTMLElement | undefined
   const larguraMaisFiltros = (menuButton?.getBoundingClientRect().width || 126) + espacamento
   const escalaFonte = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
-  let larguraUsada = larguraRotulo
+  let larguraUsada =
+    larguraRotulo + (parcelasToggle.value?.getBoundingClientRect().width || 106) + espacamento
   let quantidade = 0
 
   for (const [indice, quickFilter] of quickFilters.entries()) {
@@ -409,6 +448,30 @@ function recalcularFiltrosRapidosVisiveis() {
   }
 
   visibleQuickFiltersCount.value = quantidade
+}
+
+function alternarVisaoParcelas(value: boolean) {
+  if (porParcelas.value === value || loteParcelas.processando.value) return
+  // A preferência de colunas é independente; busca e filtros acompanham a troca.
+  const key = `${listing.stateKey || 'financeiro-lancamentos'}${value ? ':parcelas' : ''}`
+  const saved = loadServerTableState(key)
+  if (saved)
+    saveServerTableState(key, {
+      ...saved,
+      pageIndex: 0,
+      search: listing.tableSearch.value,
+      filters: { ...filters },
+    })
+  store.resetSelectedIds()
+  loteParcelas.limpar()
+  loteParcelas.resultado.value = null
+  visaoAlternada.value = true
+  porParcelas.value = value
+  try {
+    localStorage.setItem(visualizacaoStorageKey, String(value))
+  } catch {
+    // A alternância continua disponível quando o navegador bloqueia o storage.
+  }
 }
 
 function syncLocalFiltersFromStore() {
@@ -565,7 +628,11 @@ const filterFeedback = provideFilterFeedback({
                 <Filter />
                 <span>Filtros avançados</span>
               </DropdownMenuItem>
-              <DropdownMenuItem class="cursor-pointer" @click="store.toggleExibicaoValorParcelas">
+              <DropdownMenuItem
+                v-if="!porParcelas"
+                class="cursor-pointer"
+                @click="store.toggleExibicaoValorParcelas"
+              >
                 <DollarSign />
                 <span>{{
                   store.exibirValorParcelasAtuais ? 'Mostrar total' : 'Mostrar parcelas'
@@ -624,7 +691,7 @@ const filterFeedback = provideFilterFeedback({
       <div class="flex min-w-0 flex-nowrap items-center gap-2">
         <span
           ref="quickFiltersLabel"
-          class="hidden shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground min-[360px]:inline sm:text-sm"
+          class="hidden shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground sm:inline sm:text-sm"
           >Filtros rápidos:</span
         >
         <Button
@@ -674,11 +741,31 @@ const filterFeedback = provideFilterFeedback({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <div
+          ref="parcelasToggle"
+          class="ml-auto flex shrink-0 items-center gap-2 pl-2"
+          title="Exibir uma linha por parcela"
+        >
+          <label :for="parcelasToggleId" class="cursor-pointer text-xs font-medium sm:text-sm"
+            >Parcelas</label
+          >
+          <Switch
+            :id="parcelasToggleId"
+            :model-value="porParcelas"
+            :disabled="loteParcelas.processando.value"
+            aria-label="Visualizar por parcelas"
+            @update:model-value="alternarVisaoParcelas"
+          />
+        </div>
       </div>
     </section>
 
     <div v-if="!uiStore.isMobile" class="overflow-x-auto rounded-lg">
-      <Tabela @loading-change="tableLoading = $event">
+      <component
+        :is="porParcelas ? TabelaParcelas : Tabela"
+        :initial-search="visaoAlternada ? listing.tableSearch.value : undefined"
+        @loading-change="tableLoading = $event"
+      >
         <template #filters
           ><FiltrosTabela
             :periodo="periodoTabela"
@@ -691,10 +778,13 @@ const filterFeedback = provideFilterFeedback({
             @advanced="openFiltersModal = true"
             @clear="clearAndApplyFilters"
         /></template>
-      </Tabela>
+      </component>
     </div>
     <div v-else class="overflow-x-auto rounded-lg">
-      <Mobile @loading-change="tableLoading = $event" />
+      <component
+        :is="porParcelas ? MobileParcelas : Mobile"
+        @loading-change="tableLoading = $event"
+      />
     </div>
 
     <ModalView
@@ -708,8 +798,10 @@ const filterFeedback = provideFilterFeedback({
       <div class="grid content-start gap-x-4 gap-y-3 px-4 sm:grid-cols-2">
         <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
-            ><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do
-            lançamento: início</label
+            ><CalendarDays
+              class="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />Vencimento: início</label
           >
           <Calendarpicker
             v-model="filtros.inicio"
@@ -719,8 +811,10 @@ const filterFeedback = provideFilterFeedback({
         </div>
         <div class="space-y-1.5">
           <label class="flex items-center gap-1.5 text-sm font-medium"
-            ><CalendarDays class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Data do
-            lançamento: fim</label
+            ><CalendarDays
+              class="h-3.5 w-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />Vencimento: fim</label
           >
           <Calendarpicker
             v-model="filtros.fim"
@@ -893,6 +987,16 @@ const filterFeedback = provideFilterFeedback({
     </ModalView>
 
     <LancamentoModal />
+    <FormularioEfertivar />
+    <EfetivarLoteModal
+      :open="loteParcelas.efetivarOpen.value"
+      :parcelas-ids="loteParcelas.idsEfetivar.value"
+      :conta-financeira-padrao="loteParcelas.contaPadrao.value"
+      @update:open="loteParcelas.efetivarOpen.value = $event"
+      @saved="loteParcelas.efetivadas"
+    />
+    <ModalParcela />
+    <GerarCobranca />
     <ModalLoteLancamentos />
     <ClientesModal v-if="!clienteId" />
     <GerarDRE />

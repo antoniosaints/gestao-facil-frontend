@@ -7,6 +7,7 @@ import BulkActionsLancamentos from './BulkActionsLancamentos.vue'
 import ResumoPagina from './ResumoPagina.vue'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 const store = useLancamentosStore()
+defineProps<{ initialSearch?: string }>()
 const listing = useListingContext(store)
 const { filters } = listing
 
@@ -21,6 +22,7 @@ const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
     :columns="columnsLancamentos"
     api="/lancamentos/getDataTable"
     :filters="filters"
+    :initial-search="initialSearch"
     :clear-search-token="listing.clearSearchToken.value"
     :on-search-change="listing.setTableSearch"
     search-placeholder="Buscar lançamentos…"

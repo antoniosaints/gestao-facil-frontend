@@ -25,7 +25,7 @@ Este frontend concentra a interface principal do sistema em Vue 3. A base atual 
   - `isPublic`;
   - `permissao`.
   - `restauranteCapability`, nas telas privadas do app Restaurante.
-- `src/utils/axios.ts` define o cliente HTTP, injeta o token e tenta renovar sessão com refresh token.
+- `src/utils/axios.ts` define o cliente HTTP, injeta o token e compartilha uma promessa de renovação entre consultas concorrentes. Todas recebem sucesso ou rejeição, cada consulta só pode ser repetida uma vez, e a promessa é liberada após sucesso ou falha para permitir uma nova sessão. Cancelamentos e sessões de suporte preservam seus fluxos próprios.
 - `src/repositories/loja-repository.ts` usa o cliente autenticado do ERP nas rotas internas e um cliente público com `withCredentials` nas rotas por slug; tokens de cliente da loja nunca entram no store de autenticação do ERP.
 - `src/composables/useRouterControl.ts` encerra o guard imediatamente para rotas `meta.isPublic` e redireciona rotas privadas sem token antes de consultar `getDataUsuario`; a inicialização de vitrines públicas não pode chamar `/usuarios/whoami` nem depender da sessão do ERP.
 - `src/utils/worker.ts` e `src/utils/theme.ts` inicializam comportamento global adicional.
@@ -33,6 +33,7 @@ Este frontend concentra a interface principal do sistema em Vue 3. A base atual 
 
 ## Organização real do código
 - `src/pages` organiza telas por domínio de negócio.
+- `src/pages/dashboard/useDashboardRequests.ts` mantém as dependências entre fontes e widgets da dashboard geral. Usa `Promise.allSettled` para publicar as respostas válidas do lote mais recente via `useViewRequest`; falhas preservam a última resposta com aviso ou exibem indisponibilidade se não houver dados anteriores. A nova tentativa por widget consulta apenas suas fontes com falha. Consultas desabilitadas por módulo/permissão ficam fora do lote.
 - `src/components` guarda componentes compartilhados e blocos reutilizáveis.
 - `src/stores` concentra estado, formulários e ações de UI por domínio.
 - `src/repositories` encapsula chamadas para a API.

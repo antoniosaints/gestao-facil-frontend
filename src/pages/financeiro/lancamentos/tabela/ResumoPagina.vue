@@ -3,16 +3,27 @@ import { computed } from 'vue'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { getValorExibidoLancamento } from './valorExibido'
 import type { LancamentoFinanceiro } from '@/types/schemas'
+import type { ParcelaListing } from '../parcelas/columns'
 import { formatCurrencyBR } from '@/utils/formatters'
 
-const props = defineProps<{ rows: LancamentoFinanceiro[]; loading?: boolean; error?: string }>()
+const props = defineProps<{
+  rows: (LancamentoFinanceiro | ParcelaListing)[]
+  loading?: boolean
+  error?: string
+  porParcelas?: boolean
+}>()
 const store = useLancamentosStore()
 const summary = computed(() => {
   let receitas = 0,
     despesas = 0
   for (const row of props.rows) {
     const cents = Math.round(
-      getValorExibidoLancamento(row.parcelas, store.exibirValorParcelasAtuais) * 100,
+      (props.porParcelas && 'valor' in row
+        ? Number(row.valor)
+        : getValorExibidoLancamento(
+            (row as LancamentoFinanceiro).parcelas,
+            store.exibirValorParcelasAtuais,
+          )) * 100,
     )
     if (row.tipo === 'RECEITA') receitas += cents
     if (row.tipo === 'DESPESA') despesas += cents
