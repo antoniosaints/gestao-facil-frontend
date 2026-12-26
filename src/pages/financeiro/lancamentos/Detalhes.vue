@@ -504,7 +504,7 @@ function efetivarParcela(id: number, valor?: number, contaFinanceira?: number | 
     lancamento.value?.parcelas?.find((p) => p.id === id)?.cartaoVinculo?.fatura ?? null
   store.valorParcelaEfetivar = Number(valor || 0)
   store.contaFinanceiraParcelaEfetivar =
-    contaFinanceira ?? lancamento.value?.contasFinanceiroId ?? null
+    lancamento.value?.contasFinanceiroId ?? contaFinanceira ?? null
   store.openModalEfetivar = true
 }
 

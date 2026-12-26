@@ -27,6 +27,7 @@ beforeEach(() => {
   mocks.confirm.mockResolvedValue(true)
 })
 const row: ParcelaListing = {
+  modalidade: 'PARCELADO',
   id: 81,
   lancamentoId: 12,
   descricao: 'Contrato',
@@ -124,7 +125,7 @@ it('oferece estorno nas pagas e atualiza a listagem pela parcela', async () => {
 })
 
 it('exclui e reativa somente a parcela selecionada', async () => {
-  const wrapper = render()
+  const wrapper = render({ contaFinanceira: 7, contasFinanceiroId: 9 })
   await (wrapper.vm as any).executar('excluir')
   expect(repo.deletarParcela).toHaveBeenCalledExactlyOnceWith(81)
   await wrapper.setProps({ data: { ...row, ignorado: true, ignoradoParcela: true } })

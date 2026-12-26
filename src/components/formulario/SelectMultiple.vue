@@ -25,7 +25,7 @@
             v-model="query"
             type="search"
             placeholder="Pesquisar..."
-            class="w-full rounded-md border px-2 py-1 text-sm"
+            class="w-full rounded-md border px-2 py-1 text-sm focus-visible:outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           />
         </div>
 

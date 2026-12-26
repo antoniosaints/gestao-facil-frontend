@@ -16,6 +16,7 @@ import { getResumoValorLancamento } from './valorExibido'
 import ParcelaBadge from '../parcelas/ParcelaBadge.vue'
 import { getLancamentoStatusBadge } from './statusBadge'
 import ClienteNome from '../components/ClienteNome.vue'
+import { getModalidadeLancamento } from './modalidade'
 const store = useLancamentosStore()
 export const columnsLancamentos: ColumnDef<
   LancamentoFinanceiro & { parcelas: Array<ParcelaFinanceiro>; categoria: CategoriaFinanceiro }
@@ -157,10 +158,11 @@ export const columnsLancamentos: ColumnDef<
   },
   {
     accessorKey: 'tipo',
-    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Tipo' }),
+    header: ({ column }) => render(DataTableColumnHeader, { column, title: 'Tipo/Pagamento' }),
     cell: ({ row }) => {
       return render(ParcelaBadge, {
         kind: 'tipo',
+        modalidade: getModalidadeLancamento(row.original),
         tipo: row.original.tipo,
         status: row.original.status,
       })

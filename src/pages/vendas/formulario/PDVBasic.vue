@@ -104,7 +104,7 @@
               @keyup.enter="quickAddCard"
               type="text"
               placeholder="Buscar por nome ou código..."
-              class="w-full px-3 py-2 mt-2 rounded border bg-background focus:outline outline-primary"
+              class="w-full px-3 py-2 mt-2 rounded border bg-background focus-visible:outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
             />
           </div>
         </div>

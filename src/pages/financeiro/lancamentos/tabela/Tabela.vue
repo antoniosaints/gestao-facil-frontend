@@ -31,7 +31,7 @@ const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
     :column-labels="{
       descricao: 'Descrição',
       categoriaId: 'Categoria',
-      tipo: 'Tipo',
+      tipo: 'Tipo/Pagamento',
       status: 'Status',
       valorTotal: 'Valor',
       vencimento: 'Vencimento',

@@ -92,7 +92,7 @@
         <input
           type="text"
           v-model="searchQuery"
-          class="border bg-card dark:bg-card-dark border-border dark:border-border-dark rounded px-4 py-2 w-full mb-4"
+          class="border bg-card dark:bg-card-dark border-border dark:border-border-dark rounded px-4 py-2 w-full mb-4 focus-visible:outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           placeholder="Digite o nome do ítem"
         />
         <div class="w-full flex justify-between items-center mb-4">

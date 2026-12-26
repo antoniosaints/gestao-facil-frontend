@@ -45,7 +45,7 @@ function criarLote() {
     const ids = [
       ...new Set(
         snapshotEfetivar.value
-          .map((row) => row.contaFinanceira ?? row.contasFinanceiroId)
+          .map((row) => row.contasFinanceiroId ?? row.contaFinanceira)
           .filter((id): id is number => typeof id === 'number'),
       ),
     ]

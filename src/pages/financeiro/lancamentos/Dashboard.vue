@@ -521,7 +521,7 @@ async function executarAcaoAssinatura() {
     lancamentosStore.idMutation = parcela.id
     lancamentosStore.cartaoParcelaEfetivar = parcela.cartaoVinculo?.fatura ?? null
     lancamentosStore.valorParcelaEfetivar = Number(parcela.valor || 0)
-    lancamentosStore.contaFinanceiraParcelaEfetivar = parcela.contaFinanceira ?? lancamentoResponse.data?.contasFinanceiroId ?? null
+    lancamentosStore.contaFinanceiraParcelaEfetivar = lancamentoResponse.data?.contasFinanceiroId ?? parcela.contaFinanceira ?? null
     assinaturaActionOpen.value = false
     lancamentosStore.openModalEfetivar = true
   } catch (error: any) {

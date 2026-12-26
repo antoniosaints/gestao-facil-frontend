@@ -484,7 +484,7 @@ function openEventoCalendario(evento: any) {
 
 function handleEfetivarFromModal(item: LancamentoDia) {
   openModalEvento.value = false
-  efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId, item.cartaoVinculo)
+  efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraPadrao ?? item.contaFinanceiraId, item.cartaoVinculo)
 }
 
 function handleEditarFromModal(item: LancamentoDia) {
@@ -988,7 +988,7 @@ const filterFeedback = provideFilterFeedback({
                         class="h-8 w-8 dark:text-white"
                         v-tooltip="item.tipo === 'DESPESA' ? 'Pagar' : 'Receber'"
                         :data-testid="`efetivar-parcela-${item.parcelaId}`"
-                        @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId, item.cartaoVinculo)"
+                        @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraPadrao ?? item.contaFinanceiraId, item.cartaoVinculo)"
                       >
                         <CheckCircle2 class="h-4 w-4" />
                       </Button>
@@ -1067,7 +1067,7 @@ const filterFeedback = provideFilterFeedback({
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           v-if="!item.pago"
-                          @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraId, item.cartaoVinculo)"
+                          @click="efetivarParcela(item.parcelaId, item.valor, item.contaFinanceiraPadrao ?? item.contaFinanceiraId, item.cartaoVinculo)"
                         >
                           <CheckCircle2 class="mr-2 h-4 w-4" />
                           {{ item.tipo === 'DESPESA' ? 'Pagar' : 'Receber' }}

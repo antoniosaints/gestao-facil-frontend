@@ -4,7 +4,7 @@
         <div class="grid grid-cols-12 gap-2 mb-2">
             <div class="col-span-12 md:col-span-5 flex min-w-0 items-center gap-2" aria-label="Busca e limpeza de filtros">
             <input type="text" v-model="searchQuery"
-                class="border bg-card dark:bg-card-dark min-w-0 flex-1 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full"
+                class="border bg-card dark:bg-card-dark min-w-0 flex-1 border-border dark:border-border-dark rounded-lg px-4 py-1.5 w-full focus-visible:outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                 placeholder="Digite a busca ..." @keyup.enter="renderMobile(1)" />
               <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
             </div>

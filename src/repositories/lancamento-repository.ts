@@ -149,7 +149,7 @@ export class LancamentosRepository {
   }
   static async atualizarEmMassa(
     lancamentoIds: number[],
-    data: { categoriaId?: number; clienteId?: number | null },
+    data: { categoriaId?: number; clienteId?: number | null; contasFinanceiroId?: number },
   ) {
     const response = await http.post(`/lancamentos/alterar-em-massa`, { lancamentoIds, ...data })
     return response.data as { message: string; data: { atualizados: number } }

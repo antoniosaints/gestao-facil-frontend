@@ -21,6 +21,7 @@ import ResumoPagina from '../tabela/ResumoPagina.vue'
 import Actions from './Actions.vue'
 import Selecao from './Selecao.vue'
 import ClienteNome from '../components/ClienteNome.vue'
+import { getParcelaStatusBadge } from '../tabela/statusBadge'
 import BulkActions from './BulkActions.vue'
 import { useParcelasLote } from './useParcelasLote'
 useParcelasLote()
@@ -133,7 +134,7 @@ onMounted(() => load())
         </p>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <EntityLink kind="categoria" :record-id="row.categoriaId" :label="row.categoria.nome" />
-          <ParcelaBadge kind="tipo" :tipo="row.tipo" :status="row.status" />
+          <ParcelaBadge kind="tipo" :tipo="row.tipo" :status="row.status" :modalidade="row.modalidade" />
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p
@@ -146,7 +147,7 @@ onMounted(() => load())
           >
             {{ formatCurrencyBR(Number(row.valor)) }}
           </p>
-          <ParcelaBadge kind="status" :tipo="row.tipo" :status="row.status" />
+          <ParcelaBadge kind="status" :tipo="row.tipo" :status="getParcelaStatusBadge(row).status" />
         </div>
         <dl class="grid grid-cols-2 gap-2 text-xs">
           <div>

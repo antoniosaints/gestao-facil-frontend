@@ -8,6 +8,8 @@ import Actions from './Actions.vue'
 import ParcelaBadge from './ParcelaBadge.vue'
 import Selecao from './Selecao.vue'
 import ClienteNome from '../components/ClienteNome.vue'
+import type { ModalidadeLancamento } from '../tabela/modalidade'
+import { getParcelaStatusBadge } from '../tabela/statusBadge'
 import { ArrowUpRightSquare, Calendar, EyeOff } from 'lucide-vue-next'
 import { formatCurrencyBR } from '@/utils/formatters'
 import { formatFinancialDate } from '@/utils/financialDate'
@@ -22,6 +24,7 @@ export interface ParcelaListing {
   categoriaId: number
   categoria: { id: number; nome: string }
   tipo: 'RECEITA' | 'DESPESA'
+  modalidade: ModalidadeLancamento
   status: 'PAGO' | 'PENDENTE' | 'ATRASADO'
   valor: number
   vencimento: string
@@ -105,16 +108,25 @@ export const columnsParcelas: ColumnDef<ParcelaListing>[] = [
   },
   {
     accessorKey: 'tipo',
-    header: header('Tipo'),
+    header: header('Tipo/Pagamento'),
     cell: ({ row }) =>
-      h(ParcelaBadge, { kind: 'tipo', tipo: row.original.tipo, status: row.original.status }),
+      h(ParcelaBadge, {
+        kind: 'tipo',
+        tipo: row.original.tipo,
+        status: row.original.status,
+        modalidade: row.original.modalidade,
+      }),
   },
   {
     accessorKey: 'status',
     enableSorting: false,
     header: 'Status',
     cell: ({ row }) =>
-      h(ParcelaBadge, { kind: 'status', tipo: row.original.tipo, status: row.original.status }),
+      h(ParcelaBadge, {
+        kind: 'status',
+        tipo: row.original.tipo,
+        ...getParcelaStatusBadge(row.original),
+      }),
   },
   {
     accessorKey: 'valor',

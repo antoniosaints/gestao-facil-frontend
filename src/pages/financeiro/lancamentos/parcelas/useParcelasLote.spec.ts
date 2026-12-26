@@ -40,6 +40,7 @@ function setup() {
   return lote
 }
 const row = (id: number, extra: Partial<ParcelaListing> = {}): ParcelaListing => ({
+  modalidade: 'PARCELADO',
   id,
   lancamentoId: 12,
   descricao: 'Contrato',
@@ -119,7 +120,7 @@ it('erro global mantém a seleção; cancelar não envia o lote', async () => {
 it('congela as parcelas do formulário e atualiza seleção com resultados da efetivação', () => {
   const lote = setup()
   lote.marcarPagina(
-    [row(81, { contasFinanceiroId: 9 }), row(82, { pago: true, contasFinanceiroId: 9 })],
+    [row(81, { contaFinanceira: 7, contasFinanceiroId: 9 }), row(82, { pago: true, contaFinanceira: 7, contasFinanceiroId: 9 })],
     true,
   )
   lote.abrirEfetivar()

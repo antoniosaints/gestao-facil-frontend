@@ -48,7 +48,7 @@ function efetivar() {
   store.cartaoParcelaEfetivar = props.data.cartaoVinculo?.fatura ?? null
   store.valorParcelaEfetivar = Number(props.data.valor)
   store.contaFinanceiraParcelaEfetivar =
-    props.data.contaFinanceira ?? props.data.contasFinanceiroId ?? null
+    props.data.contasFinanceiroId ?? props.data.contaFinanceira ?? null
   store.openModalEfetivar = true
 }
 

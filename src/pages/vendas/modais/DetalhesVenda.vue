@@ -219,7 +219,7 @@ function efetivarParcelaFinanceira(parcela: any, lancamento?: any) {
   storeLancamentos.cartaoParcelaEfetivar = parcela.cartaoVinculo?.fatura ?? null
   storeLancamentos.valorParcelaEfetivar = Number(parcela.valor || 0)
   storeLancamentos.contaFinanceiraParcelaEfetivar =
-    parcela.contaFinanceira ?? lancamento?.contasFinanceiroId ?? null
+    lancamento?.contasFinanceiroId ?? parcela.contaFinanceira ?? null
   storeLancamentos.openModalEfetivar = true
 }
 

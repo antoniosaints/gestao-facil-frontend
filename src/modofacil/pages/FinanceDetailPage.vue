@@ -115,7 +115,7 @@ function choose(row: Row, next: 'pagar' | 'estornar') {
   selected.value = row
   action.value = next
   value.value = String(row.valor)
-  account.value = row.contaFinanceira || record.value?.contasFinanceiroId || null
+  account.value = record.value?.contasFinanceiroId ?? row.contaFinanceira ?? null
   date.value = today()
   due.value = today()
   const preferred = row.formaPagamento || record.value?.formaPagamento

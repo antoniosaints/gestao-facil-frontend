@@ -46,7 +46,7 @@
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
-              <ParcelaBadge kind="tipo" :tipo="row.tipo" :status="row.status" />
+              <ParcelaBadge kind="tipo" :tipo="row.tipo" :status="row.status" :modalidade="getModalidadeLancamento(row)" />
               <ParcelaBadge kind="status" :tipo="row.tipo" :status="getLancamentoStatusBadge(row).status" :detail="getLancamentoStatusBadge(row).detail" />
             </div>
             <div class="ml-auto shrink-0 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
@@ -229,6 +229,7 @@ import { getResumoValorLancamento } from './valorExibido'
 import ParcelaBadge from '../parcelas/ParcelaBadge.vue'
 import { getLancamentoStatusBadge } from './statusBadge'
 import ClienteNome from '../components/ClienteNome.vue'
+import { getModalidadeLancamento } from './modalidade'
 
 const store = useLancamentosStore()
 const listing = useListingContext(store)
