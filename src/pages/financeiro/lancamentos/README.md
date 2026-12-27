@@ -64,4 +64,6 @@ Dados cadastrais, classificação e desconto ficam em **Dados do lançamento**, 
 
 **Encerrar recorrência** fica no menu **Mais ações da recorrência**, disponível também no mobile, e mantém a confirmação antes da alteração. Gerar próxima ocorrência, pausar/retomar, editar, seleção em lote, cobrança e efetivação continuam nos fluxos existentes.
 
+No botão do cartão do lançamento, **Recalcular faturas** corrige vínculos antigos com meses pulados ou repetidos: o backend usa o primeiro vencimento pendente original como âncora e mantém o intervalo em meses das demais parcelas, sem avançar um ciclo extra quando o dia original oscila. Recalcular redistribui os valores entre as faturas abertas; parcelas pagas fora do vínculo permanecem intactas. A ação continua bloqueada para parcelas vinculadas efetivadas ou faturas pagas. A tela recarrega os detalhes após o sucesso. Novos vínculos já usam a regra corrigida; os existentes precisam da ação de recálculo.
+
 Validação: `node node_modules/vitest/vitest.mjs run src/pages/financeiro/lancamentos/Detalhes.spec.ts src/composables/useParcelasSelecao.spec.ts --maxWorkers=1`. A prévia isolada oferece `#/financeiro/detalhes?id=70` (receita parcial e vencida), `?id=71` (despesa com vencimentos futuros) e `?id=72` (receita quitada). Usa dados fictícios e bloqueia alterações; não valida persistência financeira.
