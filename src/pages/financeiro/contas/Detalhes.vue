@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -283,17 +284,18 @@ const filterFeedback = provideFilterFeedback({
                 ><ArrowLeft class="size-4" />Voltar</RouterLink
               ></Button
             >
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              class="bg-background/70"
-              :disabled="loading || !contaId"
-              aria-label="Atualizar dados da conta"
-              title="Atualizar dados da conta"
-              @click="carregarDetalhes"
-              ><RotateCw class="size-4" :class="{ 'motion-safe:animate-spin': loading }"
-            /></Button>
+            <AppTooltip text="Atualizar dados da conta">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                class="bg-background/70"
+                :disabled="loading || !contaId"
+                aria-label="Atualizar dados da conta"
+                @click="carregarDetalhes"
+                ><RotateCw class="size-4" :class="{ 'motion-safe:animate-spin': loading }"
+              /></Button>
+            </AppTooltip>
             <Button v-if="conta && podeEditar" type="button" @click="store.openUpdate(conta)"
               ><Pencil class="size-4" />Editar conta</Button
             >

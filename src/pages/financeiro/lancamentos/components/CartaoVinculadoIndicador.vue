@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { CreditCard } from 'lucide-vue-next'
 import { formatFinancialMonth } from '@/utils/financialDate'
+import { AppTooltip } from '@/components/ui/tooltip'
 
 const props = defineProps<{
   parcelas?: readonly {
@@ -24,7 +25,9 @@ const label = computed(() => `Vinculado a cartão de crédito: ${detalhes.value.
 </script>
 
 <template>
-  <span v-if="detalhes.length" role="img" :aria-label="label" :title="label" class="inline-flex shrink-0 items-center align-middle text-primary" data-credit-card-indicator>
-    <CreditCard class="size-4" aria-hidden="true" />
-  </span>
+  <AppTooltip v-if="detalhes.length" :text="detalhes.join('\n')">
+    <span role="img" tabindex="0" :aria-label="label" class="inline-flex shrink-0 items-center rounded-sm align-middle text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-credit-card-indicator>
+      <CreditCard class="size-4" aria-hidden="true" />
+    </span>
+  </AppTooltip>
 </template>

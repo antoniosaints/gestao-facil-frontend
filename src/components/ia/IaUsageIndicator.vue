@@ -1,8 +1,10 @@
 <template>
+  <AppTooltip v-if="uso" :text="tooltip">
   <div
-    v-if="uso"
-    class="flex shrink-0 items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5"
-    :title="tooltip"
+    tabindex="0"
+    role="group"
+    aria-label="Uso de inteligência artificial no mês atual"
+    class="flex shrink-0 items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
     <Sparkles class="h-4 w-4 shrink-0 text-primary" :class="{ 'hidden sm:block': dense }" />
     <div :class="dense ? 'sm:min-w-[92px]' : 'min-w-[92px]'">
@@ -31,9 +33,11 @@
       </div>
     </div>
   </div>
+  </AppTooltip>
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { IaRepository, type IaMeuUso } from '@/repositories/ia-repository'

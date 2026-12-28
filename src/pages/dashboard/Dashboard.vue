@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -1181,18 +1182,26 @@ const filterFeedback = provideFilterFeedback({
         <RefreshFeedback v-if="widgetFeedback(widget.id) && !widgetFeedback(widget.id)?.unavailable" :reserve-space="false" :loading="loading" :error="widgetFeedback(widget.id)?.message" :has-data="true" @retry="retryWidget(widget.id)" />
         <div class="relative min-h-0 flex-1">
         <div v-if="modoPersonalizacao" class="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-lg border border-border bg-background/95 p-1 shadow-sm" data-widget-control>
-          <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Arraste o card para reposicionar" data-widget-control>
-            <GripVertical class="h-4 w-4" />
-          </button>
-          <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40" title="Diminuir largura" :disabled="widget.span <= 1" @click="resizeWidget(widget.id, -1)" data-widget-control>
-            <Minus class="h-4 w-4" />
-          </button>
-          <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40" title="Aumentar largura" :disabled="widget.span >= 6" @click="resizeWidget(widget.id, 1)" data-widget-control>
-            <Plus class="h-4 w-4" />
-          </button>
-          <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Ocultar card" @click="toggleWidget(widget.id)" data-widget-control>
-            <EyeOff class="h-4 w-4" />
-          </button>
+          <AppTooltip text="Arraste o card para reposicionar">
+            <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Arraste o card para reposicionar" data-widget-control>
+              <GripVertical class="h-4 w-4" aria-hidden="true" />
+            </button>
+          </AppTooltip>
+          <AppTooltip text="Diminuir largura">
+            <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40" aria-label="Diminuir largura" :disabled="widget.span <= 1" @click="resizeWidget(widget.id, -1)" data-widget-control>
+              <Minus class="h-4 w-4" aria-hidden="true" />
+            </button>
+          </AppTooltip>
+          <AppTooltip text="Aumentar largura">
+            <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40" aria-label="Aumentar largura" :disabled="widget.span >= 6" @click="resizeWidget(widget.id, 1)" data-widget-control>
+              <Plus class="h-4 w-4" aria-hidden="true" />
+            </button>
+          </AppTooltip>
+          <AppTooltip text="Ocultar card">
+            <button type="button" class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Ocultar card" @click="toggleWidget(widget.id)" data-widget-control>
+              <EyeOff class="h-4 w-4" aria-hidden="true" />
+            </button>
+          </AppTooltip>
         </div>
         <AjudaIndicador
           v-else-if="ajudaDashboard[widget.id]"

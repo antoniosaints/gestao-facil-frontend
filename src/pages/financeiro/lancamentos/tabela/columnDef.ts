@@ -1,4 +1,5 @@
 import EntityLink from '@/components/navigation/EntityLink.vue'
+import { AppTooltip } from '@/components/ui/tooltip'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
 import type { CategoriaFinanceiro, LancamentoFinanceiro, ParcelaFinanceiro } from '@/types/schemas'
@@ -79,15 +80,15 @@ export const columnsLancamentos: ColumnDef<
           {
             to: `/financeiro/detalhes?id=${row.original.id}`,
             class: 'min-w-0 pr-2 flex items-center gap-2 cursor-pointer transition-colors',
-            title: 'Ver detalhes',
           },
           () => [
             row.original.notificarVencimento
-              ? render('div', { class: 'flex flex-wrap items-center gap-2 shrink-0' }, [
-                  render('i', {
-                    class: 'fa-solid fa-bell text-yellow-600',
-                  }),
-                ])
+              ? render(AppTooltip, { text: 'Lembrete de vencimento ativado para este lançamento.' }, () =>
+                  render('span', {
+                    tabindex: 0, role: 'img', 'aria-label': 'Lembrete de vencimento ativado',
+                    class: 'inline-flex shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  }, [render('i', { class: 'fa-solid fa-bell text-yellow-600', 'aria-hidden': 'true' })]),
+                )
               : null,
 
             row.original.ignorado || row.original.parcelas.some((parcela) => parcela.ignorado)

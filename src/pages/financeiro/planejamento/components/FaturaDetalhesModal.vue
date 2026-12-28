@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -446,16 +447,17 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
                     >
                   </td>
                   <td class="px-3 py-1.5">
-                    <Button
-                      v-if="!detail.paga && (p.podeDesvincular ?? !p.pago)"
-                      variant="ghost"
-                      size="icon"
-                      class="size-11 sm:size-7"
-                      :aria-label="`Desvincular ${p.descricao}`"
-                      :disabled="busy"
-                      @click="emit('unlink', p.lancamentoId)"
-                      ><Unlink class="size-4" aria-hidden="true"
-                    /></Button>
+                    <AppTooltip v-if="!detail.paga && (p.podeDesvincular ?? !p.pago)" :text="`Desvincular ${p.descricao} desta fatura`">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        class="size-11 sm:size-7"
+                        :aria-label="`Desvincular ${p.descricao}`"
+                        :disabled="busy"
+                        @click="emit('unlink', p.lancamentoId)"
+                        ><Unlink class="size-4" aria-hidden="true"
+                      /></Button>
+                    </AppTooltip>
                   </td>
                 </tr>
                 <tr v-if="!parcelas.length">

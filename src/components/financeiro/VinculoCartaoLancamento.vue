@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
 import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
 
@@ -145,19 +146,19 @@ async function salvar(desvincular = false) {
     :mostrar="Boolean(mostrar)"
     :label="atual?.nome ?? 'Vincular cartão'"
   >
-    <Button
-      v-if="mostrar"
-      type="button"
-      variant="outline"
-      size="sm"
-      class="h-8 max-w-full gap-1.5 px-2"
-      :title="atual ? `Gerenciar vínculo com ${atual.nome}` : 'Vincular despesa a uma fatura'"
-      @click="abrir"
-    >
-      <CreditCard class="size-4 shrink-0" aria-hidden="true" /><span class="max-w-32 truncate">{{
-        atual?.nome ?? 'Vincular cartão'
-      }}</span>
-    </Button>
+    <AppTooltip v-if="mostrar" :text="atual ? `Gerenciar vínculo com ${atual.nome}` : 'Vincular despesa a uma fatura'">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        class="h-8 max-w-full gap-1.5 px-2"
+        @click="abrir"
+      >
+        <CreditCard class="size-4 shrink-0" aria-hidden="true" /><span class="max-w-32 truncate">{{
+          atual?.nome ?? 'Vincular cartão'
+        }}</span>
+      </Button>
+    </AppTooltip>
   </slot>
   <template v-if="mostrar">
     <ModalView
