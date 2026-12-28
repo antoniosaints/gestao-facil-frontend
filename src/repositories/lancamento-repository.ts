@@ -120,8 +120,10 @@ export class LancamentosRepository {
     const data = await http.get(`/lancamentos/categorias`)
     return data.data
   }
-  static async listarContas() {
-    const data = await http.get(`/lancamentos/contas`)
+  static async listarContas(previsaoMes?: string) {
+    const data = await http.get(`/lancamentos/contas`, {
+      params: previsaoMes ? { previsaoMes } : undefined,
+    })
     return data.data
   }
   static async get(id: number) {
@@ -262,8 +264,10 @@ export class LancamentosRepository {
   static async estornarParcela(id: number) {
     await http.post(`/lancamentos/parcelas/${id}/estornar`)
   }
-  static async resumoTotal() {
-    const data = await http.get(`/lancamentos/relatorios/totais`)
+  static async resumoTotal(composicao = false) {
+    const data = await http.get(`/lancamentos/relatorios/totais`, {
+      params: composicao ? { composicao: true } : undefined,
+    })
     return data.data
   }
   static async resumoStatusTotal() {
@@ -401,11 +405,12 @@ export class LancamentosRepository {
     const response = await http.post(`/lancamentos/categorias/${id}/mover`, { parentId })
     return response.data
   }
-  static async getSaldoMensal(inicio?: string, fim?: string) {
+  static async getSaldoMensal(inicio?: string, fim?: string, detalhar = false) {
     const data = await http.get(`/lancamentos/graficos/saldo-mensal`, {
       params: {
         ...(inicio ? { inicio } : {}),
         ...(fim ? { fim } : {}),
+        ...(detalhar ? { detalhar: true } : {}),
       },
     })
     return data.data

@@ -27,10 +27,18 @@ vi.mock('@/repositories/venda-repository', () => ({
 }))
 vi.mock('@/repositories/lancamento-repository', () => ({
   LancamentosRepository: {
-    getSaldoMensal: espiao('financeiro.saldoMensal', serie),
-    resumoTotal: espiao('financeiro.resumoTotal', { saldo: 'R$ 10,00', saldoPrevistoMes: 'R$ 25,00', receitas: 'R$ 1', despesas: 'R$ 1' }),
+    getSaldoMensal: espiao('financeiro.saldoMensal', { ...serie, analise: {
+      base: 'PAGAS_POR_VENCIMENTO', inicio: '2026-12-01', fim: '2026-12-31',
+      meses: [{ referencia: '2026-12', label: 'dez/2026', receitas: 100, despesas: 60, saldo: 40, parcelasReceita: 1, parcelasDespesa: 1 }],
+      total: { receitas: 100, despesas: 60, saldo: 40 },
+      comparacao: { inicio: '2026-11-01', fim: '2026-11-30', meses: [], total: { receitas: 0, despesas: 0, saldo: 0 }, variacao: 40 },
+    } }),
+    resumoTotal: espiao('financeiro.resumoTotal', { saldo: 'R$ 10,00', saldoPrevistoMes: 'R$ 25,00', receitas: 'R$ 1', despesas: 'R$ 1', composicaoSaldo: {
+      base: 'SALDO_OPERACIONAL_ATUAL', referencia: '2026-12-22', saldoAtualCentavos: 1000,
+      contas: [{ id: 1, nome: 'Conta operacional', icone: null, corDestaque: null, tipo: 'CONTA', saldoAtualCentavos: 1000 }],
+    } }),
     resumoStatusTotal: espiao('financeiro.status', { pendente: 0, pago: 0 }),
-    getDashboardVisaoGeral: espiao('financeiro.painel', { data: { graficos: { fluxo: serie }, contas: [], assinaturasPagar: { totalPrevistoPeriodo: 0, proximas: [], vencidas: [] } } }),
+    getDashboardVisaoGeral: espiao('financeiro.painel', { data: { graficos: { fluxo: serie }, contas: [], assinaturasPagar: { totalPrevistoPeriodo: 0, totalVencido: 0, quantidadeVencidas: 0, proximas: [], vencidas: [] } } }),
   },
 }))
 vi.mock('@/repositories/produto-repository', () => ({
@@ -107,7 +115,7 @@ beforeAll(async () => { setActivePinia(createPinia()); Dashboard = (await import
 
 async function montarDashboard() {
   const wrapper = mount(Dashboard, {
-    global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, Badge: true, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, PlanejamentoResumoCard: { props: ['tipo'], template: '<div data-planejamento>{{tipo}}</div>' }, ModalView: { template: '<div><slot /></div>' } } },
+    global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, EntityLink: { props: ['label'], template: '<a>{{label}}</a>' }, Badge: true, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, PlanejamentoResumoCard: { props: ['tipo'], template: '<div data-planejamento>{{tipo}}</div>' }, ModalView: { template: '<div><slot /></div>' } } },
   })
   await new Promise((r) => setTimeout(r, 30))
   await nextTick()
@@ -368,4 +376,62 @@ describe('Visibilidade do menu prevalece sobre o layout salvo da dashboard', () 
     expect(wrapper.findAll('[data-planejamento]').map(w => w.text())).toEqual(['caixinhas'])
     wrapper.unmount()
   })
+})
+
+describe('Resumos de obrigações, contas e Serviços', () => {
+  beforeEach(() => { setActivePinia(createPinia()); uiStoreMock = montarUiStore() })
+
+  it('mostra previsto e vencido distintos e preserva saldos e pendências no resumo por conta', async () => {
+    const { DashboardRepository } = await import('@/repositories/dashboard-repository')
+    const { LancamentosRepository } = await import('@/repositories/lancamento-repository')
+    vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout: [
+      { id: 'financeiro:assinaturas-a-pagar', visible: true, order: 0, span: 3 },
+      { id: 'financeiro:resumo-contas', visible: true, order: 1, span: 3 },
+    ], source: 'USER', canCustomize: true })
+    vi.mocked(LancamentosRepository.getDashboardVisaoGeral).mockResolvedValueOnce({ data: {
+      graficos: { fluxo: serie }, contas: [{ contaId: 7, conta: 'Conta principal', icone: null, corDestaque: null, ignorarNosCalculos: true, saldoAtual: 1200.1, saldoPrevisto: -250.4, pendenteReceber: 60, pendentePagar: 70 }],
+      assinaturasPagar: { totalPrevistoPeriodo: 200.2, totalVencido: 700.7, quantidadeVencidas: 7, proximas: [], vencidas: Array.from({ length: 5 }, (_, i) => ({ id: i + 1, nomeServico: `Assinatura ${i + 1}`, valor: 100.1, proximoVencimento: '2020-01-01T03:00:00Z', atrasada: true })) },
+    } } as any)
+    const wrapper = await montarDashboard()
+    const assinaturas = wrapper.get('[data-dashboard-widget="financeiro:assinaturas-a-pagar"]')
+    expect(assinaturas.get('[data-subscriptions-expected]').text()).toMatch(/R\$\s*200,20/)
+    expect(assinaturas.get('[data-subscriptions-overdue]').text()).toMatch(/R\$\s*700,70/)
+    const contas = wrapper.get('[data-dashboard-widget="financeiro:resumo-contas"]')
+    expect(contas.get('[data-account-summary-current]').text()).toMatch(/R\$\s*1.200,10/)
+    expect(contas.get('[data-account-summary-forecast]').text()).toMatch(/-R\$\s*250,40/)
+    expect(contas.text()).toContain('Fora dos cálculos gerais')
+    expect(contas.text()).toMatch(/A receber\s*R\$\s*60,00/)
+    expect(contas.text()).toMatch(/A pagar\s*R\$\s*70,00/)
+  })
+
+  it('reúne Serviços sem duplicar cards e mantém todas as contagens e acesso às ordens', async () => {
+    const { OrdensServicoRepository } = await import('@/repositories/os-repository')
+    vi.mocked(OrdensServicoRepository.getResumo).mockResolvedValueOnce({ data: { qtdAberta: 2, qtdAndamento: 3, qtdFaturada: 4 } } as any)
+    const wrapper = await montarDashboard()
+    expect(wrapper.find('[data-dashboard-widget="kpi:servicos-em-aberto"]').exists()).toBe(false)
+    const servicos = wrapper.get('[data-dashboard-widget="summary:servicos"]')
+    expect(servicos.get('[data-services-open]').text()).toBe('5')
+    expect(servicos.findAll('dt').map(item => item.text())).toEqual(['Abertas', 'Em andamento', 'Faturadas'])
+    expect(servicos.findAll('dd').map(item => item.text())).toEqual(['2', '3', '4'])
+    expect(servicos.get('a').attributes('to')).toBe('/servicos/os')
+    expect(servicos.text()).toContain('Ver ordens de serviço')
+  })
+
+  it.each([[true, false, true], [false, true, true], [false, false, false]])(
+    'migra visibilidade do KPI antigo (%s) e resumo (%s) para um único card (%s)',
+    async (legado, resumo, visivel) => {
+      const { DashboardRepository } = await import('@/repositories/dashboard-repository')
+      vi.mocked(DashboardRepository.getLayout).mockResolvedValueOnce({ layout: [
+        { id: 'kpi:servicos-em-aberto', visible: legado, order: 0, span: 2 },
+        { id: 'summary:servicos', visible: resumo, order: 18, span: 3 },
+      ], source: 'USER', canCustomize: true })
+      const wrapper = await montarDashboard()
+      expect(wrapper.find('[data-dashboard-widget="kpi:servicos-em-aberto"]').exists()).toBe(false)
+      expect(wrapper.find('[data-dashboard-widget="summary:servicos"]').exists()).toBe(visivel)
+      if (legado) {
+        const ids = wrapper.findAll('.dashboard-widget').map(widget => widget.attributes('data-dashboard-widget'))
+        expect(ids.indexOf('summary:servicos')).toBeLessThan(ids.indexOf('kpi:faturamento'))
+      }
+    },
+  )
 })

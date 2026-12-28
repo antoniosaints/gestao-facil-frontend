@@ -8,6 +8,8 @@ import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
 import { formatCurrencyBR } from '@/utils/formatters'
 import { resolveFileUrl } from '@/utils/fileUrl'
+import { formatFinancialMonth } from '@/utils/financialDate'
+import { useContasFinanceirasStore } from '@/stores/lancamentos/useContasFinanceiras'
 
 export const columnsContasFinanceiras: ColumnDef<ContasFinanceiro>[] = [
   {
@@ -15,11 +17,11 @@ export const columnsContasFinanceiras: ColumnDef<ContasFinanceiro>[] = [
     header: ({ column }) =>
       render(DataTableColumnHeader, { column, title: 'Conta' }),
     cell: ({ row }) =>
-      render('div', { class: 'flex items-center gap-3 min-w-[220px]' }, [
+      render('div', { class: 'flex items-center gap-2 min-w-[220px]' }, [
         render(
           'div',
           {
-            class: 'flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border',
+            class: 'flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md border',
             style: {
               backgroundColor: `${row.original.corDestaque || '#2563EB'}14`,
               borderColor: row.original.corDestaque || undefined,
@@ -36,12 +38,14 @@ export const columnsContasFinanceiras: ColumnDef<ContasFinanceiro>[] = [
                 style: { color: row.original.corDestaque || '#2563EB' },
               }),
         ),
-        render('div', { class: 'min-w-0' }, [
-          render(EntityLink, { kind: 'conta', recordId: row.original.id, label: row.original.nome, class: 'font-medium' }),
-          ...(row.original.ignorarNosCalculos
-            ? [render('div', { class: 'text-xs text-muted-foreground' }, 'Fora dos cálculos gerais')]
-            : []),
-          render('div', { class: 'text-xs text-muted-foreground truncate' }, row.original.Uid || `#${row.original.id}`),
+        render('div', { class: 'flex min-w-0 flex-col gap-0.5' }, [
+          render(EntityLink, { kind: 'conta', recordId: row.original.id, label: row.original.nome, class: 'font-medium leading-4' }),
+          render('div', { class: 'flex items-center gap-2 text-xs leading-4 text-muted-foreground' }, [
+            render('span', {}, row.original.Uid || `#${row.original.id}`),
+            ...(row.original.ignorarNosCalculos
+              ? [render('span', {}, '· Fora dos cálculos gerais')]
+              : []),
+          ]),
         ]),
       ]),
   },
@@ -66,6 +70,24 @@ export const columnsContasFinanceiras: ColumnDef<ContasFinanceiro>[] = [
         color: Number(row.original.saldoAtual || 0) >= 0 ? 'green' : 'red',
         capitalize: false,
       }),
+  },
+  {
+    accessorKey: 'saldoPrevisto',
+    header: ({ column }) =>
+      render(DataTableColumnHeader, { column, title: 'Saldo previsto' }),
+    cell: ({ row }) => {
+      const conta = row.original
+      if (conta.saldoPrevisto == null || conta.previsaoMes !== useContasFinanceirasStore().filters.previsaoMes) {
+        return render('span', { class: 'text-muted-foreground' }, '—')
+      }
+      return render('div', {
+        title: `${formatFinancialMonth(conta.previsaoMes)} · Saldo atual + ${formatCurrencyBR(Number(conta.entradasPendentesMes ?? 0))} a receber − ${formatCurrencyBR(Number(conta.saidasPendentesMes ?? 0))} a pagar`,
+      }, [render(BadgeCell, {
+        label: formatCurrencyBR(Number(conta.saldoPrevisto)),
+        color: Number(conta.saldoPrevisto) >= 0 ? 'blue' : 'red',
+        capitalize: false,
+      })])
+    },
   },
   {
     accessorKey: 'acoes',

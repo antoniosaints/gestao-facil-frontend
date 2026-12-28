@@ -766,6 +766,10 @@ export interface ContasFinanceiro {
   corDestaque?: string | null
   saldoInicial: number | string
   saldoAtual?: number | string
+  saldoPrevisto?: number | string
+  previsaoMes?: string
+  entradasPendentesMes?: number | string
+  saidasPendentesMes?: number | string
   ignorarNosCalculos?: boolean
 }
 

@@ -20,7 +20,7 @@ export const ajudaFinanceira = {
   categorias:
     'Compara receitas e despesas pelo vencimento no período, incluindo parcelas pagas e em aberto. Mostra até oito categorias, ordenadas pela soma de entradas e saídas.',
   assinaturas:
-    'O total soma as assinaturas ativas com próximo vencimento no período selecionado. As listas de vencidas e próximas mostram um recorte dos compromissos encontrados, inclusive fora do período.',
+    'O previsto soma assinaturas ativas com próximo vencimento no período selecionado. O total vencido soma todas as assinaturas ativas com vencimento anterior a hoje, inclusive fora do período e além dos cinco itens da prévia. Os totais podem se sobrepor e não devem ser somados. As exclusões e os demais filtros do painel são preservados.',
   contas:
     'Mostra o saldo atual, o previsto e as pendências de cada conta financeira operacional. Caixinhas e cartões têm resumos próprios. Uma conta marcada para ficar fora dos cálculos gerais continua exibindo aqui seu saldo e suas movimentações.',
   contaIndividual:

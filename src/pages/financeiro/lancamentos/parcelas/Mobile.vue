@@ -21,6 +21,7 @@ import ResumoPagina from '../tabela/ResumoPagina.vue'
 import Actions from './Actions.vue'
 import Selecao from './Selecao.vue'
 import ClienteNome from '../components/ClienteNome.vue'
+import CartaoVinculadoIndicador from '../components/CartaoVinculadoIndicador.vue'
 import { getParcelaStatusBadge } from '../tabela/statusBadge'
 import BulkActions from './BulkActions.vue'
 import { useParcelasLote } from './useParcelasLote'
@@ -117,11 +118,14 @@ onMounted(() => load())
         <div class="flex items-start justify-between gap-2">
           <Selecao :data="row" :disabled="loading" class="mt-1 shrink-0" />
           <div class="min-w-0 flex-1">
-            <RouterLink
-              :to="lancamentoLink(row)"
-              class="break-words text-sm font-semibold hover:text-primary"
-              >{{ row.descricao }}</RouterLink
-            >
+            <div class="flex min-w-0 items-center gap-2">
+              <RouterLink
+                :to="lancamentoLink(row)"
+                class="break-words text-sm font-semibold hover:text-primary"
+                >{{ row.descricao }}</RouterLink
+              >
+              <CartaoVinculadoIndicador :parcelas="[row]" />
+            </div>
             <ClienteNome :cliente="row.cliente" />
             <p class="text-xs text-muted-foreground">
               {{ parcelaLabel(row) }} <span v-if="row.ignorado">· Ignorada nos cálculos</span>

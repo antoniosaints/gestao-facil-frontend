@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
+import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
+import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
+import { Switch } from '@/components/ui/switch'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -11,7 +15,7 @@ import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { includesSearchText } from '@/utils/searchText'
 
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, useId } from 'vue'
 import {
   CreditCard,
   ChevronLeft,
@@ -57,17 +61,82 @@ const toast = useToast(),
   rows = ref<CartaoCredito[]>([]),
   search = ref(''),
   arquivados = ref(false)
-const { loading, initialLoading, error, run } = useViewRequest()
+const { loading, initialLoading, hasLoaded, error, run } = useViewRequest()
+const arquivadosSwitchId = useId()
 const filtered = computed(() =>
-  rows.value.filter(
-    (c) =>
-      (arquivados.value || c.ativo) && includesSearchText(c.nome, search.value.toLocaleLowerCase()),
-  ).map(c => ({ ...c, faturaVigente: faturaVigenteDoCartao(c) })),
+  rows.value
+    .filter(
+      (c) =>
+        (arquivados.value || c.ativo) &&
+        includesSearchText(c.nome, search.value.toLocaleLowerCase()),
+    )
+    .map((c) => ({ ...c, faturaVigente: faturaVigenteDoCartao(c) })),
 )
-const total = computed(() => rows.value.filter(c => c.ativo).reduce((n, c) => {
-  const vigente = faturaVigenteDoCartao(c)
-  return n + (vigente ? saldoDaFatura(vigente) : 0)
-}, 0))
+const total = computed(() =>
+  rows.value
+    .filter((c) => c.ativo)
+    .reduce((n, c) => {
+      const vigente = faturaVigenteDoCartao(c)
+      return n + (vigente ? saldoDaFatura(vigente) : 0)
+    }, 0),
+)
+const overviewCards = computed<ListingOverviewCard[]>(() => {
+  const ativos = rows.value.filter((c) => c.ativo)
+  const arquivados = rows.value.length - ativos.length
+  const limite = ativos.reduce((n, c) => n + c.limite, 0)
+  const utilizado = ativos.reduce((n, c) => n + c.utilizado, 0)
+  const disponivel = ativos.reduce((n, c) => n + c.disponivel, 0)
+  const comFatura = ativos.filter((c) => faturaVigenteDoCartao(c))
+  return [
+    {
+      label: 'Faturas vigentes',
+      value: formatCurrencyBR(total.value),
+      description: 'Primeira fatura pendente de cada cartão ativo',
+      chart: {
+        type: 'bar',
+        tone: 'amber',
+        values: [comFatura.length, ativos.length - comFatura.length],
+        labels: ['Com fatura pendente', 'Sem fatura pendente'],
+        description: 'Cartões ativos por situação da fatura',
+        highlight: 0,
+      },
+    },
+    {
+      label: 'Cartões ativos',
+      value: ativos.length.toLocaleString('pt-BR'),
+      description: `${arquivados} arquivado(s)`,
+      chart: {
+        type: 'bar',
+        tone: 'blue',
+        values: [ativos.length, arquivados],
+        labels: ['Ativos', 'Arquivados'],
+        description: 'Cartões por situação',
+        highlight: 0,
+      },
+    },
+    {
+      label: 'Limite total',
+      value: formatCurrencyBR(limite),
+      description: 'Limites dos cartões ativos',
+    },
+    {
+      label: 'Limite disponível',
+      value: formatCurrencyBR(disponivel),
+      description: 'Disponível nos cartões ativos',
+      chart:
+        utilizado >= 0 && disponivel >= 0
+          ? {
+              type: 'bar',
+              tone: 'blue',
+              values: [utilizado, disponivel],
+              labels: ['Utilizado', 'Disponível'],
+              description: 'Limites dos cartões ativos',
+              highlight: 1,
+            }
+          : undefined,
+    },
+  ]
+})
 const today = () => financialDatePayload(financialDateInput())
 async function carregar() {
   await run(
@@ -166,7 +235,9 @@ async function faturas(c: CartaoCredito, page = 1) {
     invoices.value = result
     if (selecionar) {
       const inicial =
-        faturaVigenteDoCartao(c) ?? result.items.find((f) => !f.paga && saldoDaFatura(f) > 0) ?? result.items.at(-1)
+        faturaVigenteDoCartao(c) ??
+        result.items.find((f) => !f.paga && saldoDaFatura(f) > 0) ??
+        result.items.at(-1)
       if (inicial) await detalhes(inicial.id)
       else detailLoading.value = false
     }
@@ -329,14 +400,20 @@ function abrirVinculo(c: CartaoCredito) {
   disponiveis()
 }
 const limiteCartao = useConfirmacaoLimiteCartao()
-watch(linkOpen, open => { if (!open) limiteCartao.cancelar() })
+watch(linkOpen, (open) => {
+  if (!open) limiteCartao.cancelar()
+})
 async function vincular(lancamentoId: number) {
   if (!selected.value || linkBusy.value) return
   linkBusy.value = true
   linkError.value = ''
   try {
     const cardId = selected.value.id
-    const result = await limiteCartao.executar(confirmacao => confirmacao ? repo.vincular(lancamentoId, cardId, confirmacao) : repo.vincular(lancamentoId, cardId))
+    const result = await limiteCartao.executar((confirmacao) =>
+      confirmacao
+        ? repo.vincular(lancamentoId, cardId, confirmacao)
+        : repo.vincular(lancamentoId, cardId),
+    )
     if (result.cancelado) return
     toast.success('Lançamento vinculado às faturas.')
     await disponiveis(available.value.page)
@@ -352,7 +429,13 @@ async function vincular(lancamentoId: number) {
   }
 }
 
-const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arquivados.value }), search, clear: () => { arquivados.value = false } })
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({ arquivados: arquivados.value }),
+  search,
+  clear: () => {
+    arquivados.value = false
+  },
+})
 </script>
 <template>
   <div class="operations-workspace space-y-4">
@@ -376,34 +459,51 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
         ><Button @click="editar()"><Plus class="size-4" />Novo cartão</Button>
       </div>
     </header>
-    <Card
-      ><CardContent class="flex flex-wrap items-center justify-between gap-3 p-4"
-        ><div>
-          <p class="text-xs text-muted-foreground">Faturas vigentes</p>
-          <p class="whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl">
-            {{ formatCurrencyBR(total) }}
-          </p>
-        </div>
-        <p class="max-w-xl text-sm text-muted-foreground">
-          Vincule despesas novas ou já cadastradas. Cada parcela fica na fatura correspondente.
-        </p></CardContent
-      ></Card
+    <CompactMetricRow
+      title="Indicadores de cartões de crédito"
+      description="Totais dos cartões ativos, independentes da busca e do filtro de arquivados."
     >
-    <div class="flex flex-wrap items-center gap-3">
-      <div class="flex w-full min-w-0 items-center gap-2 sm:max-w-xl" aria-label="Busca e limpeza de filtros">
-      <Input
-        v-model="search"
-        aria-label="Buscar cartão"
-        placeholder="Buscar cartão..."
-        class="min-w-0 flex-1"
+      <CompactMetricCard
+        v-for="card in overviewCards"
+        :key="card.label"
+        :label="card.label"
+        :value="hasLoaded ? card.value : '—'"
+        :description="card.description"
+        :chart="card.chart"
+        :loading="initialLoading"
       />
-        <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
-      </div>
-      <label class="flex items-center gap-2 text-sm"
-        ><input v-model="arquivados" type="checkbox" />Mostrar arquivados</label
+      <template #feedback>
+        <p class="mt-2 text-xs text-muted-foreground">
+          Vincule despesas novas ou já cadastradas. Cada parcela fica na fatura correspondente.
+        </p>
+      </template>
+    </CompactMetricRow>
+    <div class="flex flex-wrap items-center gap-3">
+      <div
+        class="flex w-full min-w-0 items-center gap-2 sm:max-w-xl"
+        aria-label="Busca e limpeza de filtros"
       >
+        <Input
+          v-model="search"
+          aria-label="Buscar cartão"
+          placeholder="Buscar cartão..."
+          class="min-w-0 flex-1"
+        />
+        <ActiveFilterStatus
+          inline
+          class="shrink-0"
+          :count="filterFeedback.count.value"
+          @clear="filterFeedback.clear"
+        />
+      </div>
+      <div class="flex items-center gap-2">
+        <Switch :id="arquivadosSwitchId" v-model="arquivados" />
+        <Label :for="arquivadosSwitchId" class="cursor-pointer font-normal"
+          >Mostrar arquivados</Label
+        >
+      </div>
     </div>
-<div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Skeleton v-for="i in 3" :key="i" class="h-60 rounded-xl" />
     </div>
     <div v-else-if="error" role="alert" class="space-y-2 rounded-lg border p-4 text-sm">
@@ -435,7 +535,10 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
               <p class="mt-1 text-xs text-muted-foreground">
                 {{ c.bandeira || 'Cartão de crédito' }}{{ !c.ativo ? ' · Arquivado' : '' }}
               </p>
-              <p class="mt-2 whitespace-nowrap text-sm font-medium tracking-[0.12em] tabular-nums" :aria-label="c.final ? `Final ${c.final}` : 'Final não informado'">
+              <p
+                class="mt-2 whitespace-nowrap text-sm font-medium tracking-[0.12em] tabular-nums"
+                :aria-label="c.final ? `Final ${c.final}` : 'Final não informado'"
+              >
                 •••• •••• •••• {{ c.final || '••••' }}
               </p>
             </div>
@@ -446,9 +549,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
           <div class="grid gap-2 text-sm">
             <div class="flex flex-wrap justify-between gap-1">
               <span class="text-muted-foreground">Fatura vigente</span
-              ><span class="font-semibold tabular-nums">{{ formatCurrencyBR(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0) }}</span>
+              ><span class="font-semibold tabular-nums">{{
+                formatCurrencyBR(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0)
+              }}</span>
             </div>
-            <p v-if="c.faturaVigente" class="-mt-1 text-xs text-muted-foreground">{{ formatFinancialMonth(c.faturaVigente.referencia) }}</p>
+            <p v-if="c.faturaVigente" class="-mt-1 text-xs text-muted-foreground">
+              {{ formatFinancialMonth(c.faturaVigente.referencia) }}
+            </p>
             <template v-if="c.limite"
               ><div class="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
@@ -481,7 +588,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
               class="font-medium text-amber-600 dark:text-amber-400"
             >
               ·
-              {{ c.faturaVigente!.vencimento < today() ? 'Fatura vencida' : 'Pagamento próximo' }}</span
+              {{
+                c.faturaVigente!.vencimento < today() ? 'Fatura vencida' : 'Pagamento próximo'
+              }}</span
             >
           </p>
           <div class="flex flex-wrap gap-2">
@@ -751,8 +860,8 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
         </form>
         <p class="text-xs text-muted-foreground">{{ available.total }} despesa(s) encontrada(s).</p>
         <p class="text-xs text-muted-foreground">
-          Somente as parcelas pendentes serão vinculadas. As já pagas mantêm seu histórico.
-          Se uma fatura já estiver paga, o parcelamento seguirá nos próximos meses disponíveis.
+          Somente as parcelas pendentes serão vinculadas. As já pagas mantêm seu histórico. Se uma
+          fatura já estiver paga, o parcelamento seguirá nos próximos meses disponíveis.
         </p>
         <p v-if="linkError" role="alert" class="text-sm text-destructive">{{ linkError }}</p>
       </div>
@@ -833,6 +942,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivados: arq
         </div>
       </template>
     </ModalView>
-    <ConfirmarLimiteCartaoDialog :aviso="limiteCartao.aviso.value" @decisao="limiteCartao.responder" />
+    <ConfirmarLimiteCartaoDialog
+      :aviso="limiteCartao.aviso.value"
+      @decisao="limiteCartao.responder"
+    />
   </div>
 </template>

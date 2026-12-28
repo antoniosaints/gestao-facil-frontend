@@ -8,6 +8,7 @@ import Actions from './Actions.vue'
 import ParcelaBadge from './ParcelaBadge.vue'
 import Selecao from './Selecao.vue'
 import ClienteNome from '../components/ClienteNome.vue'
+import CartaoVinculadoIndicador from '../components/CartaoVinculadoIndicador.vue'
 import type { ModalidadeLancamento } from '../tabela/modalidade'
 import { getParcelaStatusBadge } from '../tabela/statusBadge'
 import { ArrowUpRightSquare, Calendar, EyeOff } from 'lucide-vue-next'
@@ -36,7 +37,7 @@ export interface ParcelaListing {
   contasFinanceiroId?: number | null
   clienteId?: number | null
   cliente?: { id: number; nome: string } | null
-  cartaoVinculo?: { fatura: { referencia: string; paga: boolean } } | null
+  cartaoVinculo?: { fatura: { referencia: string; paga: boolean; cartao?: { id?: number; nome: string; final: string | null } } } | null
   CobrancasFinanceiras?: { id: number; externalLink: string | null }[]
 }
 
@@ -93,6 +94,7 @@ export const columnsParcelas: ColumnDef<ParcelaListing>[] = [
               h(ArrowUpRightSquare, { class: 'h-4 w-4 shrink-0 text-muted-foreground' }),
             ],
           ),
+          h(CartaoVinculadoIndicador, { parcelas: [row] }),
           h('span', { class: 'shrink-0 text-xs text-muted-foreground' }, parcelaLabel(row)),
         ]),
         h(ClienteNome, { cliente: row.cliente }),

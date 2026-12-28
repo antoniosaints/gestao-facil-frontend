@@ -10,6 +10,8 @@ Regressões: `node node_modules/vitest/vitest.mjs run src/utils/axiosRefresh.spe
 
 ## Busca e limpeza nas listagens
 
+Na Dashboard, **Saldo mensal** usa barras de receitas/despesas e linha de resultado com valores visíveis nos pontos, comparando meses de vencimento com um intervalo anterior do mesmo tamanho. **Participação por conta** usa a mesma resposta do Saldo financeiro e mostra valores com sinal e pesos absolutos, inclusive quando o saldo líquido é zero. As bases continuam distintas e explícitas no subtítulo/ajuda, com o gráfico mensal compacto e sem grandes blocos de texto. Contratos e validação em [src/pages/dashboard/README.md](src/pages/dashboard/README.md).
+
 **Limpar filtros** fica ao lado da busca em um grupo horizontal que pode reduzir a largura do campo sem separar o botão. A regra é compartilhada por `DataTable`, inclusive tabelas compactas e tabelas com filtros fornecidos pela página, com um único controle desktop por contexto. A limpeza móvel permanece na barra inferior. Categorias financeiras (inclusive busca por ID, como `#53`), listagens próprias da Arena, Inadimplência, Cartões, Caixinhas, Combos, Peças, Contatos e Salão seguem o mesmo agrupamento onde possuem busca própria. Os demais filtros e ações podem mudar de linha para acomodar telas estreitas.
 
 ## Listagem financeira
@@ -50,9 +52,15 @@ A listagem de clientes tem um medidor de score de 0 a 100, com total a receber n
 
 ## Caixinhas e cartões no financeiro
 
+Em **Empréstimos**, os cards do mesmo modelo de Lançamentos mostram total emprestado, recebido, a receber e em atraso para todos os resultados da busca/filtros. Clicar na linha abre o detalhe correspondente; clicar no nome do cliente mantém a navegação ao perfil. Critérios e validação em [src/pages/financeiro/emprestimos/README.md](src/pages/financeiro/emprestimos/README.md).
+
+Em **Contas financeiras**, a busca possui um seletor mensal iniciado no mês atual. A coluna e o resumo **Saldo previsto** acompanham essa referência, somando ao saldo atual as receitas em aberto e descontando as despesas em aberto com vencimento no mês. Regras de inclusão, ordenação e estados estão no [README de contas financeiras](src/pages/financeiro/contas/README.md#previsão-mensal).
+
 No painel, os resumos compactos de caixinhas e cartões ficam abaixo dos indicadores e antes dos gráficos. Cada resumo exibe até dois itens e oferece acesso à listagem completa. Cartões aparecem uma vez por cartão, com o total aberto e o próximo vencimento. O dinheiro guardado nas caixinhas fica separado do saldo do painel; o resumo por conta financeira é exclusivo das contas operacionais.
 
 Em `/financeiro/cartoes`, cada card mostra limite, valor disponível, total aberto e próximo vencimento. **Ver faturas** abre o histórico mensal com detalhes e pagamento; as faturas deixam de ocupar blocos dentro do card. **Vincular despesa** permite buscar por descrição ou código e percorrer todas as páginas de despesas elegíveis, sem limitar ao mês do painel. Faturas e movimentações gerenciadas não são despesas elegíveis. Os formulários de caixinhas/cartões incluem exemplos nos campos de texto, valores e dias; os seletores têm nomes acessíveis próprios e placeholders que orientam a seleção.
+
+As telas de Caixinhas e Cartões de crédito usam switches para mostrar arquivados e os mesmos cards compactos do resumo de Lançamentos. Preservam **Total guardado** e **Faturas vigentes**, acrescentando indicadores das metas/lembretes e dos limites dos cartões com os dados já carregados. Critérios dos totais, filtros e estados estão no [README de planejamento financeiro](src/pages/financeiro/planejamento/README.md).
 
 Regressão dos formulários, pagamentos e paginação de despesas: `npx vitest run src/pages/financeiro/planejamento/Planejamento.spec.ts`.
 

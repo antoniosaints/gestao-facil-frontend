@@ -16,6 +16,7 @@ import { getResumoValorLancamento } from './valorExibido'
 import ParcelaBadge from '../parcelas/ParcelaBadge.vue'
 import { getLancamentoStatusBadge } from './statusBadge'
 import ClienteNome from '../components/ClienteNome.vue'
+import CartaoVinculadoIndicador from '../components/CartaoVinculadoIndicador.vue'
 import { getModalidadeLancamento } from './modalidade'
 const store = useLancamentosStore()
 export const columnsLancamentos: ColumnDef<
@@ -109,6 +110,7 @@ export const columnsLancamentos: ColumnDef<
                 : `${row.getValue('descricao') as string}`,
             ),
 
+            render(CartaoVinculadoIndicador, { parcelas: row.original.parcelas }),
             render(
               'div',
               {

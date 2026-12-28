@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
+import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
+import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
+import { Switch } from '@/components/ui/switch'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -8,7 +12,7 @@ import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { includesSearchText } from '@/utils/searchText'
 
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
 import {
   PiggyBank,
   Plus,
@@ -58,15 +62,79 @@ const toast = useToast(),
   rows = ref<Caixinha[]>([]),
   search = ref(''),
   arquivadas = ref(false)
-const { loading, initialLoading, error, run } = useViewRequest()
+const { loading, initialLoading, hasLoaded, error, run } = useViewRequest()
+const arquivadasSwitchId = useId()
 const filtered = computed(() =>
   rows.value.filter(
     (c) =>
-      (arquivadas.value || c.ativa) &&
-      includesSearchText(c.nome, search.value.toLocaleLowerCase()),
+      (arquivadas.value || c.ativa) && includesSearchText(c.nome, search.value.toLocaleLowerCase()),
   ),
 )
 const total = computed(() => rows.value.reduce((n, c) => n + c.saldo, 0))
+const overviewCards = computed<ListingOverviewCard[]>(() => {
+  const ativas = rows.value.filter((c) => c.ativa)
+  const arquivadas = rows.value.filter((c) => !c.ativa)
+  const metas = ativas.filter((c) => c.metaValor != null && c.metaValor > 0)
+  const alcancadas = metas.filter((c) => c.saldo >= c.metaValor!)
+  const lembretes = ativas.filter((c) => c.lembrete)
+  const pendentes = lembretes.filter((c) => c.lembrete!.pendente)
+  return [
+    {
+      label: 'Total guardado',
+      value: formatCurrencyBR(total.value),
+      description: 'Saldo de todas as caixinhas',
+      chart: {
+        type: 'bar',
+        tone: 'green',
+        values: [
+          ativas.reduce((n, c) => n + c.saldo, 0),
+          arquivadas.reduce((n, c) => n + c.saldo, 0),
+        ],
+        labels: ['Ativas', 'Arquivadas'],
+        description: 'Saldo guardado por situação',
+      },
+    },
+    {
+      label: 'Caixinhas ativas',
+      value: ativas.length.toLocaleString('pt-BR'),
+      description: `${arquivadas.length} arquivada(s)`,
+      chart: {
+        type: 'bar',
+        tone: 'blue',
+        values: [ativas.length, arquivadas.length],
+        labels: ['Ativas', 'Arquivadas'],
+        description: 'Caixinhas por situação',
+        highlight: 0,
+      },
+    },
+    {
+      label: 'Metas alcançadas',
+      value: alcancadas.length.toLocaleString('pt-BR'),
+      description: `De ${metas.length} meta(s) em caixinhas ativas`,
+      chart: {
+        type: 'bar',
+        tone: 'green',
+        values: [alcancadas.length, metas.length - alcancadas.length],
+        labels: ['Alcançadas', 'Em andamento'],
+        description: 'Metas das caixinhas ativas',
+        highlight: 0,
+      },
+    },
+    {
+      label: 'Lembretes pendentes',
+      value: pendentes.length.toLocaleString('pt-BR'),
+      description: 'Depósitos aguardando confirmação',
+      chart: {
+        type: 'bar',
+        tone: 'amber',
+        values: [pendentes.length, lembretes.length - pendentes.length],
+        labels: ['Pendentes', 'Programados'],
+        description: 'Lembretes das caixinhas ativas',
+        highlight: 0,
+      },
+    },
+  ]
+})
 async function carregar() {
   await run(
     (signal) => repo.caixinhas(signal),
@@ -264,7 +332,13 @@ async function historico(row: Caixinha, page = 1) {
 const metaPercentual = (c: Caixinha) =>
   c.metaValor ? Math.min(100, (c.saldo / c.metaValor) * 100) : 0
 
-const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivadas: arquivadas.value }), search, clear: () => { arquivadas.value = false } })
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({ arquivadas: arquivadas.value }),
+  search,
+  clear: () => {
+    arquivadas.value = false
+  },
+})
 </script>
 <template>
   <div class="operations-workspace space-y-4">
@@ -288,35 +362,51 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivadas: arq
         ><Button @click="editar()"><Plus class="size-4" />Nova caixinha</Button>
       </div>
     </header>
-    <Card
-      ><CardContent class="flex flex-wrap items-center justify-between gap-3 p-4"
-        ><div>
-          <p class="text-xs text-muted-foreground">Total guardado</p>
-          <p class="whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl">
-            {{ formatCurrencyBR(total) }}
-          </p>
-        </div>
-        <p class="max-w-xl text-sm text-muted-foreground">
-          Os agendamentos são lembretes. Nenhum valor é depositado sem a sua confirmação.
-        </p></CardContent
-      ></Card
+    <CompactMetricRow
+      title="Indicadores de caixinhas"
+      description="Total guardado de todas as caixinhas e indicadores das ativas, independentes da busca e do filtro de arquivadas."
     >
-    <div class="flex flex-wrap items-center gap-3">
-      <div class="flex w-full min-w-0 items-center gap-2 sm:max-w-xl" aria-label="Busca e limpeza de filtros">
-      <Input
-        v-model="search"
-        aria-label="Buscar caixinha"
-        placeholder="Buscar caixinha..."
-        class="min-w-0 flex-1"
+      <CompactMetricCard
+        v-for="card in overviewCards"
+        :key="card.label"
+        :label="card.label"
+        :value="hasLoaded ? card.value : '—'"
+        :description="card.description"
+        :chart="card.chart"
+        :loading="initialLoading"
       />
-        <ActiveFilterStatus inline class="shrink-0" :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
-      </div>
-      <label class="flex items-center gap-2 text-sm"
-        ><input v-model="arquivadas" type="checkbox" class="accent-primary" />Mostrar
-        arquivadas</label
+      <template #feedback>
+        <p class="mt-2 text-xs text-muted-foreground">
+          Os agendamentos são lembretes. Nenhum valor é depositado sem a sua confirmação.
+        </p>
+      </template>
+    </CompactMetricRow>
+    <div class="flex flex-wrap items-center gap-3">
+      <div
+        class="flex w-full min-w-0 items-center gap-2 sm:max-w-xl"
+        aria-label="Busca e limpeza de filtros"
       >
+        <Input
+          v-model="search"
+          aria-label="Buscar caixinha"
+          placeholder="Buscar caixinha..."
+          class="min-w-0 flex-1"
+        />
+        <ActiveFilterStatus
+          inline
+          class="shrink-0"
+          :count="filterFeedback.count.value"
+          @clear="filterFeedback.clear"
+        />
+      </div>
+      <div class="flex items-center gap-2">
+        <Switch :id="arquivadasSwitchId" v-model="arquivadas" />
+        <Label :for="arquivadasSwitchId" class="cursor-pointer font-normal"
+          >Mostrar arquivadas</Label
+        >
+      </div>
     </div>
-<div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div v-if="initialLoading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Skeleton v-for="i in 3" :key="i" class="h-64 rounded-xl" />
     </div>
     <div v-else-if="error" role="alert" class="space-y-2 rounded-lg border p-4 text-sm">
@@ -508,7 +598,12 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivadas: arq
             </div>
             <div>
               <Label for="dp-input-caixinha-data">Data da meta</Label
-              ><Calendarpicker :required="false" id="caixinha-data" v-model="form.metaData" model-type="yyyy-MM-dd" />
+              ><Calendarpicker
+                :required="false"
+                id="caixinha-data"
+                v-model="form.metaData"
+                model-type="yyyy-MM-dd"
+              />
             </div>
           </div>
           <div>
@@ -643,7 +738,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivadas: arq
             </div>
             <div>
               <Label for="dp-input-movimento-data">Data *</Label
-              ><Calendarpicker id="movimento-data" v-model="move.data" model-type="yyyy-MM-dd" :max-date="today()" required />
+              ><Calendarpicker
+                id="movimento-data"
+                v-model="move.data"
+                model-type="yyyy-MM-dd"
+                :max-date="today()"
+                required
+              />
             </div>
           </div>
           <div>
@@ -656,7 +757,8 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ arquivadas: arq
             />
           </div>
           <p v-if="move.agendado" class="rounded-lg border bg-muted/30 p-3 text-sm">
-            Este depósito confirma o agendamento de {{ formatFinancialMonth(selected?.lembrete?.competencia) }}.
+            Este depósito confirma o agendamento de
+            {{ formatFinancialMonth(selected?.lembrete?.competencia) }}.
           </p>
         </fieldset>
         <p v-if="moveError" role="alert" class="text-sm text-destructive">{{ moveError }}</p>

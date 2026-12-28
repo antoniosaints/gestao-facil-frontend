@@ -2,6 +2,10 @@
 
 A visão por lançamentos organiza as colunas em seleção, descrição, categoria, tipo, status, valor, vencimento, quitação e ações. Os IDs das colunas, visibilidade salva, links, badges e regras de valor/data são preservados.
 
+`components/CartaoVinculadoIndicador.vue` identifica com um ícone de cartão ao lado da descrição os lançamentos que possuem parcela vinculada a uma fatura (`cartaoVinculo.fatura`). O indicador aparece nas visões agrupada e por parcelas, no desktop e no mobile, sem acrescentar coluna ou aumentar a altura das linhas. Na visão agrupada considera todas as parcelas e reúne os vínculos sem repetir cartão/competência; na visão por parcelas considera apenas a parcela exibida. O tooltip nativo e o nome acessível informam o cartão, os quatro últimos dígitos e a competência da fatura. A identificação permanece após a quitação; apenas escolher a forma de pagamento `CREDITO`, sem vínculo com fatura, não exibe o ícone. Reutiliza os dados existentes da API, sem alterar o contrato ou a navegação.
+
+Validação do indicador: `npx vitest run src/pages/financeiro/lancamentos/components/CartaoVinculadoIndicador.spec.ts src/pages/financeiro/lancamentos/tabela/Mobile.spec.ts src/pages/financeiro/lancamentos/parcelas/Mobile.spec.ts --maxWorkers=1`. A prévia `qa:clientes`, em `/#/financeiro`, inclui Curso e Monitor vinculados a faturas e Cadeira com pagamento em crédito sem vínculo, para conferir as duas situações nas duas visões.
+
 Nas tabelas agrupada e por parcelas, a descrição usa recuo interno esquerdo de 12 px (`pl-3`), igual ao botão de ordenação do cabeçalho **Descrição**, mantendo a altura compacta das linhas.
 
 **Conta padrão em massa na visão por lançamentos:** `tabela/BulkActionsLancamentos.vue` oferece **Conta padrão** junto de Categoria e Cliente. O diálogo exige uma conta operacional do seletor `/lancamentos/contas/select2`, captura os IDs ao abrir e confirma o escopo antes de enviar `contasFinanceiroId` a `POST /lancamentos/alterar-em-massa`. Durante confirmação/envio, bloqueia ações duplicadas e fechamento do diálogo. Sucesso limpa a seleção e atualiza a tabela; falha mantém o formulário, os IDs e o motivo do backend.

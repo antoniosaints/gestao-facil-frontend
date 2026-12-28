@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useLowColorChart } from '@/composables/useLowColorChart'
 import { computed } from 'vue'
+import type { Plugin } from 'chart.js'
 import { usePreferredReducedMotion } from '@vueuse/core'
 const reducedMotion = usePreferredReducedMotion()
 
@@ -10,6 +11,7 @@ import {
   Legend,
   BarElement,
   LineElement,
+  LineController,
   CategoryScale,
   PointElement,
   Filler,
@@ -19,11 +21,12 @@ import { ChartJS } from './chartDefaults'
 import { Bar } from 'vue-chartjs'
 
 // Registrando componentes do ChartJS
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement, Filler)
+ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement, LineController, Filler)
 
 const props = defineProps<{
   data: any,
-  options?: any
+  options?: any,
+  plugins?: Plugin<'bar'>[]
 }>()
 const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'bar')
 const motionOptions = computed(() => ({
@@ -33,5 +36,5 @@ const motionOptions = computed(() => ({
 </script>
 
 <template>
-  <Bar :key="chartKey" :data="displayData" :options="motionOptions" />
+  <Bar :key="chartKey" :data="displayData" :options="motionOptions" :plugins="plugins" />
 </template>

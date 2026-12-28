@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
+import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
+import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -28,10 +31,12 @@ import ModalConta from './ModalConta.vue'
 import ContaActions from './tabela/Actions.vue'
 import { RouterLink } from 'vue-router'
 import Tabela from './tabela/Tabela.vue'
+import PrevisaoMes from './PrevisaoMes.vue'
 import { useContasFinanceirasStore } from '@/stores/lancamentos/useContasFinanceiras'
 import { useSocketEvent } from '@/composables/useSocketEvent'
 import { formatCurrencyBR } from '@/utils/formatters'
 import { resolveFileUrl } from '@/utils/fileUrl'
+import { financialDateKey, formatFinancialMonth } from '@/utils/financialDate'
 
 const uiStore = useUiStore()
 const store = useContasFinanceirasStore()
@@ -39,20 +44,95 @@ const toast = useToast()
 
 const contas = ref<ContasFinanceiro[]>([])
 const loading = ref(false)
+const hasLoaded = ref(false)
+const loadedMonth = ref('')
+let latestRequest = 0
 const search = ref('')
 const showSearchModal = ref(false)
+
+const overviewCards = computed<ListingOverviewCard[]>(() => {
+  const consideradas = contas.value.filter((c) => !c.ignorarNosCalculos)
+  const excluidas = contas.value.length - consideradas.length
+  const soma = (campo: 'saldoAtual' | 'saldoInicial' | 'saldoPrevisto') =>
+    consideradas.reduce(
+      (total, conta) => total + Math.round(Number(conta[campo] ?? conta.saldoInicial ?? 0) * 100),
+      0,
+    ) / 100
+  const positivas = consideradas.filter(
+    (c) => Number(c.saldoAtual ?? c.saldoInicial ?? 0) > 0,
+  ).length
+  const negativas = consideradas.filter(
+    (c) => Number(c.saldoAtual ?? c.saldoInicial ?? 0) < 0,
+  ).length
+  return [
+    {
+      label: 'Saldo atual',
+      value: formatCurrencyBR(soma('saldoAtual')),
+      description: 'Contas incluídas nos cálculos gerais',
+      chart: {
+        type: 'bar',
+        tone: 'blue',
+        values: [positivas, consideradas.length - positivas - negativas, negativas],
+        labels: ['Saldo positivo', 'Saldo zerado', 'Saldo negativo'],
+        description: 'Contas incluídas por situação do saldo',
+      },
+    },
+    {
+      label: 'Saldo previsto',
+      value: loadedMonth.value === store.filters.previsaoMes && consideradas.every((c) => c.saldoPrevisto != null)
+        ? formatCurrencyBR(soma('saldoPrevisto')) : '—',
+      description: `Em aberto · ${formatFinancialMonth(store.filters.previsaoMes, 'numeric')}`,
+    },
+    {
+      label: 'Saldo inicial',
+      value: formatCurrencyBR(soma('saldoInicial')),
+      description: 'Contas incluídas nos cálculos gerais',
+    },
+    {
+      label: 'Contas cadastradas',
+      value: contas.value.length.toLocaleString('pt-BR'),
+      description: `${consideradas.length} nos cálculos gerais`,
+      chart: {
+        type: 'bar',
+        tone: 'blue',
+        values: [consideradas.length, excluidas],
+        labels: ['Incluídas', 'Fora dos cálculos'],
+        description: 'Contas por participação nos cálculos',
+        highlight: 0,
+      },
+    },
+    {
+      label: 'Fora dos cálculos',
+      value: excluidas.toLocaleString('pt-BR'),
+      description: 'Não compõem os saldos do resumo',
+      chart: {
+        type: 'bar',
+        tone: 'amber',
+        values: [consideradas.length, excluidas],
+        labels: ['Incluídas', 'Fora dos cálculos'],
+        description: 'Contas por participação nos cálculos',
+        highlight: 1,
+      },
+    },
+  ]
+})
 
 const contasFiltradas = computed(() => {
   const term = search.value.trim().toLowerCase()
   if (!term) return contas.value
 
-  return contas.value.filter((item) => includesSearchText(`${item.nome} ${item.id} ${item.Uid || ''}`, term))
+  return contas.value.filter((item) =>
+    includesSearchText(`${item.nome} ${item.id} ${item.Uid || ''}`, term),
+  )
 })
 
 async function loadContas() {
+  const requestId = ++latestRequest
+  const mes = store.filters.previsaoMes
   try {
     loading.value = true
-    const response = await LancamentosRepository.listarContas()
+    const response = await LancamentosRepository.listarContas(mes)
+    if (requestId !== latestRequest) return
     contas.value = (response.data ?? []).map((item: ContasFinanceiro) => ({
       id: Number(item.id),
       Uid: item.Uid,
@@ -61,13 +141,20 @@ async function loadContas() {
       corDestaque: item.corDestaque ?? null,
       saldoInicial: item.saldoInicial ?? 0,
       saldoAtual: item.saldoAtual ?? item.saldoInicial ?? 0,
+      saldoPrevisto: item.saldoPrevisto,
+      previsaoMes: item.previsaoMes,
+      entradasPendentesMes: item.entradasPendentesMes,
+      saidasPendentesMes: item.saidasPendentesMes,
       ignorarNosCalculos: item.ignorarNosCalculos,
     }))
+    hasLoaded.value = true
+    loadedMonth.value = mes
   } catch (error) {
+    if (requestId !== latestRequest) return
     console.log(error)
     toast.error('Erro ao carregar as contas')
   } finally {
-    loading.value = false
+    if (requestId === latestRequest) loading.value = false
   }
 }
 
@@ -85,7 +172,7 @@ function clearSearch() {
 }
 
 watch(
-  () => store.filters.update,
+  () => [store.filters.update, store.filters.previsaoMes],
   () => {
     loadContas()
   },
@@ -95,22 +182,35 @@ useSocketEvent('financeiro:updated', () => {
   loadContas()
 })
 
-onMounted(loadContas)
+onMounted(() => {
+  // A referência mensal começa no mês financeiro atual ao entrar na tela.
+  const mesAtual = financialDateKey().slice(0, 7)
+  if (store.filters.previsaoMes !== mesAtual) store.filters.previsaoMes = mesAtual
+  else void loadContas()
+})
 
-const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearSearch(); store.updateTable() },
+const filterFeedback = provideFilterFeedback({
+  filters: () => store.filters,
+  ignore: ['previsaoMes'],
+  clear: () => {
+    clearSearch()
+    store.updateTable()
+  },
   search: search,
 })
 </script>
 
 <template>
-  <div class="operations-workspace">
-    <div class="mb-4 flex flex-col justify-between gap-2 md:flex-row">
+  <div class="operations-workspace space-y-4">
+    <div class="flex flex-col justify-between gap-2 md:flex-row">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
           <Wallet class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
           Contas financeiras
         </h2>
-        <p class="text-sm text-muted-foreground">Gerencie as contas usadas para movimentação e pagamento</p>
+        <p class="text-sm text-muted-foreground">
+          Gerencie as contas usadas para movimentação e pagamento
+        </p>
       </div>
       <div class="hidden items-center justify-between gap-2 md:flex">
         <button
@@ -121,19 +221,47 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
           <BadgePlus class="inline-flex h-5 w-5" />
           <span class="hidden md:inline">Nova conta</span>
         </button>
-        <button @click="store.updateTable" class="rounded-md border border-border bg-background px-2 py-1.5 text-sm">
+        <button
+          @click="store.updateTable"
+          class="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+        >
           <RotateCw class="h-5 w-5" />
         </button>
       </div>
     </div>
 
-    <div v-if="!uiStore.isMobile" class="hidden overflow-x-auto rounded-lg md:block">
+    <CompactMetricRow
+      title="Indicadores de contas financeiras"
+      description="Saldos das contas operacionais incluídas nos cálculos gerais e quantidade de todas as contas, independentes da busca e da paginação."
+    >
+      <CompactMetricCard
+        v-for="card in overviewCards"
+        :key="card.label"
+        :label="card.label"
+        :value="hasLoaded ? card.value : '—'"
+        :description="card.description"
+        :chart="card.chart"
+        :loading="loading && !hasLoaded"
+      />
+    </CompactMetricRow>
+
+    <p class="text-xs text-muted-foreground">
+      Previsão de {{ formatFinancialMonth(store.filters.previsaoMes) }}: saldo atual + receitas em aberto − despesas em aberto com vencimento no mês, incluindo as vencidas.
+    </p>
+
+    <div v-if="!uiStore.isMobile" class="hidden rounded-lg md:block">
       <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
       <Tabela />
     </div>
 
     <div v-else class="flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-auto md:max-h-full">
-      <div class="text-xs text-muted-foreground">{{ contasFiltradas.length }} conta(s) encontrada(s)</div>
+      <div class="flex min-w-0 items-center gap-2">
+        <Input v-model="search" type="search" aria-label="Buscar contas" placeholder="Buscar conta..." class="min-w-0 flex-1" />
+        <div class="w-48 min-w-0 shrink-0"><PrevisaoMes /></div>
+      </div>
+      <div class="text-xs text-muted-foreground">
+        {{ contasFiltradas.length }} conta(s) encontrada(s)
+      </div>
 
       <div v-if="loading && !contasFiltradas.length" class="rounded-2xl border border-border p-6">
         <Empty>
@@ -148,14 +276,19 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
       </div>
 
       <div v-else class="flex flex-col gap-2">
-        <div v-if="!loading && !contasFiltradas.length" class="rounded-2xl border border-border p-6">
+        <div
+          v-if="!loading && !contasFiltradas.length"
+          class="rounded-2xl border border-border p-6"
+        >
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <BadgeQuestionMark />
               </EmptyMedia>
               <EmptyTitle>Nenhuma conta encontrada</EmptyTitle>
-              <EmptyDescription>Cadastre contas para usar nos lançamentos e pagamentos.</EmptyDescription>
+              <EmptyDescription
+                >Cadastre contas para usar nos lançamentos e pagamentos.</EmptyDescription
+              >
             </EmptyHeader>
           </Empty>
         </div>
@@ -169,7 +302,10 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
             <div class="flex items-start gap-3">
               <div
                 class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border"
-                :style="{ backgroundColor: `${item.corDestaque || '#2563EB'}14`, borderColor: item.corDestaque || undefined }"
+                :style="{
+                  backgroundColor: `${item.corDestaque || '#2563EB'}14`,
+                  borderColor: item.corDestaque || undefined,
+                }"
               >
                 <img
                   v-if="item.icone"
@@ -180,21 +316,39 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
                 <Wallet v-else class="h-5 w-5" :style="{ color: item.corDestaque || '#2563EB' }" />
               </div>
               <div>
-                <div class="text-sm font-semibold text-foreground">{{ item.Uid || `#${item.id}` }}</div>
+                <div class="text-sm font-semibold text-foreground">
+                  {{ item.Uid || `#${item.id}` }}
+                </div>
                 <div class="text-sm font-medium text-foreground">{{ item.nome }}</div>
-                <div class="text-xs text-muted-foreground">Saldo inicial: {{ formatCurrencyBR(Number(item.saldoInicial || 0)) }}</div>
+                <div class="text-xs text-muted-foreground">
+                  Saldo inicial: {{ formatCurrencyBR(Number(item.saldoInicial || 0)) }}
+                </div>
               </div>
             </div>
             <div v-if="item.ignorarNosCalculos" class="text-right text-xs text-muted-foreground">
               Fora dos cálculos gerais
             </div>
           </div>
-          <div class="mt-3 text-sm font-semibold" :class="Number(item.saldoAtual || 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'">
+          <div
+            class="mt-3 text-sm font-semibold"
+            :class="Number(item.saldoAtual || 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'"
+          >
             Saldo atual: {{ formatCurrencyBR(Number(item.saldoAtual || 0)) }}
           </div>
-          <div class="text-xs text-muted-foreground">Use os detalhes para acompanhar entradas, saídas e pendências da conta.</div>
+          <div class="text-xs text-muted-foreground">
+            <span class="font-medium text-foreground">Saldo previsto: {{ item.previsaoMes === store.filters.previsaoMes && item.saldoPrevisto != null ? formatCurrencyBR(Number(item.saldoPrevisto)) : '—' }}</span>
+            <span class="block">A receber no mês: {{ item.previsaoMes === store.filters.previsaoMes ? formatCurrencyBR(Number(item.entradasPendentesMes ?? 0)) : '—' }} · A pagar: {{ item.previsaoMes === store.filters.previsaoMes ? formatCurrencyBR(Number(item.saidasPendentesMes ?? 0)) : '—' }}</span>
+          </div>
+          <div class="text-xs text-muted-foreground">
+            Use os detalhes para acompanhar entradas, saídas e pendências da conta.
+          </div>
           <div class="mt-3 flex items-center justify-between gap-2">
-            <Button v-if="item.id && uiStore.permissoes.financeiro.visualizar" as-child size="sm" variant="outline">
+            <Button
+              v-if="item.id && uiStore.permissoes.financeiro.visualizar"
+              as-child
+              size="sm"
+              variant="outline"
+            >
               <RouterLink :to="{ name: 'financeiro-conta-detalhes', params: { id: item.id } }">
                 Detalhes
               </RouterLink>
@@ -205,7 +359,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
       </div>
     </div>
 
-    <ModalView content-class="operations-dialog" v-model:open="showSearchModal" title="Buscar contas" description="Encontre uma conta pelo nome ou identificador." mobile-variant="dialog">
+    <ModalView
+      content-class="operations-dialog"
+      v-model:open="showSearchModal"
+      title="Buscar contas"
+      description="Encontre uma conta pelo nome ou identificador."
+      mobile-variant="dialog"
+    >
       <div class="space-y-3 px-4">
         <Input
           v-model="search"
@@ -256,7 +416,11 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
       </button>
     </MobileBottomBar>
 
-    <ModalConta v-model:open="store.openModal" :conta="store.selectedConta"
-      :somente-calculos="store.somenteCalculos" @saved="handleSaved" />
+    <ModalConta
+      v-model:open="store.openModal"
+      :conta="store.selectedConta"
+      :somente-calculos="store.somenteCalculos"
+      @saved="handleSaved"
+    />
   </div>
 </template>

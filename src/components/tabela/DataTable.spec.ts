@@ -18,6 +18,56 @@ enableAutoUnmount(afterEach)
 const response = (status: string) => ({
   data: { data: [{ id: 1, status }], page: 1, pageSize: 10, total: 1, totalPages: 1 },
 })
+
+describe('Ação opcional das linhas', () => {
+  function renderActionTable(enabled = true) {
+    const onClick = vi.fn()
+    const buttonClick = vi.fn()
+    const linkClick = vi.fn()
+    vi.mocked(http.get).mockResolvedValue(response('PENDENTE') as any)
+    const wrapper = mount(DataTable, { props: {
+      api: '/emprestimos',
+      rowAction: enabled ? { label: row => `Abrir registro ${row.id}`, onClick } : undefined,
+      columns: [{ accessorKey: 'status', cell: () => h('div', [
+        h('span', { class: 'row-text' }, 'Parcela'),
+        h('a', { href: '#cliente', onClick: (event: Event) => { event.preventDefault(); linkClick() } }, 'Cliente'),
+        h('button', { onClick: buttonClick }, 'Detalhes'),
+      ]) }],
+    } })
+    return { wrapper, onClick, buttonClick, linkClick }
+  }
+
+  it('abre a linha por clique e teclado, preservando os links e botões internos', async () => {
+    const { wrapper, onClick, buttonClick, linkClick } = renderActionTable()
+    await flushPromises()
+    const row = wrapper.get('tr[data-table-data-row]')
+    expect(row.attributes('tabindex')).toBe('0')
+    expect(row.attributes('aria-label')).toBe('Abrir registro 1')
+    await wrapper.get('.row-text').trigger('click')
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await row.get('a').trigger('click')
+    await row.get('button').trigger('click')
+    await row.get('a').trigger('keydown', { key: 'Enter' })
+    expect(linkClick).toHaveBeenCalledTimes(1)
+    expect(buttonClick).toHaveBeenCalledTimes(1)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await row.trigger('keydown', { key: 'Enter' })
+    await row.trigger('keydown', { key: ' ' })
+    expect(onClick).toHaveBeenCalledTimes(3)
+    await row.trigger('click', { ctrlKey: true })
+    expect(onClick).toHaveBeenCalledTimes(3)
+  })
+
+  it('mantém as demais tabelas sem ação ou foco adicional na linha', async () => {
+    const { wrapper, onClick } = renderActionTable(false)
+    await flushPromises()
+    const row = wrapper.get('tr[data-table-data-row]')
+    expect(row.attributes('tabindex')).toBeUndefined()
+    await row.trigger('click')
+    await row.trigger('keydown', { key: 'Enter' })
+    expect(onClick).not.toHaveBeenCalled()
+  })
+})
 function mountTable() {
   return mount(DataTable, {
     props: {

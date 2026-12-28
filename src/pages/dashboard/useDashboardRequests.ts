@@ -61,6 +61,7 @@ const widgetSources: Record<string, DashboardSource[]> = {
   'chart:financeiro-evolucao-saldo': ['painelFinanceiro'],
   'financeiro:assinaturas-a-pagar': ['painelFinanceiro'],
   'financeiro:resumo-contas': ['painelFinanceiro'],
+  'financeiro:participacao-contas': ['financeiro'],
 }
 
 export function useDashboardRequests(queries: () => DashboardQuery[]) {

@@ -3,6 +3,8 @@ import App from './App.vue'
 import { productFixture } from './productFixture'
 import { inadimplenciaFixture } from './inadimplenciaFixture'
 import { accountFixture } from './accountFixture'
+import { emprestimoFixture } from './emprestimoFixture'
+import { dashboardFixture } from './dashboardFixture'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import Toast from 'vue-toastification'
@@ -180,6 +182,7 @@ const financeiroRows = nomesFinanceiro.map((descricao, index) => {
     dataPagamento: index !== 4 || i < 3 ? '2026-12-21T15:00:00Z' : null,
     valorPago: index !== 4 || i < 3 ? valor : null,
     ignorado: false,
+    cartaoVinculo: [4, 7].includes(index) ? { fatura: { id: 100 + index, referencia: '2026-12', vencimento: '2026-12-25T03:00:00Z', paga: index === 7, cartao: { id: 1, nome: 'Cartão de demonstração', final: '1234', cor: '#2563eb' } } } : null,
     CobrancasFinanceiras: [],
   }))
   return {
@@ -196,7 +199,7 @@ const financeiroRows = nomesFinanceiro.map((descricao, index) => {
     valorTotal: parcelas.reduce((sum, p) => sum + p.valor, 0),
     valorBruto: valor,
     desconto: 0,
-    formaPagamento: 'PIX',
+    formaPagamento: [4, 6, 7].includes(index) ? 'CREDITO' : 'PIX',
     categoriaId: index === 2 ? 3 : tipo === 'RECEITA' ? 1 : 2,
     categoria: categoriasFinanceiro[index === 2 ? 2 : tipo === 'RECEITA' ? 0 : 1],
     parcelas,
@@ -366,9 +369,13 @@ http.defaults.adapter = async (config) => {
   const produtoQa = productFixture(url, config.params)
   const inadimplenciaQa = inadimplenciaFixture(url, config.params)
   const contaQa = accountFixture(url, config.params)
-  if (produtoQa) data = produtoQa
+  const emprestimoQa = emprestimoFixture(url, config.params)
+  const dashboardQa = location.hash.includes('/dashboard-financeiro') ? dashboardFixture(url, config.params) : null
+  if (dashboardQa) data = dashboardQa
+  else if (produtoQa) data = produtoQa
   else if (inadimplenciaQa) data = inadimplenciaQa
   else if (contaQa) data = contaQa
+  else if (emprestimoQa) data = emprestimoQa
   else if (url.startsWith('/lancamentos/cobrancas/lista/')) {
     const chargeRows = [...cobrancasListaQa, ...cobrancasAvulsasQa].filter(
       (row) => !config.params?.clienteId || row.clienteId === Number(config.params.clienteId),
@@ -399,7 +406,7 @@ http.defaults.adapter = async (config) => {
     }
   } else if (url === '/lancamentos/categorias') {
     data = { data: categoriasFinanceiro }
-  } else if (url === '/lancamentos/getDataTable') {
+  } else if (url === '/lancamentos/getDataTable' || url === '/lancamentos/mobile/data' || url === '/lancamentos/parcelas/tabela') {
     const params = config.params || {}
     const rows = financeiroRows.filter(
       (row) =>
@@ -411,12 +418,23 @@ http.defaults.adapter = async (config) => {
     )
     const page = Number(params.page || 1),
       pageSize = Number(params.pageSize || 10)
+    const listingRows = url === '/lancamentos/parcelas/tabela' ? rows.flatMap(row => row.parcelas.map(parcela => ({
+      ...parcela, lancamentoId: row.id, descricao: row.descricao, descricaoParcela: null,
+      totalParcelas: row.parcelas.length, modalidade: row.recorrente ? 'PARCELADO' : 'AVISTA',
+      categoriaId: row.categoriaId, categoria: row.categoria, tipo: row.tipo,
+      status: parcela.pago ? 'PAGO' : 'PENDENTE', clienteId: row.clienteId, cliente: row.cliente,
+      contaFinanceira: null, contasFinanceiroId: row.contasFinanceiroId,
+    }))) : rows
     data = {
-      data: rows.slice((page - 1) * pageSize, page * pageSize),
-      total: rows.length,
+      data: listingRows.slice((page - 1) * pageSize, page * pageSize),
+      total: listingRows.length,
       page,
       pageSize,
-      totalPages: Math.max(1, Math.ceil(rows.length / pageSize)),
+      totalPages: Math.max(1, Math.ceil(listingRows.length / pageSize)),
+      ...(url === '/lancamentos/mobile/data' ? { pagination: {
+        page, totalPages: Math.max(1, Math.ceil(listingRows.length / pageSize)),
+        total: listingRows.length, pageSize,
+      } } : {}),
     }
   } else if (cobrancaQa && url === '/contas/parametros') {
     data = { data: { chavePix: 'financeiro@example.com' } }
@@ -550,6 +568,7 @@ for (const permission of Object.values(ui.permissoes)) {
 }
 ui.permissoes.admin = true
 ui.appModulesLoaded = true
+if (location.hash.includes('/dashboard-financeiro')) ui.visibleMenuKeys = new URLSearchParams(location.search).has('resumosQa') ? ['financeiro', 'servicos'] : ['financeiro']
 if (cobrancaQa) ui.appModules['mercado-pago'] = true
 const { default: Details } = await import('../../src/pages/clientes/DetalhesCliente.vue')
 const { default: Home } = await import('../../src/pages/clientes/Home.vue')
@@ -574,7 +593,10 @@ const router = createRouter({
       component: { template: '<p>Produtos · prévia</p>' },
     },
     { path: '/', redirect: '/clientes/28' },
+    { path: '/dashboard-financeiro', component: () => import('../../src/pages/dashboard/Dashboard.vue') },
     { path: '/financeiro/contas/:id', name: 'financeiro-conta-detalhes', component: ContaDetalhes },
+    { path: '/financeiro/emprestimos', name: 'financeiro-emprestimos', component: () => import('../../src/pages/financeiro/emprestimos/Home.vue') },
+    { path: '/emprestimo', name: 'emprestimo-publico', component: { template: '<p>Link público sintético · prévia sem pagamento</p>' } },
     {
       path: '/financeiro/contas',
       name: 'financeiro-contas',

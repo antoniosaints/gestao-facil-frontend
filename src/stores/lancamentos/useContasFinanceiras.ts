@@ -2,14 +2,16 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { ContasFinanceiro } from '@/types/schemas'
 import { isSupportActive } from '@/utils/supportSession'
+import { financialDateKey } from '@/utils/financialDate'
 
 export const useContasFinanceirasStore = defineStore('contasFinanceirasStore', () => {
   const openModal = ref(false)
   const somenteCalculos = ref(false)
   const suporteAtivo = isSupportActive()
   const selectedConta = ref<ContasFinanceiro | null>(null)
-  const filters = ref<{ update: boolean }>({
+  const filters = ref<{ update: boolean; previsaoMes: string }>({
     update: false,
+    previsaoMes: financialDateKey().slice(0, 7),
   })
 
   function openSave() {

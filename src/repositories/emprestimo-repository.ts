@@ -65,6 +65,17 @@ export interface EmprestimoResumo {
   situacao?: EmprestimoSituacao
 }
 
+export interface EmprestimosIndicadores {
+  totalEmprestadoCentavos: number
+  recebidoCentavos: number
+  aReceberCentavos: number
+  emAtrasoCentavos: number
+  emprestimos: number
+  parcelasRecebidas: number
+  parcelasAbertas: number
+  parcelasVencidas: number
+}
+
 interface ParcelaRecebida {
   id: number
   numero: number
@@ -228,6 +239,10 @@ const publicHttp = axios.create({ baseURL: import.meta.env.VITE_API_URL })
 type Result<T> = { data: T }
 
 export const emprestimos = {
+  async resumo(params: { situacao: EmprestimoSituacao | 'TODOS'; inicioVencimento: string; fimVencimento: string; search: string }, signal?: AbortSignal) {
+    const { data } = await http.get<Result<EmprestimosIndicadores>>(`${base}/resumo`, { params, signal })
+    return data.data
+  },
   async simularCriacao(input: TermosSimulacao & { dias: number }, signal?: AbortSignal) {
     const { data } = await http.post<Result<SimulacaoEmprestimo>>(`${base}/simulacao`, input, {
       signal,

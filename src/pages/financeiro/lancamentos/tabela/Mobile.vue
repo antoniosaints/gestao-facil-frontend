@@ -22,6 +22,7 @@
             <div class="min-w-0 flex-[1_1_8rem]">
               <div class="flex min-w-0 items-center gap-2">
                 <div class="min-w-0 flex-1 truncate text-sm font-semibold dark:text-white"><EntityLink kind="lancamento" :record-id="row.id" :label="row.descricao" /></div>
+                <CartaoVinculadoIndicador :parcelas="row.parcelas" />
                 <span v-if="row.ignorado || row.parcelas?.some((parcela) => parcela.ignorado)" class="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Ignorado</span>
               </div>
               <ClienteNome :cliente="row.cliente" />
@@ -229,6 +230,7 @@ import { getResumoValorLancamento } from './valorExibido'
 import ParcelaBadge from '../parcelas/ParcelaBadge.vue'
 import { getLancamentoStatusBadge } from './statusBadge'
 import ClienteNome from '../components/ClienteNome.vue'
+import CartaoVinculadoIndicador from '../components/CartaoVinculadoIndicador.vue'
 import { getModalidadeLancamento } from './modalidade'
 
 const store = useLancamentosStore()

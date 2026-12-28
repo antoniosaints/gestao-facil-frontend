@@ -113,6 +113,119 @@ beforeEach(() => {
   vi.mocked(repo.fatura).mockResolvedValue({ ...invoice, cartao: card, parcelas: [] })
 })
 afterEach(() => wrappers.splice(0).forEach((w) => w.unmount()))
+describe('Indicadores e switches de arquivados', () => {
+  const metricText = (w: ReturnType<typeof mount>, label: string) =>
+    w.get(`[aria-label="${label}"]`).text().replace(/\s+/g, ' ')
+
+  it('preserva o saldo e os indicadores ao buscar ou mostrar caixinhas arquivadas', async () => {
+    vi.mocked(repo.caixinhas).mockResolvedValue([
+      box,
+      { ...box, id: 2, nome: 'Objetivo concluído', saldo: 500, metaValor: 500, lembrete: null },
+      { ...box, id: 3, nome: 'Reserva arquivada', ativa: false, saldo: 50 },
+    ])
+    const w = render(Caixinhas)
+    await flushPromises()
+    expect(metricText(w, 'Total guardado')).toContain('R$ 650,00')
+    expect(metricText(w, 'Caixinhas ativas')).toContain('2')
+    expect(metricText(w, 'Metas alcançadas')).toContain('1')
+    expect(metricText(w, 'Lembretes pendentes')).toContain('1')
+    const toggle = w.get('button[role="switch"]')
+    expect(w.get(`label[for="${toggle.attributes('id')}"]`).text()).toBe('Mostrar arquivadas')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    expect(w.text()).not.toContain('Reserva arquivada')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(w.text()).toContain('Reserva arquivada')
+    await w.get('input[aria-label="Buscar caixinha"]').setValue('Reserva arquivada')
+    expect(w.findAll('.operation-card')).toHaveLength(1)
+    expect(metricText(w, 'Total guardado')).toContain('R$ 650,00')
+    expect(repo.caixinhas).toHaveBeenCalledTimes(1)
+    expect(repo.movimentar).not.toHaveBeenCalled()
+  })
+
+  it('mantém faturas vigentes e limites dos ativos ao mostrar cartões arquivados', async () => {
+    vi.mocked(repo.cartoes).mockResolvedValue([
+      card,
+      {
+        ...card,
+        id: 4,
+        nome: 'Segundo cartão',
+        limite: 500,
+        utilizado: 100,
+        disponivel: 400,
+        faturas: [
+          { ...invoice, id: 4, referencia: '2027-02', vencimento: '2027-02-12', valor: 900 },
+          {
+            ...invoice,
+            id: 5,
+            referencia: '2027-01',
+            vencimento: '2027-01-12',
+            valor: 200,
+            saldoDevedor: 60,
+          },
+          {
+            ...invoice,
+            id: 6,
+            referencia: '2026-11',
+            vencimento: '2026-11-12',
+            valor: 400,
+            paga: true,
+          },
+        ],
+      },
+      {
+        ...card,
+        id: 7,
+        nome: 'Cartão arquivado',
+        ativo: false,
+        limite: 9999,
+        disponivel: 8999,
+        faturas: [{ ...invoice, valor: 1000 }],
+      },
+    ])
+    const w = render(Cartoes)
+    await flushPromises()
+    expect(metricText(w, 'Faturas vigentes')).toContain('R$ 160,00')
+    expect(metricText(w, 'Cartões ativos')).toContain('2')
+    expect(metricText(w, 'Limite total')).toContain('R$ 1.500,00')
+    expect(metricText(w, 'Limite disponível')).toContain('R$ 1.300,00')
+    const toggle = w.get('button[role="switch"]')
+    expect(w.get(`label[for="${toggle.attributes('id')}"]`).text()).toBe('Mostrar arquivados')
+    expect(w.text()).not.toContain('Cartão arquivado')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(w.text()).toContain('Cartão arquivado')
+    await w.get('input[aria-label="Buscar cartão"]').setValue('Cartão arquivado')
+    expect(w.findAll('.operation-card')).toHaveLength(1)
+    expect(metricText(w, 'Faturas vigentes')).toContain('R$ 160,00')
+    expect(metricText(w, 'Limite disponível')).toContain('R$ 1.300,00')
+    expect(repo.cartoes).toHaveBeenCalledTimes(1)
+    expect(repo.pagar).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [Caixinhas, repo.caixinhas, 'Total guardado'],
+    [Cartoes, repo.cartoes, 'Faturas vigentes'],
+  ] as const)(
+    'distingue carregamento, erro e lista vazia no resumo de %s',
+    async (component, fetch, label) => {
+      let resolve!: (value: never[]) => void
+      vi.mocked(fetch).mockReturnValueOnce(new Promise<never[]>((done) => { resolve = done }))
+      const w = render(component)
+      expect(w.get(`[aria-label="${label}"]`).attributes('aria-busy')).toBe('true')
+      resolve([])
+      await flushPromises()
+      expect(metricText(w, label)).toContain('R$ 0,00')
+      expect(w.get(`[aria-label="${label}"]`).attributes('aria-busy')).toBe('false')
+      vi.mocked(fetch).mockRejectedValueOnce(new Error('indisponível'))
+      const failed = render(component)
+      await flushPromises()
+      expect(metricText(failed, label)).toContain('—')
+      expect(failed.get('[role="alert"]').text()).toContain('Não foi possível carregar')
+    },
+  )
+})
+
 describe('Caixinhas', () => {
   it('salva meta e lembrete mensal sem executar um depósito', async () => {
     const w = render(Caixinhas)
@@ -144,20 +257,32 @@ describe('Caixinhas', () => {
     )
     expect(repo.movimentar).not.toHaveBeenCalled()
   })
-  it.each(['Depositar', 'Sacar'])("%s diretamente altera só a caixinha e não solicita categoria", async (acao) => {
-    vi.mocked(repo.caixinhas).mockResolvedValue([{ ...box, contaSaidaId: null }])
-    const w = render(Caixinhas)
-    await flushPromises()
-    await button(w, acao).trigger('click')
-    expect(w.text()).toContain('Altera apenas o saldo da caixinha, sem gerar lançamento financeiro.')
-    expect(w.find('input[aria-label="Categoria da movimentação"]').exists()).toBe(false)
-    expect(w.find('input[aria-label="Conta financeira da movimentação"]').exists()).toBe(false)
-    await w.get('#movimento-valor').setValue('20,00')
-    await w.get('[data-modal] form').trigger('submit')
-    await flushPromises()
-    expect(repo.movimentar).toHaveBeenCalledWith(1, expect.objectContaining({ tipo: acao === 'Depositar' ? 'DEPOSITO' : 'SAQUE', valor: 20, contaFinanceiraId: null }))
-    expect((vi.mocked(repo.movimentar).mock.calls[0][1] as any).categoriaId).toBeUndefined()
-  })
+  it.each(['Depositar', 'Sacar'])(
+    '%s diretamente altera só a caixinha e não solicita categoria',
+    async (acao) => {
+      vi.mocked(repo.caixinhas).mockResolvedValue([{ ...box, contaSaidaId: null }])
+      const w = render(Caixinhas)
+      await flushPromises()
+      await button(w, acao).trigger('click')
+      expect(w.text()).toContain(
+        'Altera apenas o saldo da caixinha, sem gerar lançamento financeiro.',
+      )
+      expect(w.find('input[aria-label="Categoria da movimentação"]').exists()).toBe(false)
+      expect(w.find('input[aria-label="Conta financeira da movimentação"]').exists()).toBe(false)
+      await w.get('#movimento-valor').setValue('20,00')
+      await w.get('[data-modal] form').trigger('submit')
+      await flushPromises()
+      expect(repo.movimentar).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          tipo: acao === 'Depositar' ? 'DEPOSITO' : 'SAQUE',
+          valor: 20,
+          contaFinanceiraId: null,
+        }),
+      )
+      expect((vi.mocked(repo.movimentar).mock.calls[0][1] as any).categoriaId).toBeUndefined()
+    },
+  )
   it('bloqueia envio simultâneo e preserva a chave ao tentar novamente após falha', async () => {
     let reject!: (error: Error) => void
     vi.mocked(repo.movimentar).mockImplementationOnce(
@@ -379,17 +504,52 @@ it('mantém a última fatura selecionada quando a resposta do mês anterior cheg
 })
 
 const limiteWarning = {
-  response: { data: { error: { code: 'CARTAO_LIMITE_EXCEDIDO', details: {
-    cartaoId: 7, cartaoNome: 'Cartão QA', limite: 100, utilizado: 80, disponivel: 20,
-    valorDespesa: 200, excedente: 180, totalFaturasPendentes: 1, faturasAtrasadas: 1,
-    faturasPendentes: [{ id: 1, referencia: '2026-12', vencimento: '2026-12-01', saldoDevedor: 80 }],
-    confirmacao: 'a'.repeat(64),
-  } } } },
+  response: {
+    data: {
+      error: {
+        code: 'CARTAO_LIMITE_EXCEDIDO',
+        details: {
+          cartaoId: 7,
+          cartaoNome: 'Cartão QA',
+          limite: 100,
+          utilizado: 80,
+          disponivel: 20,
+          valorDespesa: 200,
+          excedente: 180,
+          totalFaturasPendentes: 1,
+          faturasAtrasadas: 1,
+          faturasPendentes: [
+            { id: 1, referencia: '2026-12', vencimento: '2026-12-01', saldoDevedor: 80 },
+          ],
+          confirmacao: 'a'.repeat(64),
+        },
+      },
+    },
+  },
 }
-const dialogButton = (label: string) => new DOMWrapper(document.body.querySelector('[role="alertdialog"]')!).findAll('button').find(b => b.text() === label)!
+const dialogButton = (label: string) =>
+  new DOMWrapper(document.body.querySelector('[role="alertdialog"]')!)
+    .findAll('button')
+    .find((b) => b.text() === label)!
 
 it('a lista de despesas disponíveis usa o mesmo aviso e só vincula após confirmar', async () => {
-  vi.mocked(repo.disponiveis).mockResolvedValue({ items: [{ id: 55, Uid: 'FIN55', descricao: 'Compra QA', valorTotal: 200, dataLancamento: '2026-12-01', _count: { parcelas: 1 }, podeVincular: true, motivo: null }], total: 1, page: 1, totalPages: 1 })
+  vi.mocked(repo.disponiveis).mockResolvedValue({
+    items: [
+      {
+        id: 55,
+        Uid: 'FIN55',
+        descricao: 'Compra QA',
+        valorTotal: 200,
+        dataLancamento: '2026-12-01',
+        _count: { parcelas: 1 },
+        podeVincular: true,
+        motivo: null,
+      },
+    ],
+    total: 1,
+    page: 1,
+    totalPages: 1,
+  })
   vi.mocked(repo.vincular).mockRejectedValueOnce(limiteWarning).mockResolvedValueOnce({})
   const w = render(Cartoes)
   await flushPromises()
@@ -405,8 +565,17 @@ it('a lista de despesas disponíveis usa o mesmo aviso e só vincula após confi
 
 it('o card mostra só o saldo da fatura vigente e mantém o limite comprometido por todas as parcelas', async () => {
   const vigente = { ...invoice, valor: 100, valorPago: 60, saldoDevedor: 40 }
-  const futura = { ...invoice, id: 4, referencia: '2027-01', vencimento: '2027-01-12', valor: 260, saldoDevedor: 260 }
-  vi.mocked(repo.cartoes).mockResolvedValue([{ ...card, final: '7454', utilizado: 300, disponivel: 700, faturas: [futura, vigente] }])
+  const futura = {
+    ...invoice,
+    id: 4,
+    referencia: '2027-01',
+    vencimento: '2027-01-12',
+    valor: 260,
+    saldoDevedor: 260,
+  }
+  vi.mocked(repo.cartoes).mockResolvedValue([
+    { ...card, final: '7454', utilizado: 300, disponivel: 700, faturas: [futura, vigente] },
+  ])
   const w = render(Cartoes)
   await flushPromises()
   const resumo = w.get('.operation-card')
@@ -424,8 +593,21 @@ it('o card mostra só o saldo da fatura vigente e mantém o limite comprometido 
 })
 
 it('desconsidera faturas pagas ou sem saldo ao escolher a vigente', async () => {
-  const proxima = { ...invoice, id: 5, referencia: '2027-02', vencimento: '2027-02-12', valor: 90, saldoDevedor: 90 }
-  vi.mocked(repo.cartoes).mockResolvedValue([{ ...card, faturas: [{ ...invoice, paga: true }, { ...invoice, id: 4, saldoDevedor: 0 }, proxima], utilizado: 90 }])
+  const proxima = {
+    ...invoice,
+    id: 5,
+    referencia: '2027-02',
+    vencimento: '2027-02-12',
+    valor: 90,
+    saldoDevedor: 90,
+  }
+  vi.mocked(repo.cartoes).mockResolvedValue([
+    {
+      ...card,
+      faturas: [{ ...invoice, paga: true }, { ...invoice, id: 4, saldoDevedor: 0 }, proxima],
+      utilizado: 90,
+    },
+  ])
   const w = render(Cartoes)
   await flushPromises()
   expect(w.get('.operation-card').text()).toContain('90,00')

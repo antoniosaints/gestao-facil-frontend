@@ -151,7 +151,16 @@
             </TableRow>
           </template>
           <template v-else-if="data.length">
-            <TableRow v-for="row in table.getRowModel().rows" :key="row.id" data-table-data-row>
+            <TableRow
+              v-for="row in table.getRowModel().rows"
+              :key="row.id"
+              data-table-data-row
+              :class="rowAction ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring' : undefined"
+              :tabindex="rowAction ? 0 : undefined"
+              :aria-label="rowAction?.label(row.original)"
+              @click="activateRow($event, row.original)"
+              @keydown="activateRowWithKeyboard($event, row.original)"
+            >
               <TableCell
                 class="text-nowrap px-2 py-1.5"
                 v-for="(cell, i) in row.getVisibleCells()"
@@ -335,11 +344,27 @@ const props = withDefaults(
     initialSearch?: string
     recordLabel?: string
     paginationAlign?: 'right' | 'center'
+    /** Ação opcional da linha; links, botões e outros controles preservam seu próprio clique. */
+    rowAction?: { label: (row: any) => string; onClick: (row: any) => void }
   }>(),
   { feedback: 'subtle', recordLabel: 'registros', paginationAlign: 'right' },
 )
 
 const route = useRoute()
+function activateRow(event: MouseEvent, row: any) {
+  if (!props.rowAction || event.defaultPrevented || event.button !== 0
+    || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  const target = event.target as Element | null
+  if (target?.closest('a, button, input, select, textarea, label, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [contenteditable="true"]')) return
+  if (window.getSelection()?.toString()) return
+  props.rowAction.onClick(row)
+}
+function activateRowWithKeyboard(event: KeyboardEvent, row: any) {
+  if (!props.rowAction || event.target !== event.currentTarget || event.defaultPrevented
+    || !['Enter', ' '].includes(event.key)) return
+  event.preventDefault()
+  props.rowAction.onClick(row)
+}
 function columnLabel(column: Column<any>) {
   const meta = column.columnDef.meta as { label?: string } | undefined
   if (props.columnLabels?.[column.id]) return props.columnLabels[column.id]

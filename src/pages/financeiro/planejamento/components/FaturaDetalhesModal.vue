@@ -395,43 +395,43 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
             <table class="w-full text-sm">
               <thead class="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" class="whitespace-nowrap px-3 py-3 text-left font-medium">
+                  <th scope="col" class="whitespace-nowrap px-3 py-2 text-left font-medium">
                     Data
                   </th>
-                  <th scope="col" class="min-w-48 px-3 py-3 text-left font-medium">
+                  <th scope="col" class="min-w-48 px-3 py-2 text-left font-medium">
                     Descrição / Categoria
                   </th>
-                  <th scope="col" class="px-3 py-3 text-left font-medium">Parcela</th>
-                  <th scope="col" class="px-3 py-3 text-right font-medium">Valor</th>
-                  <th scope="col" class="px-3 py-3 text-left font-medium">Situação</th>
-                  <th scope="col" class="px-3 py-3"><span class="sr-only">Ações</span></th>
+                  <th scope="col" class="px-3 py-2 text-left font-medium">Parcela</th>
+                  <th scope="col" class="px-3 py-2 text-right font-medium">Valor</th>
+                  <th scope="col" class="px-3 py-2 text-left font-medium">Situação</th>
+                  <th scope="col" class="px-3 py-2"><span class="sr-only">Ações</span></th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border">
                 <tr v-for="p in parcelas" :key="p.id">
-                  <td class="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
+                  <td class="whitespace-nowrap px-3 py-1.5 text-xs text-muted-foreground">
                     {{ p.dataLancamento ? formatFinancialDate(p.dataLancamento) : '—' }}
                   </td>
-                  <td class="px-3 py-3">
+                  <td class="px-3 py-1.5">
                     <RouterLink
                       :to="{
                         name: 'lancamentos-financeiro-detalhes',
                         query: { id: p.lancamentoId },
                       }"
-                      class="font-medium text-primary hover:underline"
+                      class="block font-medium leading-tight text-primary hover:underline"
                       >{{ p.descricao }}</RouterLink
                     >
-                    <p class="mt-0.5 text-xs text-muted-foreground">
+                    <p class="text-xs leading-tight text-muted-foreground">
                       {{ p.categoria || 'Sem categoria' }}
                     </p>
                   </td>
-                  <td class="whitespace-nowrap px-3 py-3 text-xs">
+                  <td class="whitespace-nowrap px-3 py-1.5 text-xs">
                     {{ formatParcelaLabel(p.numero, p.totalParcelas, 'curto') }}
                   </td>
-                  <td class="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums">
+                  <td class="whitespace-nowrap px-3 py-1.5 text-right font-medium tabular-nums">
                     {{ formatCurrencyBR(p.valor) }}
                   </td>
-                  <td class="px-3 py-3 text-xs">
+                  <td class="px-3 py-1.5 text-xs">
                     <span
                       :class="
                         p.pago ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'
@@ -445,11 +445,12 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
                       }}</span
                     >
                   </td>
-                  <td class="px-3 py-3">
+                  <td class="px-3 py-1.5">
                     <Button
                       v-if="!detail.paga && (p.podeDesvincular ?? !p.pago)"
                       variant="ghost"
                       size="icon"
+                      class="size-11 sm:size-7"
                       :aria-label="`Desvincular ${p.descricao}`"
                       :disabled="busy"
                       @click="emit('unlink', p.lancamentoId)"

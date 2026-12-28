@@ -79,6 +79,9 @@ import { IaRepository, isIaQuotaError } from '@/repositories/ia-repository'
 import { renderMarkdown } from '@/utils/simpleMarkdown'
 import { ajudaDashboard } from './ajudaIndicadores'
 import { dashboardQuery, useDashboardRequests } from './useDashboardRequests'
+import SaldoMensalCard from './SaldoMensalCard.vue'
+import ParticipacaoContasCard from './ParticipacaoContasCard.vue'
+import type { SaldoMensalAnalise, ComposicaoSaldoAtual } from '@/types/dashboardFinanceiro'
 
 // Todo bloco da dashboard declara a que módulo pertence, e some junto com ele. Sem isso a
 // dashboard mostrava catálogo, estoque e serviços mesmo para contas com esses menus ocultos.
@@ -140,6 +143,8 @@ type FinanceiroDashboardResumo = {
     }>
     assinaturasPagar: {
       totalPrevistoPeriodo: number
+      totalVencido: number
+      quantidadeVencidas: number
       proximas: Array<FinanceiroAssinatura>
       vencidas: Array<FinanceiroAssinatura>
     }
@@ -165,7 +170,7 @@ type DashboardWidgetLayout = {
 
 type DashboardWidget = {
   id: string
-  kind: 'kpi' | 'alerts' | 'trend' | 'summary' | 'chart' | 'metas' | 'financial-subscriptions' | 'financial-accounts' | 'financial-planning'
+  kind: 'kpi' | 'alerts' | 'trend' | 'summary' | 'chart' | 'metas' | 'financial-subscriptions' | 'financial-accounts' | 'financial-planning' | 'monthly-balance' | 'account-participation' | 'services-summary'
   titulo: string
   descricao: string
   defaultSpan: number
@@ -186,6 +191,8 @@ const openModalFiltros = ref(false)
 
 const dataVendasMensais: any = ref({ labels: [], datasets: [] })
 const dataSaldoMensal: any = ref({ labels: [], datasets: [] })
+const saldoMensalAnalise = ref<SaldoMensalAnalise | null>(null)
+const composicaoSaldo = computed<ComposicaoSaldoAtual | null>(() => financeiroResumo.value?.composicaoSaldo ?? null)
 const dataTicketMedio: any = ref({ labels: [], datasets: [] })
 const dataTopProdutos: any = ref({ labels: [], datasets: [] })
 
@@ -195,6 +202,7 @@ const financeiroResumo = ref<any>(null)
 const financeiroStatus = ref<any>(null)
 const produtoResumo = ref<any>(null)
 const servicosResumo = ref<any>(null)
+const servicosEmAberto = computed(() => Number(servicosResumo.value?.data?.qtdAberta ?? 0) + Number(servicosResumo.value?.data?.qtdAndamento ?? 0))
 const metasResumo = ref<MetaResumo[]>([])
 const caixasResumo = ref<ResumoCaixas | null>(null)
 const atendimentoResumo = ref<PainelAtendimento | null>(null)
@@ -232,10 +240,17 @@ const { loading, initialLoading, error: loadError, hasLoaded, refresh, widgetFee
     dashboardQuery('geral', true, () => store.getResumo(inicio, fim), value => { dashboardResumo.value = value }),
     dashboardQuery('vendas', m.vendas, () => VendaRepository.resumo(inicio, fim), value => { vendasResumo.value = value.data }),
     dashboardQuery('vendasMensais', m.vendas, () => VendaRepository.getResumoMensal(inicio, fim), value => { dataVendasMensais.value = serie(value.data) }),
-    dashboardQuery('saldoMensal', m.financeiro, () => LancamentosRepository.getSaldoMensal(inicio, fim), value => { dataSaldoMensal.value = serie(value) }),
+    dashboardQuery('saldoMensal', podeVerWidgetsFinanceiros.value, () => LancamentosRepository.getSaldoMensal(inicio, fim, true), value => {
+      if (!value.analise) throw new Error('Detalhamento mensal indisponível')
+      dataSaldoMensal.value = serie(value)
+      saldoMensalAnalise.value = value.analise
+    }),
     dashboardQuery('ticketMensal', m.vendas, () => ProdutoRepository.getTicketMedioMensal(inicio, fim), value => { dataTicketMedio.value = serie(value) }),
     dashboardQuery('topProdutos', m.produtos, () => VendaRepository.getTopProdutos(inicio, fim), value => { dataTopProdutos.value = serie(value) }),
-    dashboardQuery('financeiro', m.financeiro, () => LancamentosRepository.resumoTotal(), value => { financeiroResumo.value = value }),
+    dashboardQuery('financeiro', m.financeiro, () => LancamentosRepository.resumoTotal(podeVerWidgetsFinanceiros.value), value => {
+      if (podeVerWidgetsFinanceiros.value && !value.composicaoSaldo) throw new Error('Composição do saldo indisponível')
+      financeiroResumo.value = value
+    }),
     dashboardQuery('pendencias', m.financeiro, () => LancamentosRepository.resumoStatusTotal(), value => { financeiroStatus.value = value }),
     dashboardQuery('painelFinanceiro', podeVerWidgetsFinanceiros.value, () => LancamentosRepository.getDashboardVisaoGeral({ inicio, fim }), value => { financeiroPainelResumo.value = value.data }),
     dashboardQuery('produtos', m.produtos, () => ProdutoRepository.getResumoGeral(inicio, fim), value => { produtoResumo.value = value }),
@@ -297,7 +312,6 @@ const todosKpis = computed<KpiCard[]>(() => {
   const vendas = vendasResumo.value
   const financeiro = financeiroResumo.value
   const produtos = produtoResumo.value
-  const servicos = servicosResumo.value?.data
   const caixas = caixasResumo.value
   const atendimento = atendimentoResumo.value
   const assinaturas = assinaturasResumo.value
@@ -364,16 +378,6 @@ const todosKpis = computed<KpiCard[]>(() => {
       icone: PackageSearch,
       colorClass: 'text-amber-600 bg-amber-500/10',
       link: '/produtos/dashboard',
-    },
-    {
-      id: 'servicos-em-aberto',
-      modulo: 'servicos',
-      titulo: 'Serviços em aberto',
-      valor: `${(servicos?.qtdAberta || 0) + (servicos?.qtdAndamento || 0)}`,
-      detalhe: `${servicos?.qtdAberta || 0} aberta(s) • ${servicos?.qtdAndamento || 0} em andamento`,
-      icone: Wrench,
-      colorClass: 'text-orange-600 bg-orange-500/10',
-      link: '/servicos/os',
     },
     {
       id: 'pendencias-financeiras',
@@ -693,7 +697,7 @@ const charts = computed<ChartCard[]>(() =>
       id: 'saldo-mensal',
       modulo: 'financeiro' as const,
       titulo: 'Saldo mensal',
-      descricao: 'Evolução consolidada do financeiro.',
+      descricao: 'Resultado, composição e comparação por mês de vencimento.',
       icone: HandCoins,
       iconClass: 'text-emerald-600',
       tipo: 'bar' as const,
@@ -721,7 +725,7 @@ const charts = computed<ChartCard[]>(() =>
       tipo: 'ranking' as const,
       data: topProdutosRanking.value,
     },
-  ].filter((chart) => modulos.value[chart.modulo]),
+  ].filter((chart) => modulos.value[chart.modulo] && (chart.id !== 'saldo-mensal' || podeVerWidgetsFinanceiros.value)),
 )
 
 const quickActions = [
@@ -756,7 +760,6 @@ const DEFAULT_WIDGET_LAYOUT: DashboardWidgetLayout[] = [
   { id: 'kpi:clientes', visible: true, order: 4, span: 2 },
   { id: 'kpi:catalogo', visible: true, order: 5, span: 2 },
   { id: 'kpi:estoque-critico', visible: true, order: 6, span: 2 },
-  { id: 'kpi:servicos-em-aberto', visible: true, order: 7, span: 2 },
   { id: 'kpi:pendencias-financeiras', visible: true, order: 8, span: 2 },
   { id: 'kpi:caixas-abertos', visible: true, order: 9, span: 2 },
   { id: 'kpi:fila-atendimento', visible: true, order: 10, span: 2 },
@@ -778,6 +781,7 @@ const DEFAULT_WIDGET_LAYOUT: DashboardWidgetLayout[] = [
   { id: 'financeiro:resumo-contas', visible: false, order: 25, span: 6 },
   { id: 'financeiro:caixinhas', visible: false, order: 26, span: 3 },
   { id: 'financeiro:cartoes', visible: false, order: 27, span: 3 },
+  { id: 'financeiro:participacao-contas', visible: true, order: 28, span: 3 },
 ]
 
 const dashboardLayout = ref<DashboardWidgetLayout[]>(DEFAULT_WIDGET_LAYOUT.map((item) => ({ ...item })))
@@ -792,10 +796,11 @@ const widgetCatalog = computed<DashboardWidget[]>(() => [
   ...kpis.value.map((item) => ({ id: `kpi:${item.id}`, kind: 'kpi' as const, titulo: item.titulo, descricao: item.detalhe, defaultSpan: 2, item })),
   { id: 'alerts', kind: 'alerts', titulo: 'Centro de alertas', descricao: 'Prioridades operacionais para revisão rápida.', defaultSpan: 4 },
   ...(modulos.value.vendas ? [{ id: 'trend', kind: 'trend' as const, titulo: 'Tendência comercial', descricao: 'Comparação do faturamento com o mês anterior.', defaultSpan: 2 }] : []),
-  ...summaryBlocks.value.map((item) => ({ id: `summary:${item.modulo}`, kind: 'summary' as const, titulo: item.titulo, descricao: item.descricao, defaultSpan: 3, item })),
-  ...charts.value.map((item) => ({ id: `chart:${item.id}`, kind: 'chart' as const, titulo: item.titulo, descricao: item.descricao, defaultSpan: 3, item })),
+  ...summaryBlocks.value.map((item) => ({ id: `summary:${item.modulo}`, kind: item.modulo === 'servicos' ? 'services-summary' as const : 'summary' as const, titulo: item.titulo, descricao: item.descricao, defaultSpan: 3, item })),
+  ...charts.value.map((item) => ({ id: `chart:${item.id}`, kind: item.id === 'saldo-mensal' ? 'monthly-balance' as const : 'chart' as const, titulo: item.titulo, descricao: item.descricao, defaultSpan: 3, item })),
   ...(podeVerWidgetsFinanceiros.value
     ? [
+        { id: 'financeiro:participacao-contas', kind: 'account-participation' as const, titulo: 'Participação por conta', descricao: 'Composição do saldo atual conciliada ao Saldo financeiro.', defaultSpan: 3 },
         {
           id: 'chart:financeiro-evolucao-saldo',
           kind: 'chart' as const,
@@ -866,6 +871,17 @@ async function restoreDashboardLayout() {
     if (!Array.isArray(saved.layout)) return
 
     const savedById = new Map(saved.layout.filter((item: any) => typeof item?.id === 'string').map((item: any) => [item.id, item]))
+    const servicosLegado = savedById.get('kpi:servicos-em-aberto')
+    if (servicosLegado) {
+      const atual = savedById.get('summary:servicos') ?? DEFAULT_WIDGET_LAYOUT.find(item => item.id === 'summary:servicos')!
+      const visiveis = [servicosLegado, atual].filter(item => item.visible !== false)
+      const ordens = visiveis.map(item => item.order).filter(Number.isFinite)
+      savedById.set('summary:servicos', { ...atual,
+        visible: visiveis.length > 0,
+        order: ordens.length ? Math.min(...ordens) : atual.order,
+        span: atual.visible !== false ? atual.span : servicosLegado.span,
+      })
+    }
     dashboardLayout.value = DEFAULT_WIDGET_LAYOUT.map((item) => {
       const savedItem = savedById.get(item.id)
       return {
@@ -1152,7 +1168,7 @@ const filterFeedback = provideFilterFeedback({
         :key="widget.id"
         :data-dashboard-widget="widget.id"
         class="dashboard-widget relative min-w-0"
-        :class="{ 'dashboard-widget--editing': modoPersonalizacao, 'opacity-50': draggingWidgetId === widget.id }"
+        :class="{ 'dashboard-widget--editing': modoPersonalizacao, 'opacity-50': draggingWidgetId === widget.id, 'self-start': widget.kind === 'monthly-balance' || widget.kind === 'services-summary' }"
         :style="{ '--dashboard-span': widget.span, order: widget.order }"
         :draggable="modoPersonalizacao"
         @dragstart="onWidgetDragStart(widget.id, $event)"
@@ -1250,11 +1266,11 @@ const filterFeedback = provideFilterFeedback({
             <CardDescription>Próximos vencimentos e assinaturas atrasadas.</CardDescription>
           </CardHeader>
           <CardContent class="space-y-3">
-            <div class="rounded-xl border border-violet-100 bg-violet-50/70 px-4 py-3 dark:border-violet-900 dark:bg-violet-950/20">
-              <p class="text-xs font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300">Total previsto no período</p>
-              <p class="mt-1 text-xl font-semibold text-violet-950 dark:text-violet-100">{{ formatCurrencyBR(financeiroPainelResumo?.assinaturasPagar.totalPrevistoPeriodo || 0) }}</p>
-            </div>
-            <p v-if="!assinaturasFinanceiras.length" class="py-4 text-center text-sm text-muted-foreground">Nenhuma assinatura a pagar no período.</p>
+            <dl class="grid grid-cols-2 divide-x divide-border/60 rounded-lg bg-muted/30 py-3">
+              <div class="min-w-0 px-3"><dt class="text-xs text-muted-foreground">Total previsto no período</dt><dd class="mt-1 break-words text-xl font-semibold tabular-nums" data-subscriptions-expected>{{ formatCurrencyBR(financeiroPainelResumo?.assinaturasPagar.totalPrevistoPeriodo ?? 0) }}</dd></div>
+              <div class="min-w-0 px-3"><dt class="text-xs text-muted-foreground">Total vencido</dt><dd class="mt-1 break-words text-xl font-semibold tabular-nums text-rose-600 dark:text-rose-400" data-subscriptions-overdue>{{ financeiroPainelResumo?.assinaturasPagar.totalVencido != null ? formatCurrencyBR(financeiroPainelResumo.assinaturasPagar.totalVencido) : '—' }}</dd></div>
+            </dl>
+            <p v-if="!assinaturasFinanceiras.length" class="py-4 text-center text-sm text-muted-foreground">Nenhuma assinatura a pagar encontrada.</p>
             <RouterLink v-for="assinatura in assinaturasFinanceiras" :key="assinatura.id" to="/financeiro/assinaturas-a-pagar" class="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2 transition hover:bg-muted/50">
               <div class="flex min-w-0 items-center gap-2"><span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/30" :style="{ borderColor: assinatura.corDestaque || undefined }"><img v-if="assinatura.icone" :src="resolveFileUrl(assinatura.icone, { fallback: '/imgs/logo.png' })" alt="" class="h-full w-full object-cover" /><CalendarClock v-else class="h-4 w-4 text-muted-foreground" /></span><div class="min-w-0"><p class="truncate text-sm font-medium text-foreground">{{ assinatura.nomeServico }}</p><p class="text-xs text-muted-foreground">{{ new Date(assinatura.proximoVencimento).toLocaleDateString('pt-BR') }}</p></div></div>
               <div class="flex shrink-0 items-center gap-2"><Badge v-if="assinatura.atrasada" class="bg-rose-100 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300">Vencida</Badge><div class="text-right"><p class="text-[11px] text-muted-foreground">Previsto</p><p class="font-semibold text-foreground">{{ formatCurrencyBR(assinatura.valor) }}</p></div></div>
@@ -1262,6 +1278,9 @@ const filterFeedback = provideFilterFeedback({
             <RouterLink to="/financeiro/assinaturas-a-pagar"><Button variant="outline" class="w-full">Ver assinaturas</Button></RouterLink>
           </CardContent>
         </Card>
+
+        <SaldoMensalCard v-else-if="widget.kind === 'monthly-balance' && saldoMensalAnalise" :data="saldoMensalAnalise" />
+        <ParticipacaoContasCard v-else-if="widget.kind === 'account-participation' && composicaoSaldo" :data="composicaoSaldo" />
 
         <Card v-else-if="widget.kind === 'financial-accounts'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14">
@@ -1283,16 +1302,23 @@ const filterFeedback = provideFilterFeedback({
                       <p v-if="conta.ignorarNosCalculos" class="text-xs text-muted-foreground">Fora dos cálculos gerais</p>
                     </div>
                   </div>
-                  <div class="shrink-0 text-right">
-                    <p class="text-[11px] text-muted-foreground">Previsto</p>
-                    <p class="text-sm font-semibold" :class="conta.saldoPrevisto >= 0 ? 'text-emerald-600' : 'text-rose-600'">
-                      {{ formatCurrencyBR(conta.saldoPrevisto) }}
-                    </p>
-                  </div>
                 </div>
-                <div class="mt-3 grid grid-cols-3 gap-2 text-xs"><div><p class="text-muted-foreground">Atual</p><p class="mt-1 font-medium text-foreground">{{ formatCurrencyBR(conta.saldoAtual) }}</p></div><div><p class="text-muted-foreground">A receber</p><p class="mt-1 font-medium text-amber-600">{{ formatCurrencyBR(conta.pendenteReceber) }}</p></div><div><p class="text-muted-foreground">A pagar</p><p class="mt-1 font-medium text-orange-600">{{ formatCurrencyBR(conta.pendentePagar) }}</p></div></div>
+                <dl class="my-3 grid grid-cols-2 gap-3 border-b border-border/60 pb-3">
+                  <div class="min-w-0"><dt class="text-xs text-muted-foreground">Saldo atual</dt><dd class="mt-1 break-words text-xl font-semibold tabular-nums" :class="conta.saldoAtual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'" data-account-summary-current>{{ formatCurrencyBR(conta.saldoAtual) }}</dd></div>
+                  <div class="min-w-0"><dt class="text-xs text-muted-foreground">Saldo previsto</dt><dd class="mt-1 break-words text-xl font-semibold tabular-nums" :class="conta.saldoPrevisto >= 0 ? 'text-primary' : 'text-rose-600 dark:text-rose-400'" data-account-summary-forecast>{{ formatCurrencyBR(conta.saldoPrevisto) }}</dd></div>
+                </dl>
+                <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground"><p>A receber <span class="ml-1 font-medium text-foreground">{{ formatCurrencyBR(conta.pendenteReceber) }}</span></p><p>A pagar <span class="ml-1 font-medium text-foreground">{{ formatCurrencyBR(conta.pendentePagar) }}</span></p></div>
               </RouterLink>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card v-else-if="widget.kind === 'services-summary'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
+          <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-base"><Wrench class="size-5 text-primary" />Serviços</CardTitle><CardDescription>Resumo das ordens de serviço.</CardDescription></CardHeader>
+          <CardContent>
+            <div class="flex items-baseline justify-between gap-3 border-b border-border/60 pb-3"><p class="text-sm text-muted-foreground">Serviços em aberto</p><p class="text-2xl font-semibold tabular-nums" data-services-open>{{ servicosEmAberto }}</p></div>
+            <dl class="grid grid-cols-3 gap-3 py-3"><div v-for="metric in widget.item.metrics" :key="metric.label" class="min-w-0"><dt class="text-xs text-muted-foreground">{{ metric.label }}</dt><dd class="mt-1 text-lg font-semibold tabular-nums">{{ metric.value }}</dd></div></dl>
+            <RouterLink :to="widget.item.link"><Button variant="outline" class="w-full">Ver ordens de serviço</Button></RouterLink>
           </CardContent>
         </Card>
 

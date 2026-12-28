@@ -4,7 +4,12 @@ import FilterCount from '@/components/formulario/FilterCount.vue'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
+import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
+import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
+import { useViewRequest } from '@/composables/useViewRequest'
+import { useSocketEvent } from '@/composables/useSocketEvent'
 import { useRoute } from 'vue-router'
 import {
   CalendarRange,
@@ -24,13 +29,13 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useLinkedRecordModal } from '@/composables/useLinkedRecordModal'
 import FormSelect from '@/modofacil/components/FormSelect.vue'
-import type { EmprestimoSituacao } from '@/repositories/emprestimo-repository'
+import { emprestimos, type EmprestimosIndicadores, type EmprestimoSituacao } from '@/repositories/emprestimo-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
 import Cadastro from './Cadastro.vue'
 import Config from './Config.vue'
 import Detalhe from './Detalhe.vue'
 import { columnsEmprestimos } from './columnDef'
-import { diaDoCalendario, situacoesEmprestimo } from './format'
+import { diaDoCalendario, moeda, situacoesEmprestimo } from './format'
 
 type SituacaoFiltro = EmprestimoSituacao | 'TODOS'
 const situacoes: { value: SituacaoFiltro; label: string }[] = [
@@ -57,6 +62,43 @@ const erroFiltros = ref('')
 const filters = reactive({ ...filtrosIniciais, update: 0 })
 const rascunho = reactive({ ...filtrosIniciais })
 const columns = columnsEmprestimos(abrir)
+const search = ref('')
+const resumo = ref<EmprestimosIndicadores | null>(null)
+const { initialLoading, hasLoaded, error, run } = useViewRequest()
+let resumoTimer: ReturnType<typeof setTimeout> | undefined
+const overviewCards = computed<ListingOverviewCard[]>(() => {
+  const dados = resumo.value
+  const abertas = dados?.parcelasAbertas ?? 0
+  const vencidas = dados?.parcelasVencidas ?? 0
+  const recebidas = dados?.parcelasRecebidas ?? 0
+  return [
+    { label: 'Total emprestado', value: moeda(dados?.totalEmprestadoCentavos ?? 0), description: `${dados?.emprestimos ?? 0} empréstimo(s) nos resultados` },
+    { label: 'Recebido', value: moeda(dados?.recebidoCentavos ?? 0), description: `${recebidas} parcela(s) recebida(s)`,
+      chart: { type: 'bar', tone: 'green', values: [recebidas, abertas], labels: ['Recebidas', 'Em aberto'], description: 'Situação das parcelas', highlight: 0 } },
+    { label: 'A receber', value: moeda(dados?.aReceberCentavos ?? 0), description: `${abertas} parcela(s) em aberto · sem encargos de atraso`,
+      chart: { type: 'bar', tone: 'amber', values: [Math.max(0, abertas - vencidas), vencidas], labels: ['A vencer', 'Vencidas'], description: 'Parcelas em aberto', highlight: 0 } },
+    { label: 'Em atraso', value: moeda(dados?.emAtrasoCentavos ?? 0), description: `${vencidas} parcela(s) vencida(s) · sem encargos de atraso`,
+      chart: { type: 'bar', tone: 'red', values: [Math.max(0, abertas - vencidas), vencidas], labels: ['A vencer', 'Vencidas'], description: 'Parcelas em aberto', highlight: 1 } },
+  ]
+})
+
+async function carregarResumo() {
+  if (resumoTimer) clearTimeout(resumoTimer)
+  await run(signal => emprestimos.resumo({
+    situacao: filters.situacao,
+    inicioVencimento: filters.inicioVencimento,
+    fimVencimento: filters.fimVencimento,
+    search: search.value,
+  }, signal), value => { resumo.value = value })
+}
+watch(() => [filters.situacao, filters.inicioVencimento, filters.fimVencimento, search.value], () => {
+  if (resumoTimer) clearTimeout(resumoTimer)
+  resumoTimer = setTimeout(carregarResumo, 300)
+})
+watch(() => filters.update, carregarResumo)
+onMounted(carregarResumo)
+onBeforeUnmount(() => { if (resumoTimer) clearTimeout(resumoTimer) })
+useSocketEvent('financeiro:updated', atualizarTabela)
 const situacaoAtiva = computed(() =>
   filters.situacao === 'TODOS' ? '' : situacoesEmprestimo[filters.situacao]?.label,
 )
@@ -119,6 +161,7 @@ useLinkedRecordModal({
 
 const filterFeedback = provideFilterFeedback({
   filters: () => (filters),
+  search,
   clear: () => { limparFiltros() },
   open: () => { abrirFiltros() },
 })
@@ -160,6 +203,19 @@ const filterFeedback = provideFilterFeedback({
       </div>
     </header>
 
+    <CompactMetricRow
+      title="Indicadores de empréstimos"
+      description="Totais de todos os empréstimos encontrados pela busca e filtros, independentes da página da tabela."
+    >
+      <CompactMetricCard v-for="card in overviewCards" :key="card.label" :label="card.label" :value="hasLoaded ? card.value : '—'" :description="card.description" :chart="card.chart" :loading="initialLoading" />
+      <template #feedback>
+        <div v-if="error" role="alert" class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-destructive">
+          <span>{{ error }}</span>
+          <Button size="sm" variant="outline" @click="carregarResumo">Tentar novamente</Button>
+        </div>
+      </template>
+    </CompactMetricRow>
+
     <div v-if="temFiltros" class="flex flex-wrap items-center gap-2" aria-label="Filtros aplicados">
       <Badge v-if="situacaoAtiva" variant="secondary">{{ situacaoAtiva }}</Badge>
       <Badge v-if="periodoAtivo" variant="secondary" class="gap-1.5">
@@ -173,6 +229,7 @@ const filterFeedback = provideFilterFeedback({
       :filters="filters"
       api="/emprestimos"
       search-placeholder="Buscar por cliente ou número"
+      :row-action="{ label: item => `Abrir empréstimo #${item.id} de ${item.cliente.nome}`, onClick: item => abrir(item.id) }"
       :empty-title="
         temFiltros ? 'Nenhum empréstimo para os filtros aplicados' : 'Nenhum empréstimo cadastrado'
       "
