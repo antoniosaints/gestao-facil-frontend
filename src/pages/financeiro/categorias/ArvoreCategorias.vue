@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, ref, watch } from 'vue'
@@ -335,37 +336,45 @@ watch(
 
         <span class="ml-auto flex shrink-0 items-center gap-1">
           <span class="hidden text-[11px] text-muted-foreground lg:inline">{{ linha.Uid }}</span>
-          <button type="button" :aria-label="`Ver detalhes de ${linha.nome}`" title="Ver detalhes financeiros"
-            class="inline-flex min-h-8 items-center gap-1 rounded px-1.5 text-primary hover:bg-muted"
-            @click.stop="emit('detalhes', linha)">
-            <ChartColumn class="h-4 w-4" /><span class="hidden md:inline">Detalhes</span>
-          </button>
-          <button
-            type="button"
-            title="Nova subcategoria"
-            class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            @click="emit('nova-sub', linha)"
-          >
-            <Plus class="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Editar"
-            class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            @click="emit('editar', linha)"
-          >
-            <Pencil class="h-4 w-4" />
-          </button>
+          <AppTooltip text="Ver detalhes financeiros">
+            <button type="button" :aria-label="`Ver detalhes de ${linha.nome}`"
+              class="inline-flex min-h-8 items-center gap-1 rounded px-1.5 text-primary hover:bg-muted"
+              @click.stop="emit('detalhes', linha)">
+              <ChartColumn class="h-4 w-4" /><span class="hidden md:inline">Detalhes</span>
+            </button>
+          </AppTooltip>
+          <AppTooltip text="Nova subcategoria">
+            <button aria-label="Nova subcategoria"
+              type="button"
+
+              class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              @click="emit('nova-sub', linha)"
+            >
+              <Plus class="h-4 w-4" />
+            </button>
+          </AppTooltip>
+          <AppTooltip text="Editar">
+            <button aria-label="Editar"
+              type="button"
+
+              class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              @click="emit('editar', linha)"
+            >
+              <Pencil class="h-4 w-4" />
+            </button>
+          </AppTooltip>
 
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <button
-                type="button"
-                title="Mover para"
-                class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <Move class="h-4 w-4" />
-              </button>
+              <AppTooltip text="Mover para">
+                <button aria-label="Mover para"
+                  type="button"
+
+                  class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <Move class="h-4 w-4" />
+                </button>
+              </AppTooltip>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="max-h-72 w-64 overflow-y-auto">
               <DropdownMenuItem
@@ -385,14 +394,16 @@ watch(
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <button
-            type="button"
-            title="Excluir"
-            class="rounded p-1 text-muted-foreground hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-950/40"
-            @click="emit('excluir', linha)"
-          >
-            <Trash2 class="h-4 w-4" />
-          </button>
+          <AppTooltip text="Excluir">
+            <button aria-label="Excluir"
+              type="button"
+
+              class="rounded p-1 text-muted-foreground hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-950/40"
+              @click="emit('excluir', linha)"
+            >
+              <Trash2 class="h-4 w-4" />
+            </button>
+          </AppTooltip>
         </span>
       </li>
     </ul>

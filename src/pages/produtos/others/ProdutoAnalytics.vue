@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import {
@@ -257,25 +258,29 @@ onMounted(loadAnalytics)
             </SelectItem>
           </SelectContent>
         </Select>
-        <Button
-          variant="outline"
-          :disabled="loading || exporting || !analytics"
-          title="Exportar analytics em PDF"
-          @click="exportPdf"
-        >
-          <FileDown class="mr-2 h-4 w-4" :class="{ 'animate-pulse': exporting }" />
-          {{ exporting ? 'Exportando...' : 'Exportar PDF' }}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          :disabled="loading"
-          title="Atualizar analytics"
-          @click="loadAnalytics"
-        >
-          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
-          <span class="sr-only">Atualizar analytics</span>
-        </Button>
+        <AppTooltip text="Exportar analytics em PDF">
+          <Button
+            variant="outline"
+            :disabled="loading || exporting || !analytics"
+
+            @click="exportPdf"
+          >
+            <FileDown class="mr-2 h-4 w-4" :class="{ 'animate-pulse': exporting }" />
+            {{ exporting ? 'Exportando...' : 'Exportar PDF' }}
+          </Button>
+        </AppTooltip>
+        <AppTooltip text="Atualizar analytics">
+          <Button
+            variant="outline"
+            size="icon"
+            :disabled="loading"
+
+            @click="loadAnalytics"
+          >
+            <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
+            <span class="sr-only">Atualizar analytics</span>
+          </Button>
+        </AppTooltip>
       </div>
     </div>
 

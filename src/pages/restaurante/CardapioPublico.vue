@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -1369,11 +1370,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ categoria: acti
               </div>
             </div>
             <div class="hero-actions flex shrink-0 flex-wrap items-center gap-2">
-              <button type="button" class="hero-action hero-theme-toggle" :aria-label="menuDarkMode ? 'Ativar tema claro' : 'Ativar tema escuro'" :title="menuDarkMode ? 'Tema claro' : 'Tema escuro'" @click="toggleMenuTheme">
-                <Sun v-if="menuDarkMode" class="h-4 w-4" />
-                <Moon v-else class="h-4 w-4" />
-                <span>{{ menuDarkMode ? 'Claro' : 'Escuro' }}</span>
-              </button>
+              <AppTooltip :text="menuDarkMode ? 'Tema claro' : 'Tema escuro'">
+                <button type="button" class="hero-action hero-theme-toggle" :aria-label="menuDarkMode ? 'Ativar tema claro' : 'Ativar tema escuro'"  @click="toggleMenuTheme">
+                  <Sun v-if="menuDarkMode" class="h-4 w-4" />
+                  <Moon v-else class="h-4 w-4" />
+                  <span>{{ menuDarkMode ? 'Claro' : 'Escuro' }}</span>
+                </button>
+              </AppTooltip>
               <button type="button" class="hero-action" @click="openOrderHistory">
                 <History class="h-4 w-4" />
                 <span>Meus pedidos</span>

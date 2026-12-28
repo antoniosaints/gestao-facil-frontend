@@ -61,12 +61,14 @@
           </div>
           <p class="mt-1 text-xs text-muted-foreground">{{ caixaAtivo?.codigo || 'Abra um caixa para vender' }}</p>
         </div>
-        <button type="button" class="pdv-pro__lock" :class="{ 'pdv-pro__lock--active': caixaBloqueado }"
-          :title="caixaBloqueado ? 'Terminal bloqueado — clique para desbloquear (pede senha)' : 'Bloquear terminal (modo quiosque)'"
-          @click="alternarBloqueio">
-          <component :is="caixaBloqueado ? Lock : LockOpen" class="h-5 w-5" />
-          <span class="hidden lg:inline">{{ caixaBloqueado ? 'Bloqueado' : 'Bloquear' }}</span>
-        </button>
+        <AppTooltip :text="caixaBloqueado ? 'Terminal bloqueado — clique para desbloquear (pede senha)' : 'Bloquear terminal (modo quiosque)'">
+          <button type="button" class="pdv-pro__lock" :class="{ 'pdv-pro__lock--active': caixaBloqueado }"
+
+            @click="alternarBloqueio">
+            <component :is="caixaBloqueado ? Lock : LockOpen" class="h-5 w-5" />
+            <span class="hidden lg:inline">{{ caixaBloqueado ? 'Bloqueado' : 'Bloquear' }}</span>
+          </button>
+        </AppTooltip>
         <div class="pdv-pro__clock">
           <p>{{ dataAtual }}</p>
           <strong>{{ horaAtual }}</strong>
@@ -103,15 +105,19 @@
         </div>
         <div class="flex flex-col gap-2">
           <div class="pdv-pro__pager">
-          <button type="button" title="Página anterior de produtos" :disabled="!temPaginaAnteriorProdutos"
-            @click="pdvRef?.paginaAnteriorProdutos()">
-            <ChevronLeft class="h-5 w-5" />
-          </button>
+          <AppTooltip text="Página anterior de produtos">
+            <button aria-label="Página anterior de produtos" type="button"  :disabled="!temPaginaAnteriorProdutos"
+              @click="pdvRef?.paginaAnteriorProdutos()">
+              <ChevronLeft class="h-5 w-5" />
+            </button>
+          </AppTooltip>
           <span>Produtos · pág. {{ paginaProdutos }}</span>
-          <button type="button" title="Próxima página de produtos" :disabled="!temProximaPaginaProdutos"
-            @click="pdvRef?.proximaPaginaProdutos()">
-            <ChevronRight class="h-5 w-5" />
-          </button>
+          <AppTooltip text="Próxima página de produtos">
+            <button aria-label="Próxima página de produtos" type="button"  :disabled="!temProximaPaginaProdutos"
+              @click="pdvRef?.proximaPaginaProdutos()">
+              <ChevronRight class="h-5 w-5" />
+            </button>
+          </AppTooltip>
         </div>
         <div class="pdv-pro__mini-status">
           <span><Wifi class="h-4 w-4 text-emerald-500" /> Sistema online</span>
@@ -181,6 +187,7 @@
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import {

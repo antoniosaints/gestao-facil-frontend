@@ -3,6 +3,7 @@ import type { Column, ColumnDef } from '@tanstack/vue-table'
 import { RouterLink } from 'vue-router'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
+import { AppTooltip } from '@/components/ui/tooltip'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
 import ParcelaBadge from './ParcelaBadge.vue'
@@ -11,7 +12,7 @@ import ClienteNome from '../components/ClienteNome.vue'
 import CartaoVinculadoIndicador from '../components/CartaoVinculadoIndicador.vue'
 import type { ModalidadeLancamento } from '../tabela/modalidade'
 import { getParcelaStatusBadge } from '../tabela/statusBadge'
-import { ArrowUpRightSquare, Calendar, EyeOff } from 'lucide-vue-next'
+import { Calendar, EyeOff } from 'lucide-vue-next'
 import { formatCurrencyBR } from '@/utils/formatters'
 import { formatFinancialDate } from '@/utils/financialDate'
 
@@ -80,20 +81,16 @@ export const columnsParcelas: ColumnDef<ParcelaListing>[] = [
                 capitalize: false,
               })
             : null,
-          h(
+          h(AppTooltip, { text: [row.descricao, parcelaLabel(row), row.descricaoParcela].filter(Boolean).join(' · ') }, () => h(
             RouterLink,
             {
               to: lancamentoLink(row),
               class: 'flex min-w-0 items-center gap-2 font-medium hover:text-primary',
-              title: [row.descricao, parcelaLabel(row), row.descricaoParcela]
-                .filter(Boolean)
-                .join(' · '),
             },
             () => [
               h('span', { class: 'max-w-[420px] truncate' }, row.descricao),
-              h(ArrowUpRightSquare, { class: 'h-4 w-4 shrink-0 text-muted-foreground' }),
             ],
-          ),
+          )),
           h(CartaoVinculadoIndicador, { parcelas: [row] }),
           h('span', { class: 'shrink-0 text-xs text-muted-foreground' }, parcelaLabel(row)),
         ]),

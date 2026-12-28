@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 import { clearFilterValues } from '@/utils/filterFeedback'
@@ -42,15 +43,17 @@ provideFilterFeedback({
         <Button variant="outline" @click="store.openModalLink = true" class="min-h-11 md:min-h-9">
           <Link aria-hidden="true" />Link público
         </Button>
-        <Button
-          variant="outline"
-          @click="store.updateTable"
-          aria-label="Atualizar clientes e fornecedores"
-          title="Atualizar listagem"
-          class="min-h-11 md:min-h-9"
-        >
-          <RotateCw aria-hidden="true" />
-        </Button>
+        <AppTooltip text="Atualizar listagem">
+          <Button
+            variant="outline"
+            @click="store.updateTable"
+            aria-label="Atualizar clientes e fornecedores"
+
+            class="min-h-11 md:min-h-9"
+          >
+            <RotateCw aria-hidden="true" />
+          </Button>
+        </AppTooltip>
       </div>
     </div>
     <ListingOverviewCards

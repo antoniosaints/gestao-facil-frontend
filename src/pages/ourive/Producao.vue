@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -633,7 +634,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
           <div class="grid gap-3 md:grid-cols-2">
             <div class="flex gap-2">
               <Input v-model="form.nome" list="ourive-stage-presets" placeholder="Ex.: Ajuste de aro" />
-              <Button type="button" size="icon" variant="outline" title="Salvar etapa como predefinição" @click="saveStagePreset"><Plus class="h-4 w-4" /></Button>
+              <AppTooltip text="Salvar etapa como predefinição">
+                <Button aria-label="Salvar etapa como predefinição" type="button" size="icon" variant="outline"  @click="saveStagePreset"><Plus class="h-4 w-4" /></Button>
+              </AppTooltip>
             </div>
             <select
               v-model.number="form.especialidadeId"

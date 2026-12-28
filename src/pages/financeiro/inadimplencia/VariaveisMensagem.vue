@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { variaveisInadimplencia } from '@/utils/inadimplenciaMensagem'
 defineEmits<{ insert: [token: string] }>()
@@ -6,9 +7,11 @@ defineEmits<{ insert: [token: string] }>()
 
 <template>
   <div class="mt-2 flex flex-wrap gap-1.5">
-    <Button v-for="variable in variaveisInadimplencia" :key="variable.token" type="button"
-      size="sm" variant="outline" class="h-7 px-2 text-[11px]" :title="variable.description"
-      @mousedown.prevent @click="$emit('insert', variable.token)">{{ variable.label }}</Button>
+    <AppTooltip v-for="variable in variaveisInadimplencia" :key="variable.token" :text="variable.description">
+      <Button   type="button"
+        size="sm" variant="outline" class="h-7 px-2 text-[11px]"
+        @mousedown.prevent @click="$emit('insert', variable.token)">{{ variable.label }}</Button>
+    </AppTooltip>
   </div>
   <details class="mt-2 text-xs text-muted-foreground">
     <summary class="cursor-pointer py-1">O que cada variável mostra</summary>

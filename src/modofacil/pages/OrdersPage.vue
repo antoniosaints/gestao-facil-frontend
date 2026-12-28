@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -122,7 +123,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
         ><template #code="{ row }"
           ><strong class="whitespace-nowrap">{{ row.Uid || `OS #${row.id}` }}</strong></template
         ><template #client="{ row }"
-          ><strong class="block max-w-48 truncate" :title="row.Cliente?.nome"><EntityLink kind="cliente" :record-id="row.clienteId ?? row.Cliente?.id" :label="row.Cliente?.nome || 'Cliente não informado'" /></strong
+          ><strong class="block max-w-48 truncate" ><EntityLink kind="cliente" :record-id="row.clienteId ?? row.Cliente?.id" :label="row.Cliente?.nome || 'Cliente não informado'" /></strong
           ><small v-if="row.descricao" class="max-w-48 truncate" :title="row.descricao">{{
             row.descricao
           }}</small></template
@@ -133,22 +134,26 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
           ><strong class="whitespace-nowrap">{{ money(orderAmounts(row).total) }}</strong></template
         ><template #actions="{ row }"
           ><div class="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:justify-end">
-            <RouterLink
-              :to="`/modofacil/servicos/ordens/${row.id}`"
-              class="mf-button !min-h-8 !px-2.5 !py-1 !text-xs"
-              :aria-label="`Ver ordem ${row.Uid || row.id}`"
-              title="Ver detalhes"
-              ><Eye :size="14" /><span class="sr-only">Ver detalhes</span></RouterLink
-            ><ModalAction
-              v-if="canEdit && row.status !== 'FATURADA'"
-              form="ordem-editar"
-              :params="{ id: row.id }"
-              :disabled="loading"
-              :aria-label="`Editar ordem ${row.Uid || row.id}`"
-              title="Editar ordem"
-              class="!min-h-8 !px-2.5 !py-1 !text-xs"
-              ><Pencil :size="14" /><span class="sr-only">Editar</span></ModalAction
-            >
+            <AppTooltip text="Ver detalhes">
+              <RouterLink
+                :to="`/modofacil/servicos/ordens/${row.id}`"
+                class="mf-button !min-h-8 !px-2.5 !py-1 !text-xs"
+                :aria-label="`Ver ordem ${row.Uid || row.id}`"
+
+                ><Eye :size="14" /><span class="sr-only">Ver detalhes</span></RouterLink
+              >
+            </AppTooltip><AppTooltip v-if="canEdit && row.status !== 'FATURADA'" text="Editar ordem">
+              <ModalAction
+
+                form="ordem-editar"
+                :params="{ id: row.id }"
+                :disabled="loading"
+                :aria-label="`Editar ordem ${row.Uid || row.id}`"
+
+                class="!min-h-8 !px-2.5 !py-1 !text-xs"
+                ><Pencil :size="14" /><span class="sr-only">Editar</span></ModalAction
+              >
+            </AppTooltip>
             <RecordActions :label="`Ações da ordem ${row.Uid || row.id}`" :disabled="loading">
               <DropdownMenuItem :disabled="downloading" @select="pdf(row)"
                 ><Download :size="15" />Baixar ordem em PDF</DropdownMenuItem

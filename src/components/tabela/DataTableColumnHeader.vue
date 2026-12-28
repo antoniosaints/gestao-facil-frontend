@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed } from 'vue'
 import type { Column } from '@tanstack/vue-table'
 import { ArrowDown, ArrowUp, ArrowUpDown, X } from 'lucide-vue-next'
@@ -35,26 +36,28 @@ function setDirection(value: string) {
 <template>
   <DropdownMenu v-if="canSort">
     <DropdownMenuTrigger as-child>
-      <Button
-        v-bind="$attrs"
-        type="button"
-        variant="ghost"
-        size="sm"
-        class="gap-2 whitespace-nowrap"
-        :class="
-          direction
-            ? 'bg-blue-500/10 text-blue-700 hover:bg-blue-500/15 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300'
-            : ''
-        "
-        :aria-label="`${title}: ${description}. Opções de ordenação`"
-        :title="`${title}: ${description}`"
-        :data-sort-direction="direction || 'none'"
-      >
-        {{ title }}
-        <ArrowUp v-if="direction === 'asc'" class="size-4 shrink-0" aria-hidden="true" />
-        <ArrowDown v-else-if="direction === 'desc'" class="size-4 shrink-0" aria-hidden="true" />
-        <ArrowUpDown v-else class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </Button>
+      <AppTooltip :text="`${title}: ${description}`">
+        <Button
+          v-bind="$attrs"
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="gap-2 whitespace-nowrap"
+          :class="
+            direction
+              ? 'bg-blue-500/10 text-blue-700 hover:bg-blue-500/15 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300'
+              : ''
+          "
+          :aria-label="`${title}: ${description}. Opções de ordenação`"
+
+          :data-sort-direction="direction || 'none'"
+        >
+          {{ title }}
+          <ArrowUp v-if="direction === 'asc'" class="size-4 shrink-0" aria-hidden="true" />
+          <ArrowDown v-else-if="direction === 'desc'" class="size-4 shrink-0" aria-hidden="true" />
+          <ArrowUpDown v-else class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Button>
+      </AppTooltip>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="min-w-52">
       <DropdownMenuLabel>Ordenar por {{ title }}</DropdownMenuLabel>

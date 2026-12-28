@@ -253,9 +253,11 @@
                         </p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" class="h-8 w-8 shrink-0" title="Ver JSON" @click="openRawResultModal(instance)">
-                      <Terminal class="h-4 w-4" />
-                    </Button>
+                    <AppTooltip text="Ver JSON">
+                      <Button aria-label="Ver JSON" variant="ghost" size="icon" class="h-8 w-8 shrink-0"  @click="openRawResultModal(instance)">
+                        <Terminal class="h-4 w-4" />
+                      </Button>
+                    </AppTooltip>
                   </div>
                   <div v-if="instanceQrCodeImage[instance.id]" class="grid gap-3 border-t p-3 md:grid-cols-[180px_1fr]">
                     <div class="flex h-[180px] items-center justify-center rounded-lg border bg-white p-2">
@@ -414,9 +416,13 @@
                 {{ webhookEventLabel(event.tipo) }}
               </span>
               <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ formatTime(event.createdAt) }}</span>
-              <CheckCircle2 v-if="event.status === 'PROCESSADO'" class="h-4 w-4 shrink-0 text-green-600" title="Processado" />
-              <AlertTriangle v-else-if="event.status === 'FALHOU'" class="h-4 w-4 shrink-0 text-red-600" title="Falha no processamento" />
-              <Clock v-else class="h-4 w-4 shrink-0 text-amber-600" title="Pendente" />
+              <AppTooltip :text="event.status === 'PROCESSADO' ? 'Processado' : event.status === 'FALHOU' ? 'Falha no processamento' : 'Pendente'">
+                <span tabindex="0" role="img" :aria-label="event.status === 'PROCESSADO' ? 'Processado' : event.status === 'FALHOU' ? 'Falha no processamento' : 'Pendente'" class="inline-flex shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <CheckCircle2 v-if="event.status === 'PROCESSADO'" class="h-4 w-4 text-green-600" aria-hidden="true" />
+                  <AlertTriangle v-else-if="event.status === 'FALHOU'" class="h-4 w-4 text-red-600" aria-hidden="true" />
+                  <Clock v-else class="h-4 w-4 text-amber-600" aria-hidden="true" />
+                </span>
+              </AppTooltip>
             </button>
             <div v-if="expandedLogId === event.id" class="border-t p-3">
               <p v-if="event.erro" class="mb-2 rounded-md bg-red-500/10 px-2 py-1 text-xs text-red-600">Erro: {{ event.erro }}</p>
@@ -473,21 +479,25 @@
               <p class="truncate text-xs text-muted-foreground">{{ payment.payerEmail }}</p>
             </div>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[10px]" :class="paymentStatusClass(payment.status)">{{ payment.status }}</span>
-            <Button variant="ghost" size="icon" class="h-7 w-7" title="Abrir pagamento" @click="openExistingPayment(paymentsModalInstance!, payment)">
-              <ExternalLink class="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              v-if="payment.status === 'PENDENTE'"
-              variant="ghost"
-              size="icon"
-              class="h-7 w-7 text-destructive hover:text-destructive"
-              title="Remover pagamento pendente"
-              :disabled="deletingPaymentId === payment.id"
-              @click="deletePendingPayment(paymentsModalInstance!, payment)"
-            >
-              <LoaderIcon v-if="deletingPaymentId === payment.id" class="h-3.5 w-3.5 animate-spin" />
-              <Trash2 v-else class="h-3.5 w-3.5" />
-            </Button>
+            <AppTooltip text="Abrir pagamento">
+              <Button aria-label="Abrir pagamento" variant="ghost" size="icon" class="h-7 w-7"  @click="openExistingPayment(paymentsModalInstance!, payment)">
+                <ExternalLink class="h-3.5 w-3.5" />
+              </Button>
+            </AppTooltip>
+            <AppTooltip v-if="payment.status === 'PENDENTE'" text="Remover pagamento pendente">
+              <Button aria-label="Remover pagamento pendente"
+
+                variant="ghost"
+                size="icon"
+                class="h-7 w-7 text-destructive hover:text-destructive"
+
+                :disabled="deletingPaymentId === payment.id"
+                @click="deletePendingPayment(paymentsModalInstance!, payment)"
+              >
+                <LoaderIcon v-if="deletingPaymentId === payment.id" class="h-3.5 w-3.5 animate-spin" />
+                <Trash2 v-else class="h-3.5 w-3.5" />
+              </Button>
+            </AppTooltip>
           </div>
           <p v-if="!(paymentsModalInstance?.pagamentos?.length)" class="py-8 text-center text-sm text-muted-foreground">
             Nenhuma cobrança gerada ainda.
@@ -801,6 +811,7 @@
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import {

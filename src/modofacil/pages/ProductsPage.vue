@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -120,13 +121,15 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
         ><ProductPhoto :image="row.imagem" :name="row.nome || `Produto #${row.id}`"
       /></template>
       <template #name="{ row }"
-        ><RouterLink
-          :to="`/modofacil/produtos/${row.id}`"
-          class="!block w-52 truncate !min-h-0 !p-0 !text-foreground hover:!text-primary"
-          data-product-name
-          :title="row.nome"
-          ><strong>{{ row.nome }}</strong></RouterLink
-        ><small>{{ row.codigo || row.Uid || `Produto #${row.id}` }}</small></template
+        ><AppTooltip :text="row.nome">
+          <RouterLink
+            :to="`/modofacil/produtos/${row.id}`"
+            class="!block w-52 truncate !min-h-0 !p-0 !text-foreground hover:!text-primary"
+            data-product-name
+
+            ><strong>{{ row.nome }}</strong></RouterLink
+          >
+        </AppTooltip><small>{{ row.codigo || row.Uid || `Produto #${row.id}` }}</small></template
       >
       <template #category="{ row }"><EntityLink kind="categoriaProduto" :record-id="row.categoriaId" :label="row.categoria || 'Sem categoria'" /></template>
       <template #variants="{ row }">{{ row.totalVariantes ?? '—' }}</template>
@@ -149,22 +152,26 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
       <template #status="{ row }"><StatusBadge :value="row.status" /></template>
       <template #actions="{ row }"
         ><div class="flex items-center justify-end gap-1.5">
-          <RouterLink
-            :to="`/modofacil/produtos/${row.id}`"
-            class="mf-button"
-            :aria-label="`Ver detalhes de ${row.nome}`"
-            title="Ver detalhes"
-            ><Eye :size="14"
-          /></RouterLink>
-          <ModalAction
-            v-if="row.variantePadraoId"
-            form="produto-editar"
-            :params="{ produtoBaseId: row.id }"
-            :disabled="loading"
-            :aria-label="`Editar produto ${row.nome}`"
-            title="Editar produto"
-            ><Pencil :size="14"
-          /></ModalAction>
+          <AppTooltip text="Ver detalhes">
+            <RouterLink
+              :to="`/modofacil/produtos/${row.id}`"
+              class="mf-button"
+              :aria-label="`Ver detalhes de ${row.nome}`"
+
+              ><Eye :size="14"
+            /></RouterLink>
+          </AppTooltip>
+          <AppTooltip v-if="row.variantePadraoId" text="Editar produto">
+            <ModalAction
+
+              form="produto-editar"
+              :params="{ produtoBaseId: row.id }"
+              :disabled="loading"
+              :aria-label="`Editar produto ${row.nome}`"
+
+              ><Pencil :size="14"
+            /></ModalAction>
+          </AppTooltip>
           <RecordStatusAction
             kind="product"
             :record="row"

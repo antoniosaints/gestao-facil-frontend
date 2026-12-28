@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { LoaderCircle, Plus, Wallet } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
@@ -168,17 +169,19 @@ watch(
 
 <template>
   <div v-if="isRestaurantArea && canOperate">
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      class="gap-1.5"
-      :title="caixaAberto ? `Caixa ${caixa?.codigo} aberto` : 'Abrir caixa do Restaurante'"
-      @click="abrirModal"
-    >
-      <Wallet class="h-4 w-4" :class="caixaAberto ? 'text-emerald-600' : 'text-amber-600'" />
-      <span class="hidden lg:inline">{{ caixaAberto ? 'Caixa aberto' : 'Caixa fechado' }}</span>
-    </Button>
+    <AppTooltip :text="caixaAberto ? `Caixa ${caixa?.codigo} aberto` : 'Abrir caixa do Restaurante'">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        class="gap-1.5"
+
+        @click="abrirModal"
+      >
+        <Wallet class="h-4 w-4" :class="caixaAberto ? 'text-emerald-600' : 'text-amber-600'" />
+        <span class="hidden lg:inline">{{ caixaAberto ? 'Caixa aberto' : 'Caixa fechado' }}</span>
+      </Button>
+    </AppTooltip>
 
     <ModalView
       v-if="!caixa"

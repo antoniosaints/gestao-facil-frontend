@@ -18,6 +18,7 @@
     "format": "prettier --write src/",
     "audit:inputs": "node scripts/audit-inputs.mjs --check",
     "audit:dates": "node scripts/audit-inputs.mjs --check-dates",
+    "audit:tooltips": "node scripts/audit-icon-tooltips.mjs",
     "qa:inputs": "vite --config vite.input-qa.config.ts",
     "qa:inputs:persistence": "vite --config vite.input-persistence-qa.config.ts"
   },

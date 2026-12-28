@@ -2,9 +2,13 @@
 
 A visão por lançamentos organiza as colunas em seleção, descrição, categoria, tipo, status, valor, vencimento, quitação e ações. Os IDs das colunas, visibilidade salva, links, badges e regras de valor/data são preservados.
 
+A descrição abre os detalhes ao clicar no nome, sem o ícone de seta de abertura ao lado, tanto na tabela agrupada quanto na visão por parcelas.
+
 `components/CartaoVinculadoIndicador.vue` identifica com um ícone de cartão ao lado da descrição os lançamentos que possuem parcela vinculada a uma fatura (`cartaoVinculo.fatura`). O indicador aparece nas visões agrupada e por parcelas, no desktop e no mobile, sem acrescentar coluna ou aumentar a altura das linhas. Na visão agrupada considera todas as parcelas e reúne os vínculos sem repetir cartão/competência; na visão por parcelas considera apenas a parcela exibida. O `AppTooltip` compartilhado informa cartão, quatro últimos dígitos e competência, com uma fatura por linha. O indicador tem nome acessível e foco por teclado, abre a dica ao passar o mouse ou receber foco e fecha com Escape. O `title` nativo foi removido para evitar dicas sobrepostas, inclusive no link que envolve a descrição. A identificação permanece após a quitação; apenas escolher a forma de pagamento `CREDITO`, sem vínculo com fatura, não exibe o ícone. Reutiliza os dados existentes da API, sem alterar o contrato ou a navegação. O sino de lembrete na visão agrupada também usa `AppTooltip` com uma explicação curta.
 
 Validação do indicador: `npx vitest run src/pages/financeiro/lancamentos/components/CartaoVinculadoIndicador.spec.ts src/pages/financeiro/lancamentos/tabela/Mobile.spec.ts src/pages/financeiro/lancamentos/parcelas/Mobile.spec.ts --maxWorkers=1`. A prévia `qa:clientes`, em `/#/financeiro`, inclui Curso e Monitor vinculados a faturas e Cadeira com pagamento em crédito sem vínculo, para conferir as duas situações nas duas visões.
+
+A descrição da visão por parcelas, o switch de alternância da visão e os cabeçalhos de ordenação também usam o `AppTooltip` compartilhado. O link da parcela conserva descrição, identificação e descrição complementar na dica, sem mudar seu destino. Os títulos de modais e rótulos visíveis não foram convertidos em dicas.
 
 Nas tabelas agrupada e por parcelas, a descrição usa recuo interno esquerdo de 12 px (`pl-3`), igual ao botão de ordenação do cabeçalho **Descrição**, mantendo a altura compacta das linhas.
 

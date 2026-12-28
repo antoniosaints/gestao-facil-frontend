@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import {
@@ -420,15 +421,17 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="header-actions">
-          <button
-            v-if="podeAcessarGestao"
-            class="logout"
-            aria-label="Ir para modo gestão"
-            title="Modo gestão"
-            @click="acessarGestao"
-          >
-            <LayoutPanelTop :size="19" /></button
-          ><button class="logout" aria-label="Histórico de entregas" @click="openHistory">
+          <AppTooltip v-if="podeAcessarGestao" text="Modo gestão">
+            <button
+
+              class="logout"
+              aria-label="Ir para modo gestão"
+
+              @click="acessarGestao"
+            >
+              <LayoutPanelTop :size="19" /></button
+            >
+          </AppTooltip><button class="logout" aria-label="Histórico de entregas" @click="openHistory">
             <History :size="19" /></button
           ><button class="logout" aria-label="Sair" @click="clearDriverSession">
             <LogOut :size="19" />
@@ -564,23 +567,25 @@ onBeforeUnmount(() => {
               >
                 <Clock3 :size="16" />Aguardando o restaurante marcar o pedido como pronto.
               </p>
-              <button
-                v-if="nextAction(activeDelivery)"
-                class="primary action"
-                :disabled="
-                  acting ||
-                  (nextAction(activeDelivery)![1] === 'RETIRADA' &&
-                    !retiradaLiberada(activeDelivery))
-                "
-                :title="
+              <AppTooltip v-if="nextAction(activeDelivery)" :disabled-trigger="acting || (nextAction(activeDelivery)![1] === 'RETIRADA' && !retiradaLiberada(activeDelivery))" trigger-class="w-full" :text="
                   nextAction(activeDelivery)![1] === 'RETIRADA' && !retiradaLiberada(activeDelivery)
                     ? 'A retirada será liberada quando o pedido estiver pronto.'
                     : undefined
-                "
-                @click="changeStatus(nextAction(activeDelivery)![1])"
-              >
-                <PackageCheck :size="19" />{{ nextAction(activeDelivery)![0] }}
-              </button>
+                ">
+                <button
+
+                  class="primary action"
+                  :disabled="
+                    acting ||
+                    (nextAction(activeDelivery)![1] === 'RETIRADA' &&
+                      !retiradaLiberada(activeDelivery))
+                  "
+
+                  @click="changeStatus(nextAction(activeDelivery)![1])"
+                >
+                  <PackageCheck :size="19" />{{ nextAction(activeDelivery)![0] }}
+                </button>
+              </AppTooltip>
               <button class="issue" :disabled="acting" @click="reportIssue">
                 <XCircle :size="16" />Reportar problema
               </button>

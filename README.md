@@ -1,5 +1,9 @@
 �### Gestão Fácil ERP
 
+## Tooltips de ícones e controles
+
+As dicas de ícones e ações usam `AppTooltip`, compartilhando tema, foco por teclado, fechamento com Escape e camada do modal. O padrão foi aplicado também a menus, atalhos do Modo Fácil, status do Atendimento/WhatsApp e controles dos módulos do ERP. `npm run audit:tooltips` verifica regressões de `title` nativo nos controles e ícones, preservando títulos funcionais de modais e seções. Uso, ações desabilitadas e prévia sem banco estão em [src/components/README.md](src/components/README.md).
+
 ## Sessão e atualização parcial do dashboard
 
 O cliente HTTP do ERP compartilha uma única renovação de sessão entre consultas concorrentes, inclusive para o `403` de token inválido/expirado. Cada consulta pode ser repetida apenas uma vez; falha ou rejeição da renovação encerra a sessão uma única vez e rejeita todas as consultas pendentes. Cancelamentos e negativas de permissão mantêm seus tratamentos próprios.

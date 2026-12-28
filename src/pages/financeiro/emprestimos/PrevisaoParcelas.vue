@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { Calculator, CalendarDays } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -124,19 +125,21 @@ const descricaoCenario = computed(() => {
       <template v-else>
         <div v-if="!quitado" class="space-y-1.5 rounded-lg border bg-muted/25 p-2.5">
           <div class="flex flex-wrap gap-1.5" role="group" aria-label="Cenários de pagamento">
-            <Button
-              v-for="opcao in cenarios"
-              :key="opcao.dias"
-              type="button"
-              size="sm"
-              class="h-8 px-2 text-xs"
-              :variant="numeroDias === opcao.dias ? 'default' : 'outline'"
-              :aria-label="opcao.label"
-              :aria-pressed="numeroDias === opcao.dias"
-              :title="opcao.label"
-              @click="dias = opcao.dias"
-              >{{ opcao.texto }}</Button
-            >
+            <AppTooltip v-for="opcao in cenarios" :key="opcao.dias" :text="opcao.label">
+              <Button
+
+
+                type="button"
+                size="sm"
+                class="h-8 px-2 text-xs"
+                :variant="numeroDias === opcao.dias ? 'default' : 'outline'"
+                :aria-label="opcao.label"
+                :aria-pressed="numeroDias === opcao.dias"
+
+                @click="dias = opcao.dias"
+                >{{ opcao.texto }}</Button
+              >
+            </AppTooltip>
           </div>
           <Label class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
             Dias em relação ao vencimento

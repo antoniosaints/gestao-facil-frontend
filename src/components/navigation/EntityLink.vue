@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import type { ClienteDetalhesTab } from '@/repositories/cliente-repository'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -50,26 +51,28 @@ const to = computed(() => {
 </script>
 
 <template>
-  <RouterLink
-    v-if="to"
-    :to="to"
-    :title="title"
-    :aria-label="iconOnly ? title : undefined"
-    :target="newTab ? '_blank' : undefined"
-    :rel="newTab ? 'noopener' : undefined"
-    class="inline-flex min-w-0 max-w-full items-center gap-0.5 align-baseline rounded-sm text-primary decoration-primary/50 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    @click.stop
-  >
-    <span v-if="!iconOnly" class="min-w-0 truncate"
-      ><slot>{{ label }}</slot></span
+  <AppTooltip v-if="to" :text="title">
+    <RouterLink
+
+      :to="to"
+
+      :aria-label="iconOnly ? title : undefined"
+      :target="newTab ? '_blank' : undefined"
+      :rel="newTab ? 'noopener' : undefined"
+      class="inline-flex min-w-0 max-w-full items-center gap-0.5 align-baseline rounded-sm text-primary decoration-primary/50 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      @click.stop
     >
-    <ArrowUpRight
-      aria-hidden="true"
-      class="shrink-0"
-      :class="iconOnly ? 'size-4' : 'size-[0.85em]'"
-      :stroke-width="2"
-    />
-  </RouterLink>
+      <span v-if="!iconOnly" class="min-w-0 truncate"
+        ><slot>{{ label }}</slot></span
+      >
+      <ArrowUpRight
+        aria-hidden="true"
+        class="shrink-0"
+        :class="iconOnly ? 'size-4' : 'size-[0.85em]'"
+        :stroke-width="2"
+      />
+    </RouterLink>
+  </AppTooltip>
   <span v-else-if="!iconOnly"
     ><slot>{{ label }}</slot></span
   >

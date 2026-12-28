@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { Package, ImageOff } from 'lucide-vue-next'
 import { resolveFileUrl } from '../adapters/domain'
@@ -15,23 +16,25 @@ watch(source, () => {
 })
 </script>
 <template>
-  <button
-    v-if="source && !thumbnailFailed"
-    type="button"
-    data-product-photo
-    class="!h-9 !w-9 !min-h-9 !shrink-0 !overflow-hidden !rounded-md !border-border !bg-muted/30 !p-0"
-    :aria-label="`Ver foto de ${name}`"
-    :title="`Ampliar foto de ${name}`"
-    @click="opened = true"
-  >
-    <img
-      :src="source"
-      :alt="name"
-      class="h-full w-full object-contain p-0.5"
-      loading="lazy"
-      @error="thumbnailFailed = true"
-    />
-  </button>
+  <AppTooltip v-if="source && !thumbnailFailed" :text="`Ampliar foto de ${name}`">
+    <button
+
+      type="button"
+      data-product-photo
+      class="!h-9 !w-9 !min-h-9 !shrink-0 !overflow-hidden !rounded-md !border-border !bg-muted/30 !p-0"
+      :aria-label="`Ver foto de ${name}`"
+
+      @click="opened = true"
+    >
+      <img
+        :src="source"
+        :alt="name"
+        class="h-full w-full object-contain p-0.5"
+        loading="lazy"
+        @error="thumbnailFailed = true"
+      />
+    </button>
+  </AppTooltip>
   <span
     v-else
     role="img"

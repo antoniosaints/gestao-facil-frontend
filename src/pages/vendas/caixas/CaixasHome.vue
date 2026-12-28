@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -522,16 +523,20 @@ const filterFeedback = provideFilterFeedback({
                     <Button variant="outline" size="sm" @click="abrirDetalhes(item)">
                       <Eye class="h-4 w-4" /> Detalhes
                     </Button>
-                    <Button v-if="canCloseCaixas && item.caixa.status === 'ABERTO'" size="sm" title="Fechar caixa"
-                      @click="abrirFecharCaixa(item)">
-                      <Lock class="h-4 w-4" /> Fechar
-                    </Button>
-                    <Button v-if="canDeleteCaixas" variant="destructive" size="sm"
-                      :disabled="!canDeleteCaixaItem(item) || deletingCaixaId === item.caixa.id"
-                      :title="item.resumo.totalVendas > 0 ? 'Caixas com vendas vinculadas não podem ser apagados.' : 'Apagar caixa'"
-                      @click="deletarCaixa(item)">
-                      <Trash2 class="h-4 w-4" /> Apagar
-                    </Button>
+                    <AppTooltip v-if="canCloseCaixas && item.caixa.status === 'ABERTO'" text="Fechar caixa">
+                      <Button  size="sm"
+                        @click="abrirFecharCaixa(item)">
+                        <Lock class="h-4 w-4" /> Fechar
+                      </Button>
+                    </AppTooltip>
+                    <AppTooltip v-if="canDeleteCaixas" :disabled-trigger="!canDeleteCaixaItem(item) || deletingCaixaId === item.caixa.id" :text="item.resumo.totalVendas > 0 ? 'Caixas com vendas vinculadas não podem ser apagados.' : 'Apagar caixa'">
+                      <Button  variant="destructive" size="sm"
+                        :disabled="!canDeleteCaixaItem(item) || deletingCaixaId === item.caixa.id"
+
+                        @click="deletarCaixa(item)">
+                        <Trash2 class="h-4 w-4" /> Apagar
+                      </Button>
+                    </AppTooltip>
                   </div>
                 </td>
               </tr>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, inject, ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { Trash2 } from 'lucide-vue-next'
@@ -96,16 +97,18 @@ async function remove() {
 </script>
 <template>
   <template v-if="allowed">
-    <button
-      type="button"
-      class="!border-red-500/25 !text-red-600 hover:!bg-red-500/10 dark:!text-red-300"
-      :disabled="disabled || busy || uncertain"
-      :aria-label="`Excluir ${policy.label} ${identity}`"
-      :title="`Excluir ${policy.label}`"
-      @click="opened = true"
-    >
-      <Trash2 :size="14" /><span :class="iconOnly ? 'sr-only' : ''">Excluir</span>
-    </button>
+    <AppTooltip :text="`Excluir ${policy.label}`">
+      <button
+        type="button"
+        class="!border-red-500/25 !text-red-600 hover:!bg-red-500/10 dark:!text-red-300"
+        :disabled="disabled || busy || uncertain"
+        :aria-label="`Excluir ${policy.label} ${identity}`"
+
+        @click="opened = true"
+      >
+        <Trash2 :size="14" /><span :class="iconOnly ? 'sr-only' : ''">Excluir</span>
+      </button>
+    </AppTooltip>
     <ModalDialog
       v-if="opened"
       :title="`Excluir ${policy.label}`"

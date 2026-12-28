@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -196,7 +197,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
         <p class="text-sm text-muted-foreground">Agrupe produtos e serviços com preço próprio e baixa automática.</p>
       </div>
       <div class="flex gap-2">
-        <Button variant="outline" size="icon" title="Atualizar" @click="load"><RefreshCw class="h-4 w-4" /></Button>
+        <AppTooltip text="Atualizar">
+          <Button aria-label="Atualizar" variant="outline" size="icon"  @click="load"><RefreshCw class="h-4 w-4" /></Button>
+        </AppTooltip>
         <Button class="gap-2 text-white" @click="openCreate"><Plus class="h-4 w-4" /> Novo combo</Button>
       </div>
     </header>
@@ -287,8 +290,12 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
           </div>
           <div class="flex items-center justify-between gap-4 md:justify-end">
             <strong class="text-lg text-foreground">{{ Number(combo.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }}</strong>
-            <Button variant="outline" size="icon" title="Editar" @click="openEdit(combo)"><Pencil class="h-4 w-4" /></Button>
-            <Button variant="outline" size="icon" title="Excluir" class="text-destructive" @click="remove(combo)"><Trash2 class="h-4 w-4" /></Button>
+            <AppTooltip text="Editar">
+              <Button aria-label="Editar" variant="outline" size="icon"  @click="openEdit(combo)"><Pencil class="h-4 w-4" /></Button>
+            </AppTooltip>
+            <AppTooltip text="Excluir">
+              <Button aria-label="Excluir" variant="outline" size="icon"  class="text-destructive" @click="remove(combo)"><Trash2 class="h-4 w-4" /></Button>
+            </AppTooltip>
           </div>
         </div>
       </article>
@@ -345,7 +352,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
                 <Select2Ajax v-model="item.id" v-model:label="item.label" :url="item.tipo === 'PRODUTO' ? '/produtos/select2' : '/servicos/select2'" :allow-clear="true" />
               </label>
               <label class="grid gap-1 text-xs">Quantidade <Input placeholder="1" v-model.number="item.quantidade" type="number" min="1" step="1" /></label>
-              <Button type="button" variant="ghost" size="icon" title="Remover" :disabled="components.length === 1" @click="components.splice(index, 1)"><X class="h-4 w-4" /></Button>
+              <AppTooltip text="Remover">
+                <Button aria-label="Remover" type="button" variant="ghost" size="icon"  :disabled="components.length === 1" @click="components.splice(index, 1)"><X class="h-4 w-4" /></Button>
+              </AppTooltip>
             </div>
           </div>
         </div>

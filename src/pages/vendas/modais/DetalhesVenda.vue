@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addDays } from 'date-fns'
@@ -330,15 +331,17 @@ watch(() => storeCobranca.filters.update, recarregar)
     </template>
     <template v-if="venda" #description>
       <span class="flex flex-wrap items-center gap-x-3 pt-1 text-xs">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 py-1 hover:text-primary"
-          title="Copiar ID"
-          aria-label="Copiar ID da venda"
-          @click="copiarUid"
-        >
-          {{ venda.Uid || venda.id }} <Copy class="size-3.5" />
-        </button>
+        <AppTooltip text="Copiar ID">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 py-1 hover:text-primary"
+
+            aria-label="Copiar ID da venda"
+            @click="copiarUid"
+          >
+            {{ venda.Uid || venda.id }} <Copy class="size-3.5" />
+          </button>
+        </AppTooltip>
         {{ formatDate(venda.data, true) }}
         <span v-if="!isFaturada && venda.status !== 'CANCELADO'">Aguardando faturamento</span>
       </span>

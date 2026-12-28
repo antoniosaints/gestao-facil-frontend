@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -1148,28 +1149,32 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             @click.stop="abrirImpressao(pedido)"
             ><Printer class="h-4 w-4" /><span class="sr-only">Imprimir pedido</span></Button
           >
-          <Button
-            v-else-if="canPrint"
-            size="sm"
-            variant="ghost"
-            class="shrink-0 cursor-not-allowed text-muted-foreground/60"
-            aria-label="Pedido ainda não disponível para impressão"
-            title="O pedido poderá ser impresso depois de confirmado"
-            disabled
-            ><Printer class="h-4 w-4" /><span class="sr-only"
-              >Pedido ainda não disponível para impressão</span
-            ></Button
-          >
-          <Button
-            v-if="podeDespacharEntrega(pedido)"
-            size="sm"
-            variant="outline"
-            class="shrink-0"
-            aria-label="Despachar entrega"
-            title="Despachar entrega"
-            @click.stop="abrirDespachoEntrega(pedido)"
-            ><Bike class="h-4 w-4" /><span class="sr-only">Despachar entrega</span></Button
-          >
+          <AppTooltip v-else-if="canPrint" text="O pedido poderá ser impresso depois de confirmado" disabled-trigger>
+            <Button
+
+              size="sm"
+              variant="ghost"
+              class="shrink-0 cursor-not-allowed text-muted-foreground/60"
+              aria-label="Pedido ainda não disponível para impressão"
+
+              disabled
+              ><Printer class="h-4 w-4" /><span class="sr-only"
+                >Pedido ainda não disponível para impressão</span
+              ></Button
+            >
+          </AppTooltip>
+          <AppTooltip v-if="podeDespacharEntrega(pedido)" text="Despachar entrega">
+            <Button
+
+              size="sm"
+              variant="outline"
+              class="shrink-0"
+              aria-label="Despachar entrega"
+
+              @click.stop="abrirDespachoEntrega(pedido)"
+              ><Bike class="h-4 w-4" /><span class="sr-only">Despachar entrega</span></Button
+            >
+          </AppTooltip>
         </CardFooter>
         <CardFooter
           v-else-if="
@@ -1249,38 +1254,44 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                     @click.stop="abrirImpressao(pedido)"
                     ><Printer class="h-3.5 w-3.5"
                   /></Button>
-                  <Button
-                    v-else-if="canPrint"
-                    size="icon"
-                    variant="ghost"
-                    class="h-7 w-7 cursor-not-allowed text-muted-foreground/60"
-                    aria-label="Pedido ainda não disponível para impressão"
-                    title="O pedido poderá ser impresso depois de confirmado"
-                    disabled
-                    ><Printer class="h-3.5 w-3.5"
-                  /></Button>
-                  <Button
-                    v-if="podeDespacharEntrega(pedido)"
-                    size="icon"
-                    variant="ghost"
-                    class="h-7 w-7 shrink-0"
-                    aria-label="Despachar entrega"
-                    title="Despachar entrega"
-                    @click.stop="abrirDespachoEntrega(pedido)"
-                    ><Bike class="h-3.5 w-3.5"
-                  /></Button>
-                  <Button
-                    v-if="canOperate && proximoDisponivel(pedido)"
-                    size="icon"
-                    class="h-7 w-7 shrink-0"
-                    :disabled="atualizando === pedido.id"
-                    :aria-label="nextLabel[pedido.status]"
-                    :title="nextLabel[pedido.status]"
-                    @click.stop="avancar(pedido)"
-                  >
-                    <CircleCheckBig class="h-3.5 w-3.5" />
-                    <span class="sr-only">{{ nextLabel[pedido.status] }}</span>
-                  </Button>
+                  <AppTooltip v-else-if="canPrint" text="O pedido poderá ser impresso depois de confirmado" disabled-trigger>
+                    <Button
+
+                      size="icon"
+                      variant="ghost"
+                      class="h-7 w-7 cursor-not-allowed text-muted-foreground/60"
+                      aria-label="Pedido ainda não disponível para impressão"
+
+                      disabled
+                      ><Printer class="h-3.5 w-3.5"
+                    /></Button>
+                  </AppTooltip>
+                  <AppTooltip v-if="podeDespacharEntrega(pedido)" text="Despachar entrega">
+                    <Button
+
+                      size="icon"
+                      variant="ghost"
+                      class="h-7 w-7 shrink-0"
+                      aria-label="Despachar entrega"
+
+                      @click.stop="abrirDespachoEntrega(pedido)"
+                      ><Bike class="h-3.5 w-3.5"
+                    /></Button>
+                  </AppTooltip>
+                  <AppTooltip v-if="canOperate && proximoDisponivel(pedido)" :text="nextLabel[pedido.status]">
+                    <Button
+
+                      size="icon"
+                      class="h-7 w-7 shrink-0"
+                      :disabled="atualizando === pedido.id"
+                      :aria-label="nextLabel[pedido.status]"
+
+                      @click.stop="avancar(pedido)"
+                    >
+                      <CircleCheckBig class="h-3.5 w-3.5" />
+                      <span class="sr-only">{{ nextLabel[pedido.status] }}</span>
+                    </Button>
+                  </AppTooltip>
                 </div>
               </div>
               <div class="space-y-1 text-sm">

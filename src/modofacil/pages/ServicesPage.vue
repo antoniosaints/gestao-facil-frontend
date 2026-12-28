@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -98,14 +99,16 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
       <template #status="{ row }"><StatusBadge :value="row.status" /></template>
       <template #actions="{ row }"
         ><div class="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:justify-end">
-          <ModalAction
-            form="servico-editar"
-            :params="{ id: row.id }"
-            :disabled="loading"
-            :aria-label="`Editar serviço ${row.nome}`"
-            title="Editar serviço"
-            ><Pencil :size="14" /><span class="md:sr-only">Editar</span></ModalAction
-          >
+          <AppTooltip text="Editar serviço">
+            <ModalAction
+              form="servico-editar"
+              :params="{ id: row.id }"
+              :disabled="loading"
+              :aria-label="`Editar serviço ${row.nome}`"
+
+              ><Pencil :size="14" /><span class="md:sr-only">Editar</span></ModalAction
+            >
+          </AppTooltip>
           <RecordStatusAction
             kind="service"
             :record="row"
@@ -113,15 +116,17 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
             icon-only
             @changed="reloadAfterDelete"
           />
-          <ModalAction
-            v-if="canFiscal"
-            form="servico-avancado"
-            :params="{ id: row.id }"
-            :disabled="loading"
-            :aria-label="`Dados fiscais de ${row.nome}`"
-            title="Dados fiscais"
-            ><FileText :size="14" /><span class="md:sr-only">Dados fiscais</span></ModalAction
-          >
+          <AppTooltip v-if="canFiscal" text="Dados fiscais">
+            <ModalAction
+
+              form="servico-avancado"
+              :params="{ id: row.id }"
+              :disabled="loading"
+              :aria-label="`Dados fiscais de ${row.nome}`"
+
+              ><FileText :size="14" /><span class="md:sr-only">Dados fiscais</span></ModalAction
+            >
+          </AppTooltip>
           <DeleteRecord
             kind="service"
             :record="row"

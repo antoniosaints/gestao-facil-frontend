@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import {
   computed,
@@ -666,19 +667,21 @@ onMounted(loadProduto)
               <Button variant="outline" class="bg-background/70" @click="goBack"
                 ><ArrowLeft class="size-4" />Voltar</Button
               >
-              <Button
-                variant="outline"
-                size="icon"
-                class="bg-background/70"
-                :disabled="loading || loadingResumoVariante"
-                aria-label="Atualizar produto"
-                title="Atualizar produto e resumo da variante"
-                @click="reloadDetalhes"
-                ><RefreshCw
-                  class="size-4"
-                  :class="{ 'motion-safe:animate-spin': loading || loadingResumoVariante }"
-                /><span class="sr-only">Atualizar</span></Button
-              >
+              <AppTooltip text="Atualizar produto e resumo da variante">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  class="bg-background/70"
+                  :disabled="loading || loadingResumoVariante"
+                  aria-label="Atualizar produto"
+
+                  @click="reloadDetalhes"
+                  ><RefreshCw
+                    class="size-4"
+                    :class="{ 'motion-safe:animate-spin': loading || loadingResumoVariante }"
+                  /><span class="sr-only">Atualizar</span></Button
+                >
+              </AppTooltip>
               <Button
                 variant="outline"
                 class="bg-background/70"
@@ -751,15 +754,17 @@ onMounted(loadProduto)
                   ></DropdownMenuContent
                 >
               </DropdownMenu>
-              <Button
-                variant="outline"
-                size="icon"
-                :disabled="!selectedVariant"
-                aria-label="Editar variante selecionada"
-                title="Editar variante selecionada"
-                @click="store.openUpdateVariante(selectedVariant!.id!)"
-                ><PencilLine class="size-4"
-              /></Button>
+              <AppTooltip text="Editar variante selecionada">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  :disabled="!selectedVariant"
+                  aria-label="Editar variante selecionada"
+
+                  @click="store.openUpdateVariante(selectedVariant!.id!)"
+                  ><PencilLine class="size-4"
+                /></Button>
+              </AppTooltip>
             </div>
           </div>
         </Card>

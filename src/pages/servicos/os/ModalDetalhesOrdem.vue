@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, ref, watch } from 'vue'
 import { addDays, format } from 'date-fns'
@@ -331,14 +332,16 @@ watch(
     </template>
     <template v-if="ordem && !store.loadingDetalhe" #description>
       <span class="flex flex-wrap items-center gap-x-3 pt-1 text-xs">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 py-1 hover:text-primary"
-          title="Copiar ID da OS"
-          @click="copiarId"
-        >
-          {{ ordem.Uid || ordem.id }} <Copy class="size-3.5" />
-        </button>
+        <AppTooltip text="Copiar ID da OS">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 py-1 hover:text-primary"
+
+            @click="copiarId"
+          >
+            {{ ordem.Uid || ordem.id }} <Copy class="size-3.5" />
+          </button>
+        </AppTooltip>
         Aberta em {{ formatDateSafe(ordem.data, "dd/MM/yyyy 'às' HH:mm") }}
       </span>
     </template>

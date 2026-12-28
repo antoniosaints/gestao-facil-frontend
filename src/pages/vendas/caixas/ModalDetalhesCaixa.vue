@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed } from 'vue'
 import {
@@ -675,10 +676,12 @@ const maiorQuantidadeProduto = computed(() =>
                 </td>
                 <td class="px-3 py-1 text-right font-medium tabular-nums">{{ formatCurrencyBR(venda.valor || 0) }}</td>
                 <td class="px-3 py-1 text-right">
-                  <Button type="button" variant="outline" size="sm" title="Ver detalhes da venda"
-                    @click="emit('ver-venda', venda.id)">
-                    <Eye class="h-4 w-4" />
-                  </Button>
+                  <AppTooltip text="Ver detalhes da venda">
+                    <Button aria-label="Ver detalhes da venda" type="button" variant="outline" size="sm"
+                      @click="emit('ver-venda', venda.id)">
+                      <Eye class="h-4 w-4" />
+                    </Button>
+                  </AppTooltip>
                 </td>
               </tr>
             </tbody>
@@ -708,7 +711,7 @@ const maiorQuantidadeProduto = computed(() =>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-x-2">
-                <p class="text-sm font-semibold">{{ movimento.visual.label }}</p> 
+                <p class="text-sm font-semibold">{{ movimento.visual.label }}</p>
                 <span v-if="movimento.metodoPagamento" class="text-[11px] text-muted-foreground">
                   · {{ formatPaymentMethodLabel(movimento.metodoPagamento) }}
                 </span>
@@ -726,10 +729,12 @@ const maiorQuantidadeProduto = computed(() =>
                   : movimento.visual.sinal === '-' ? 'text-rose-600' : 'text-muted-foreground'">
                 {{ movimento.visual.sinal }} {{ formatCurrencyBR(movimento.valor || 0) }}
               </span>
-              <Button v-if="movimento.vendaId" type="button" variant="outline" size="sm" title="Ver venda vinculada"
-                @click="emit('ver-venda', movimento.vendaId)">
-                <Eye class="h-4 w-4" />
-              </Button>
+              <AppTooltip v-if="movimento.vendaId" text="Ver venda vinculada">
+                <Button aria-label="Ver venda vinculada"  type="button" variant="outline" size="sm"
+                  @click="emit('ver-venda', movimento.vendaId)">
+                  <Eye class="h-4 w-4" />
+                </Button>
+              </AppTooltip>
             </div>
           </article>
         </div>

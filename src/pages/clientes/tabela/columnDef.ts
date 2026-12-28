@@ -1,4 +1,5 @@
 import EntityLink from '@/components/navigation/EntityLink.vue'
+import { AppTooltip } from '@/components/ui/tooltip'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
 import type { ClientesFornecedores } from '@/types/schemas'
@@ -16,11 +17,11 @@ export const columnsClientes: ColumnDef<ClientesFornecedores>[] = [
     header: () => render('div', { class: 'ml-2 h-4 w-4' }, 'ID'),
     cell: ({ row }) => {
       const tipo = row.original.tipo == 'CLIENTE' ? UserSearch : Building
-      return render(
+      return render(AppTooltip, { text: 'Abrir detalhes do cliente' }, () => render(
         'button',
         {
           class: 'inline-flex cursor-pointer transition hover:opacity-80',
-          title: 'Abrir detalhes do cliente',
+          'aria-label': `Abrir detalhes do cliente ${row.original.nome}`,
           onClick: () => router.push({ name: 'clientes-detalhes', params: { id: row.original.id } }),
         },
         [
@@ -31,7 +32,7 @@ export const columnsClientes: ColumnDef<ClientesFornecedores>[] = [
             capitalize: false,
           }),
         ],
-      )
+      ))
     },
   },
   {

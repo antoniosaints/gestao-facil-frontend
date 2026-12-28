@@ -1,9 +1,11 @@
 <template>
   <span class="inline-flex">
-    <Button type="button" :variant="variant" :size="size" :class="buttonClass" :title="title" @click="abrir">
-      <Sparkles class="h-4 w-4" :class="{ 'mr-1': !iconOnly }" />
-      <span v-if="!iconOnly">{{ buttonLabel }}</span>
-    </Button>
+    <AppTooltip :text="title">
+      <Button type="button" :variant="variant" :size="size" :class="buttonClass"  @click="abrir">
+        <Sparkles class="h-4 w-4" :class="{ 'mr-1': !iconOnly }" />
+        <span v-if="!iconOnly">{{ buttonLabel }}</span>
+      </Button>
+    </AppTooltip>
 
     <ModalView v-model:open="open" :title="title" :icon="Sparkles" size="lg"
       description="Gere ou melhore o texto com IA. Revise antes de aplicar.">
@@ -46,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Button } from '@/components/ui/button'

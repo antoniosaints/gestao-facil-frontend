@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -259,17 +260,19 @@ const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), cl
               :icon="getSituacaoBadge(item).icon"
               :capitalize="false"
             />
-            <button
-              v-if="item.ativa"
-              type="button"
-              title="Revogar acesso"
-              class="rounded-md bg-red-100 px-2 py-1 text-sm text-red-700 disabled:opacity-60 dark:bg-red-950 dark:text-red-300"
-              :disabled="revogando === item.id"
-              @click="revogarMobile(item)"
-            >
-              <Loader v-if="revogando === item.id" class="h-5 w-5 animate-spin" />
-              <Ban v-else class="h-5 w-5" />
-            </button>
+            <AppTooltip v-if="item.ativa" text="Revogar acesso">
+              <button aria-label="Revogar acesso"
+
+                type="button"
+
+                class="rounded-md bg-red-100 px-2 py-1 text-sm text-red-700 disabled:opacity-60 dark:bg-red-950 dark:text-red-300"
+                :disabled="revogando === item.id"
+                @click="revogarMobile(item)"
+              >
+                <Loader v-if="revogando === item.id" class="h-5 w-5 animate-spin" />
+                <Ban v-else class="h-5 w-5" />
+              </button>
+            </AppTooltip>
           </div>
         </article>
       </div>

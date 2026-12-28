@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, inject, ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { Power } from 'lucide-vue-next'
@@ -54,20 +55,22 @@ async function save() {
 </script>
 <template>
   <template v-if="allowed">
-    <button
-      type="button"
-      :disabled="disabled || busy || uncertain"
-      :aria-label="`${label} ${entity} ${record.nome}`"
-      :title="`${label} ${entity}`"
-      @click="open"
-    >
-      <Power
-        :size="14"
-        :class="
-          active ? 'text-orange-600 dark:text-orange-300' : 'text-emerald-600 dark:text-emerald-300'
-        "
-      /><span :class="iconOnly ? 'sr-only' : ''">{{ label }}</span>
-    </button>
+    <AppTooltip :text="`${label} ${entity}`">
+      <button
+        type="button"
+        :disabled="disabled || busy || uncertain"
+        :aria-label="`${label} ${entity} ${record.nome}`"
+
+        @click="open"
+      >
+        <Power
+          :size="14"
+          :class="
+            active ? 'text-orange-600 dark:text-orange-300' : 'text-emerald-600 dark:text-emerald-300'
+          "
+        /><span :class="iconOnly ? 'sr-only' : ''">{{ label }}</span>
+      </button>
+    </AppTooltip>
     <ModalDialog
       v-if="opened"
       :title="`${targetActive ? 'Ativar' : 'Desativar'} ${entity}`"

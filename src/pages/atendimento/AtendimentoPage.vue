@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -1456,11 +1457,15 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search: conv
               >
                 {{ initials(conversationLabel(conversation)) }}
               </div>
+              <AppTooltip :text="statusLabel(conversation.status)">
               <span
+                tabindex="0"
+                role="img"
+                :aria-label="`Status da conversa: ${statusLabel(conversation.status)}`"
                 class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background"
                 :class="conversationStatusDotClass(conversation.status)"
-                :title="conversation.status"
               ></span>
+              </AppTooltip>
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-2">

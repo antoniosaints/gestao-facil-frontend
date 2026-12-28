@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { Coins, Lock } from 'lucide-vue-next'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -145,15 +146,17 @@ function submit() {
               </div>
               <div class="flex shrink-0 items-center gap-2">
                 <span class="text-sm">{{ formatCurrencyBR(metodo.valor) }}</span>
-                <button type="button" :title="`Informar valor contado em ${metodo.label}`"
-                  :aria-pressed="Boolean(contagemMetodos[metodo.metodo]?.habilitado)"
-                  @click="toggleContagemMetodo(metodo.metodo, metodo.valor)"
-                  class="grid h-7 w-7 place-items-center rounded-md border transition"
-                  :class="contagemMetodos[metodo.metodo]?.habilitado
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:bg-muted'">
-                  <Coins class="h-4 w-4" />
-                </button>
+                <AppTooltip :text="`Informar valor contado em ${metodo.label}`">
+                  <button :aria-label="`Informar valor contado em ${metodo.label}`" type="button"
+                    :aria-pressed="Boolean(contagemMetodos[metodo.metodo]?.habilitado)"
+                    @click="toggleContagemMetodo(metodo.metodo, metodo.valor)"
+                    class="grid h-7 w-7 place-items-center rounded-md border transition"
+                    :class="contagemMetodos[metodo.metodo]?.habilitado
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:bg-muted'">
+                    <Coins class="h-4 w-4" />
+                  </button>
+                </AppTooltip>
               </div>
             </div>
             <div v-if="contagemMetodos[metodo.metodo]?.habilitado" class="mt-2">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { addDays, addHours, addMinutes, format, isSameDay, isSameHour, isWithinInterval, startOfDay, subDays, subMinutes } from "date-fns"
 import { ArrowBigLeft, ArrowBigRight, Plus, Ticket } from "lucide-vue-next";
 import { computed, inject, ref } from "vue";
@@ -92,10 +93,12 @@ const sameHour = (hour: any) => {
                 </div>
             </div>
 
-            <Button variant="outline" size="sm" class="flex-shrink-0" @click="store.openSave(dateRow.toISOString())"
-                title="Reserva rápida">
-                <Plus class="h-4 w-4" />
-            </Button>
+            <AppTooltip text="Reserva rápida">
+              <Button aria-label="Reserva rápida" variant="outline" size="sm" class="flex-shrink-0" @click="store.openSave(dateRow.toISOString())"
+                  >
+                  <Plus class="h-4 w-4" />
+              </Button>
+            </AppTooltip>
         </div>
     </div>
 </template>

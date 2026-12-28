@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ListingOverviewCards from '@/components/dashboard/ListingOverviewCards.vue'
 import ListingHeader from '@/components/tabela/ListingHeader.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -744,11 +745,11 @@ const filterFeedback = provideFilterFeedback({
         <div
           ref="parcelasToggle"
           class="ml-auto flex shrink-0 items-center gap-2 pl-2"
-          title="Exibir uma linha por parcela"
         >
           <label :for="parcelasToggleId" class="cursor-pointer text-xs font-medium sm:text-sm"
             >Parcelas</label
           >
+          <AppTooltip text="Exibir uma linha por parcela">
           <Switch
             :id="parcelasToggleId"
             :model-value="porParcelas"
@@ -756,6 +757,7 @@ const filterFeedback = provideFilterFeedback({
             aria-label="Visualizar por parcelas"
             @update:model-value="alternarVisaoParcelas"
           />
+          </AppTooltip>
         </div>
       </div>
     </section>

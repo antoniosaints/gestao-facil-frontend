@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -362,14 +363,16 @@ const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), cl
               >
                 <SquarePen class="h-5 w-5" />
               </button>
-              <button
-                type="button"
-                title="Acessar conta (suporte)"
-                class="rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
-                @click="openAcessar(item)"
-              >
-                <LogIn class="h-5 w-5" />
-              </button>
+              <AppTooltip text="Acessar conta (suporte)">
+                <button aria-label="Acessar conta (suporte)"
+                  type="button"
+
+                  class="rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                  @click="openAcessar(item)"
+                >
+                  <LogIn class="h-5 w-5" />
+                </button>
+              </AppTooltip>
             </div>
           </div>
         </article>

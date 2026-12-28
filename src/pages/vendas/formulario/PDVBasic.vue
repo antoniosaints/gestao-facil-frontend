@@ -224,13 +224,15 @@
                   {{ quantidadeItens }} item(ns)
                 </span>
               </h2>
-              <button
-                @click="limparCarrinho"
-                :title="cart.length ? 'Limpar carrinho' : 'Carrinho vazio'"
-                class="text-red-500 dark:text-red-300 bg-red-100 px-3 py-1 rounded-md bg-red-10 dark:bg-red-900"
-              >
-                <i class="fas fa-trash text-sm"></i>
-              </button>
+              <AppTooltip :text="cart.length ? 'Limpar carrinho' : 'Carrinho vazio'">
+                <button :aria-label="cart.length ? 'Limpar carrinho' : 'Carrinho vazio'"
+                  @click="limparCarrinho"
+
+                  class="text-red-500 dark:text-red-300 bg-red-100 px-3 py-1 rounded-md bg-red-10 dark:bg-red-900"
+                >
+                  <i class="fas fa-trash text-sm"></i>
+                </button>
+              </AppTooltip>
             </div>
 
             <!-- Seleção de Cliente -->
@@ -270,38 +272,44 @@
                   <h4 class="text-xs text-gray-800 dark:text-white p-1 truncate">
                     {{ `${item.nome}${item.nomeVariante ? ` / ${item.nomeVariante}` : ''}` }}
                   </h4>
-                  <button
-                    type="button"
-                    title="Remover item"
-                    @click="atualizarQuantidade(item.id!, 0, item.tipoItem || 'PRODUTO')"
-                    class="text-red-500 hover:text-red-700 text-sm"
-                  >
-                    <SquareX />
-                  </button>
+                  <AppTooltip text="Remover item">
+                    <button aria-label="Remover item"
+                      type="button"
+
+                      @click="atualizarQuantidade(item.id!, 0, item.tipoItem || 'PRODUTO')"
+                      class="text-red-500 hover:text-red-700 text-sm"
+                    >
+                      <SquareX />
+                    </button>
+                  </AppTooltip>
                 </div>
                 <div class="flex items-center justify-between px-2">
                   <div class="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      title="Diminuir quantidade"
-                      @click="
-                        atualizarQuantidade(item.id!, item.quantity - 1, item.tipoItem || 'PRODUTO')
-                      "
-                      class="w-6 h-6 bg-gray-300 dark:bg-gray-900 rounded text-xs"
-                    >
-                      -
-                    </button>
+                    <AppTooltip text="Diminuir quantidade">
+                      <button aria-label="Diminuir quantidade"
+                        type="button"
+
+                        @click="
+                          atualizarQuantidade(item.id!, item.quantity - 1, item.tipoItem || 'PRODUTO')
+                        "
+                        class="w-6 h-6 bg-gray-300 dark:bg-gray-900 rounded text-xs"
+                      >
+                        -
+                      </button>
+                    </AppTooltip>
                     <span class="text-sm font-medium">{{ item.quantity }}</span>
-                    <button
-                      type="button"
-                      title="Aumentar quantidade"
-                      @click="
-                        atualizarQuantidade(item.id!, item.quantity + 1, item.tipoItem || 'PRODUTO')
-                      "
-                      class="w-6 h-6 bg-gray-300 dark:bg-gray-900 rounded text-xs"
-                    >
-                      +
-                    </button>
+                    <AppTooltip text="Aumentar quantidade">
+                      <button aria-label="Aumentar quantidade"
+                        type="button"
+
+                        @click="
+                          atualizarQuantidade(item.id!, item.quantity + 1, item.tipoItem || 'PRODUTO')
+                        "
+                        class="w-6 h-6 bg-gray-300 dark:bg-gray-900 rounded text-xs"
+                      >
+                        +
+                      </button>
+                    </AppTooltip>
                   </div>
                   <div class="text-right">
                     <p class="text-xs text-gray-500">
@@ -719,16 +727,18 @@
             v-model:model-value="clienteEnvio"
             :allowClear="true"
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            title="Cadastrar cliente"
-            aria-label="Cadastrar cliente"
-            @click="abrirCadastroClienteEnvio"
-          >
-            <UserPlus />
-          </Button>
+          <AppTooltip text="Cadastrar cliente">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+
+              aria-label="Cadastrar cliente"
+              @click="abrirCadastroClienteEnvio"
+            >
+              <UserPlus />
+            </Button>
+          </AppTooltip>
           <Button
             type="button"
             variant="outline"
@@ -1163,6 +1173,7 @@
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import {
   Select,

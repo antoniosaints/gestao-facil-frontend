@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -289,16 +290,18 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <div class="flex gap-2">
-        <Button
-          variant="outline"
-          :title="modoImersivo ? 'Sair do modo imersivo (Esc)' : 'Maximizar KDS'"
-          @click="alternarModoImersivo"
-        >
-          <Minimize2 v-if="modoImersivo" class="h-4 w-4 sm:mr-2" />
-          <Maximize2 v-else class="h-4 w-4 sm:mr-2" />
-          <span class="hidden sm:inline">{{ modoImersivo ? 'Restaurar' : 'Maximizar' }}</span>
-          <span class="sr-only">{{ modoImersivo ? 'Restaurar KDS' : 'Maximizar KDS' }}</span>
-        </Button>
+        <AppTooltip :text="modoImersivo ? 'Sair do modo imersivo (Esc)' : 'Maximizar KDS'">
+          <Button
+            variant="outline"
+
+            @click="alternarModoImersivo"
+          >
+            <Minimize2 v-if="modoImersivo" class="h-4 w-4 sm:mr-2" />
+            <Maximize2 v-else class="h-4 w-4 sm:mr-2" />
+            <span class="hidden sm:inline">{{ modoImersivo ? 'Restaurar' : 'Maximizar' }}</span>
+            <span class="sr-only">{{ modoImersivo ? 'Restaurar KDS' : 'Maximizar KDS' }}</span>
+          </Button>
+        </AppTooltip>
         <Button variant="outline" :disabled="loading" @click="carregar(true)">
           <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />Atualizar </Button
         ><Button v-if="canConfigure" variant="outline" @click="configModal = true">

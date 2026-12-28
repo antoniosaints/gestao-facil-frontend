@@ -103,18 +103,20 @@
               <Headset class="h-4 w-4" />
               Atender
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              class="bg-background/70"
-              aria-label="Atualizar dados do cliente"
-              title="Atualizar dados do cliente e a aba atual"
-              :disabled="refreshing"
-              @click="refreshClienteDetalhes"
-            >
-              <RefreshCcw class="h-4 w-4" :class="{ 'motion-safe:animate-spin': refreshing }" />
-            </Button>
+            <AppTooltip text="Atualizar dados do cliente e a aba atual">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                class="bg-background/70"
+                aria-label="Atualizar dados do cliente"
+
+                :disabled="refreshing"
+                @click="refreshClienteDetalhes"
+              >
+                <RefreshCcw class="h-4 w-4" :class="{ 'motion-safe:animate-spin': refreshing }" />
+              </Button>
+            </AppTooltip>
             <Button type="button" class="gap-2 text-white" @click="openReminderModal()">
               <MessageCircleMore class="h-4 w-4" />
               Enviar lembrete
@@ -399,6 +401,7 @@
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { resolveClienteDetalhesTab, type ClientePerfilTab } from '@/utils/clienteDetalhesTab'
 import { computed, defineAsyncComponent, onMounted, ref, useId, watch } from 'vue'
 import ClienteFinanceiroResumo from './partials/ClienteFinanceiroResumo.vue'

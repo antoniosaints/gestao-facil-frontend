@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Button } from '@/components/ui/button'
@@ -148,7 +149,9 @@ onMounted(carregar)
         <GripVertical class="h-4 w-4 shrink-0 text-muted-foreground/50" />
         <Input placeholder="Nome da seção" :model-value="secao.nome" class="h-8 font-medium" @update:model-value="renomear(secao, String($event))" />
         <div class="ml-auto flex shrink-0 items-center gap-2">
-          <Switch :model-value="secao.ativo" title="Mostrar na loja" @update:model-value="alternarAtivo(secao, $event)" />
+          <AppTooltip text="Mostrar na loja">
+            <Switch aria-label="Mostrar na loja" :model-value="secao.ativo"  @update:model-value="alternarAtivo(secao, $event)" />
+          </AppTooltip>
           <Button type="button" variant="ghost" size="icon" class="h-8 w-8 text-red-600" v-tooltip="'Excluir seção'" @click="excluirSecao(secao)">
             <Trash2 class="h-4 w-4" />
           </Button>

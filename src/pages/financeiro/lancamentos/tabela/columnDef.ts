@@ -4,7 +4,7 @@ import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue
 import { render } from '@/lib/utils'
 import type { CategoriaFinanceiro, LancamentoFinanceiro, ParcelaFinanceiro } from '@/types/schemas'
 import type { ColumnDef } from '@tanstack/vue-table'
-import { ArrowUpRightSquare, Calendar, EyeOff, Tag } from 'lucide-vue-next'
+import { Calendar, EyeOff, Tag } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
 import { formatCurrencyBR } from '@/utils/formatters'
@@ -112,18 +112,6 @@ export const columnsLancamentos: ColumnDef<
             ),
 
             render(CartaoVinculadoIndicador, { parcelas: row.original.parcelas }),
-            render(
-              'div',
-              {
-                class:
-                  'shrink-0 text-gray-600 dark:text-gray-300 border border-border rounded flex items-center transition-colors',
-              },
-              [
-                render(ArrowUpRightSquare, {
-                  class: 'w-4 h-4',
-                }),
-              ],
-            ),
 
             row.original.origemSistema === 'ASSINATURA_PAGAR' && row.original.assinaturaPagar
               ? render(

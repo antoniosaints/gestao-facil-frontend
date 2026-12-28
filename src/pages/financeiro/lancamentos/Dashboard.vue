@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -720,39 +721,41 @@ const filterFeedback = provideFilterFeedback({
             Nenhuma assinatura a pagar encontrada para os filtros aplicados.
           </div>
 
-          <button v-for="assinatura in assinaturasPagarLista" :key="assinatura.id" type="button"
-            class="flex w-full items-center gap-3 rounded-xl border bg-muted/20 px-4 py-3 text-left transition hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-muted/20"
-            :disabled="!uiStore.permissoes.financeiro.editar"
-            :title="uiStore.permissoes.financeiro.editar ? (assinatura.gerarFinanceiro ? 'Pagar assinatura' : 'Marcar como paga') : undefined"
-            @click="abrirAcaoAssinatura(assinatura)">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border"
-              :style="{ backgroundColor: `${assinatura.corDestaque || '#7C3AED'}14`, borderColor: assinatura.corDestaque || undefined }">
-              <img v-if="assinatura.icone" :src="resolveFileUrl(assinatura.icone, { fallback: '/imgs/logo.png' })"
-                alt="Ícone da assinatura" class="h-full w-full object-cover" />
-              <HandCoins v-else class="h-5 w-5" :style="{ color: assinatura.corDestaque || '#7C3AED' }" />
-            </div>
+          <AppTooltip v-for="assinatura in assinaturasPagarLista" :key="assinatura.id" :text="uiStore.permissoes.financeiro.editar ? (assinatura.gerarFinanceiro ? 'Pagar assinatura' : 'Marcar como paga') : undefined">
+            <button   type="button"
+              class="flex w-full items-center gap-3 rounded-xl border bg-muted/20 px-4 py-3 text-left transition hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-muted/20"
+              :disabled="!uiStore.permissoes.financeiro.editar"
 
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <p class="truncate font-medium text-foreground">{{ assinatura.nomeServico }}</p>
-                <Badge variant="outline"
-                  class="border-violet-200 border-none px-0 text-violet-700 dark:border-violet-800 dark:text-violet-300">
-                  Assinatura
-                </Badge>
-                <Badge v-if="assinatura.atrasada"
-                  class="bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                  Vencida
-                </Badge>
+              @click="abrirAcaoAssinatura(assinatura)">
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border"
+                :style="{ backgroundColor: `${assinatura.corDestaque || '#7C3AED'}14`, borderColor: assinatura.corDestaque || undefined }">
+                <img v-if="assinatura.icone" :src="resolveFileUrl(assinatura.icone, { fallback: '/imgs/logo.png' })"
+                  alt="Ícone da assinatura" class="h-full w-full object-cover" />
+                <HandCoins v-else class="h-5 w-5" :style="{ color: assinatura.corDestaque || '#7C3AED' }" />
               </div>
-              <p class="text-xs text-muted-foreground">
-                {{ formatFinancialDate(assinatura.proximoVencimento) }} • {{ assinatura.Uid }}
-              </p>
-            </div>
 
-            <div class="text-right">
-              <p class="font-semibold text-foreground">{{ formatCurrencyBR(assinatura.valor) }}</p>
-            </div>
-          </button>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="truncate font-medium text-foreground">{{ assinatura.nomeServico }}</p>
+                  <Badge variant="outline"
+                    class="border-violet-200 border-none px-0 text-violet-700 dark:border-violet-800 dark:text-violet-300">
+                    Assinatura
+                  </Badge>
+                  <Badge v-if="assinatura.atrasada"
+                    class="bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                    Vencida
+                  </Badge>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                  {{ formatFinancialDate(assinatura.proximoVencimento) }} • {{ assinatura.Uid }}
+                </p>
+              </div>
+
+              <div class="text-right">
+                <p class="font-semibold text-foreground">{{ formatCurrencyBR(assinatura.valor) }}</p>
+              </div>
+            </button>
+          </AppTooltip>
         </CardContent>
       </Card>
     </div>

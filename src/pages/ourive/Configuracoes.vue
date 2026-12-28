@@ -37,15 +37,17 @@
               class="flex-1"
               url="/lancamentos/categorias/select2"
               placeholder="Selecione a categoria"
-            /><Button
-              type="button"
-              variant="outline"
-              size="icon"
-              title="Criar categoria"
-              aria-label="Criar categoria para receita"
-              @click="openQuick('categoria', 'receitaCategoriaId')"
-              ><Plus class="h-4 w-4"
-            /></Button></div></label
+            /><AppTooltip text="Criar categoria">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+
+                aria-label="Criar categoria para receita"
+                @click="openQuick('categoria', 'receitaCategoriaId')"
+                ><Plus class="h-4 w-4"
+              /></Button>
+            </AppTooltip></div></label
         ><label class="grid gap-2 text-sm font-medium"
           >Conta da receita
           <div class="flex gap-2">
@@ -54,15 +56,17 @@
               class="flex-1"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta"
-            /><Button
-              type="button"
-              variant="outline"
-              size="icon"
-              title="Criar conta"
-              aria-label="Criar conta para receita"
-              @click="openQuick('conta', 'receitaContaFinanceiraId')"
-              ><Plus class="h-4 w-4"
-            /></Button></div></label
+            /><AppTooltip text="Criar conta">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+
+                aria-label="Criar conta para receita"
+                @click="openQuick('conta', 'receitaContaFinanceiraId')"
+                ><Plus class="h-4 w-4"
+              /></Button>
+            </AppTooltip></div></label
         ><label class="grid gap-2 text-sm font-medium"
           >Categoria dos pagamentos aos ourives
           <div class="flex gap-2">
@@ -71,15 +75,17 @@
               class="flex-1"
               url="/lancamentos/categorias/select2"
               placeholder="Selecione a categoria"
-            /><Button
-              type="button"
-              variant="outline"
-              size="icon"
-              title="Criar categoria"
-              aria-label="Criar categoria para pagamentos aos ourives"
-              @click="openQuick('categoria', 'comissaoCategoriaId')"
-              ><Plus class="h-4 w-4"
-            /></Button></div></label
+            /><AppTooltip text="Criar categoria">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+
+                aria-label="Criar categoria para pagamentos aos ourives"
+                @click="openQuick('categoria', 'comissaoCategoriaId')"
+                ><Plus class="h-4 w-4"
+              /></Button>
+            </AppTooltip></div></label
         ><label class="grid gap-2 text-sm font-medium"
           >Conta dos pagamentos aos ourives
           <div class="flex gap-2">
@@ -88,15 +94,17 @@
               class="flex-1"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta"
-            /><Button
-              type="button"
-              variant="outline"
-              size="icon"
-              title="Criar conta"
-              aria-label="Criar conta para pagamentos aos ourives"
-              @click="openQuick('conta', 'comissaoContaFinanceiraId')"
-              ><Plus class="h-4 w-4"
-            /></Button></div></label
+            /><AppTooltip text="Criar conta">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+
+                aria-label="Criar conta para pagamentos aos ourives"
+                @click="openQuick('conta', 'comissaoContaFinanceiraId')"
+                ><Plus class="h-4 w-4"
+              /></Button>
+            </AppTooltip></div></label
         ><label class="grid gap-2 text-sm font-medium"
           >Categoria do pró-labore
           <div class="flex gap-2">
@@ -105,15 +113,17 @@
               class="flex-1"
               url="/lancamentos/categorias/select2"
               placeholder="Selecione a categoria"
-            /><Button
-              type="button"
-              variant="outline"
-              size="icon"
-              title="Criar categoria"
-              aria-label="Criar categoria para pró-labore"
-              @click="openQuick('categoria', 'proLaboreCategoriaId')"
-              ><Plus class="h-4 w-4"
-            /></Button></div></label
+            /><AppTooltip text="Criar categoria">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+
+                aria-label="Criar categoria para pró-labore"
+                @click="openQuick('categoria', 'proLaboreCategoriaId')"
+                ><Plus class="h-4 w-4"
+              /></Button>
+            </AppTooltip></div></label
         ><label class="grid gap-2 text-sm font-medium"
           >Conta do pró-labore
           <div class="flex gap-2">
@@ -122,15 +132,17 @@
               class="flex-1"
               url="/lancamentos/contas/select2"
               placeholder="Selecione a conta"
-            /><Button
-              type="button"
-              variant="outline"
-              size="icon"
-              title="Criar conta"
-              aria-label="Criar conta para pró-labore"
-              @click="openQuick('conta', 'proLaboreContaFinanceiraId')"
-              ><Plus class="h-4 w-4"
-            /></Button></div></label
+            /><AppTooltip text="Criar conta">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+
+                aria-label="Criar conta para pró-labore"
+                @click="openQuick('conta', 'proLaboreContaFinanceiraId')"
+                ><Plus class="h-4 w-4"
+              /></Button>
+            </AppTooltip></div></label
         ><label class="grid gap-2 text-sm font-medium"
           >Validade do orçamento (dias)<Input
             v-model.number="form.prazoAprovacaoDias"
@@ -268,6 +280,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Cog, FolderPlus, Percent, Plus, WalletCards } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'

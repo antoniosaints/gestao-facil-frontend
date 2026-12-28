@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -557,16 +558,18 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               <Badge class="border-emerald-200 bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
                 ><span class="mr-1.5 h-1.5 w-1.5 rounded-full bg-emerald-600" />Ao vivo</Badge
               >
-              <Button
-                size="icon"
-                variant="outline"
-                class="h-8 w-8"
-                :disabled="refreshing"
-                aria-label="Atualizar acompanhamento"
-                title="Atualizar acompanhamento"
-                @click="loadOrders(true)"
-                ><RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': refreshing }"
-              /></Button>
+              <AppTooltip text="Atualizar acompanhamento">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  class="h-8 w-8"
+                  :disabled="refreshing"
+                  aria-label="Atualizar acompanhamento"
+
+                  @click="loadOrders(true)"
+                  ><RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': refreshing }"
+                /></Button>
+              </AppTooltip>
             </div>
           </div>
           <div class="relative mt-4">

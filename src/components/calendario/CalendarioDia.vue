@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { addDays, addHours, format, isSameDay, isSameHour, startOfDay, subDays } from "date-fns"
 import { ArrowBigLeft, ArrowBigRight, Plus } from "lucide-vue-next";
 import Button from "../ui/button/Button.vue";
@@ -74,10 +75,12 @@ const sameHour = (hour: any) => {
                 </button>
             </div>
 
-            <Button variant="outline" size="sm" class="flex-shrink-0" title="Criar neste horário"
-                @click="emit('createEvent', hora)">
-                <Plus class="h-4 w-4" />
-            </Button>
+            <AppTooltip text="Criar neste horário">
+              <Button aria-label="Criar neste horário" variant="outline" size="sm" class="flex-shrink-0"
+                  @click="emit('createEvent', hora)">
+                  <Plus class="h-4 w-4" />
+              </Button>
+            </AppTooltip>
         </div>
     </div>
 </template>

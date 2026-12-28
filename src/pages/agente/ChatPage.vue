@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, nextTick, onMounted, ref, useId, watch, type ComponentPublicInstance } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -359,37 +360,45 @@ function onKeydown(event: KeyboardEvent) {
       </div>
       <div class="flex shrink-0 flex-wrap items-center gap-1">
         <IaUsageIndicator v-if="!embedded" ref="usageIndicator" dense />
-        <Button
-          v-if="messages.length"
-          type="button"
-          variant="ghost"
-          size="icon"
-          class="h-11 w-11"
-          aria-label="Nova conversa"
-          title="Nova conversa"
-          :disabled="blocked"
-          @click="newChat"
-          ><Trash2 aria-hidden="true"
-        /></Button>
-        <Button v-if="embedded" as-child variant="ghost" size="icon" class="h-11 w-11"
-          ><RouterLink
-            to="/chat/ia"
-            aria-label="Abrir chat completo"
-            title="Abrir chat completo"
-            @click="emit('close')"
-            ><ArrowUpRight aria-hidden="true" /></RouterLink
-        ></Button>
+        <AppTooltip v-if="messages.length" text="Nova conversa">
+          <Button
+
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="h-11 w-11"
+            aria-label="Nova conversa"
+
+            :disabled="blocked"
+            @click="newChat"
+            ><Trash2 aria-hidden="true"
+          /></Button>
+        </AppTooltip>
+        <AppTooltip v-if="embedded" text="Abrir chat completo">
+          <Button  as-child variant="ghost" size="icon" class="h-11 w-11"
+            ><RouterLink
+              to="/chat/ia"
+              aria-label="Abrir chat completo"
+
+              @click="emit('close')"
+              ><ArrowUpRight aria-hidden="true" /></RouterLink
+          ></Button>
+        </AppTooltip>
         <Popover v-else>
           <PopoverTrigger as-child
-            ><Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              class="h-11 w-11"
-              aria-label="Preferências do chat"
-              title="Preferências do chat"
-              ><Settings aria-hidden="true" /></Button
-          ></PopoverTrigger>
+              >
+            <AppTooltip text="Preferências do chat">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                class="h-11 w-11"
+                aria-label="Preferências do chat"
+
+                ><Settings aria-hidden="true" /></Button
+            >
+            </AppTooltip>
+          </PopoverTrigger>
           <PopoverContent align="end" class="w-72">
             <div class="flex items-start justify-between gap-4">
               <Label :for="widgetPreferenceId" class="space-y-1 leading-normal"
@@ -412,15 +421,17 @@ function onKeydown(event: KeyboardEvent) {
           @click="emit('close')"
           ><X aria-hidden="true"
         /></Button>
-        <Button
-          v-else
-          as-child
-          variant="ghost"
-          size="icon"
-          class="h-11 w-11 md:hidden"
-          ><RouterLink to="/" aria-label="Fechar chat" title="Fechar chat"
-            ><X aria-hidden="true" /></RouterLink
-        ></Button>
+        <AppTooltip v-else text="Fechar chat">
+          <Button
+
+            as-child
+            variant="ghost"
+            size="icon"
+            class="h-11 w-11 md:hidden"
+            ><RouterLink to="/" aria-label="Fechar chat"
+              ><X aria-hidden="true" /></RouterLink
+          ></Button>
+        </AppTooltip>
       </div>
     </header>
 
@@ -769,43 +780,49 @@ function onKeydown(event: KeyboardEvent) {
           />
           <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
             <div class="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-                title="Anexar imagem"
-                aria-label="Anexar imagem"
-                :disabled="blocked"
-                @click="imageInput?.click()"
-              >
-                <ImagePlus :size="19" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-                title="Anexar áudio (até 8 MB)"
-                aria-label="Anexar áudio"
-                :disabled="blocked"
-                @click="audioInput?.click()"
-              >
-                <Paperclip :size="19" />
-              </Button>
-              <Button
-                v-if="supported"
-                type="button"
-                variant="ghost"
-                size="icon"
-                class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-                title="Gravar mensagem de voz"
-                aria-label="Gravar mensagem de voz"
-                :disabled="blocked"
-                @click="startRecording"
-              >
-                <Mic :size="19" />
-              </Button>
+              <AppTooltip text="Anexar imagem">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+
+                  aria-label="Anexar imagem"
+                  :disabled="blocked"
+                  @click="imageInput?.click()"
+                >
+                  <ImagePlus :size="19" />
+                </Button>
+              </AppTooltip>
+              <AppTooltip text="Anexar áudio (até 8 MB)">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+
+                  aria-label="Anexar áudio"
+                  :disabled="blocked"
+                  @click="audioInput?.click()"
+                >
+                  <Paperclip :size="19" />
+                </Button>
+              </AppTooltip>
+              <AppTooltip v-if="supported" text="Gravar mensagem de voz">
+                <Button
+
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  class="h-11 w-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+
+                  aria-label="Gravar mensagem de voz"
+                  :disabled="blocked"
+                  @click="startRecording"
+                >
+                  <Mic :size="19" />
+                </Button>
+              </AppTooltip>
               <span v-if="preparingImage || preparingAudio" class="text-xs text-muted-foreground">{{
                 preparingAudio ? 'Preparando áudio…' : 'Preparando imagem…'
               }}</span>

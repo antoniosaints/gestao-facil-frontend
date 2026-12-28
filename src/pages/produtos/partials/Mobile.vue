@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { onMounted, onScopeDispose, ref, shallowRef, watch, inject } from 'vue'
@@ -301,43 +302,55 @@ useMobileFilterFeedback(searchQuery)
 
           <div class="mt-3 flex flex-wrap justify-between gap-2 border-t border-border/60 pt-3">
             <div class="flex flex-wrap gap-1">
-              <button type="button" aria-label="Ver detalhes" title="Ver detalhes"
-                @click="router.push(`/produtos/detalhes?id=${row.id}`)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-blue-200 px-2 py-1 text-sm text-blue-900 dark:bg-blue-800 dark:text-blue-100"
-              >
-                <Eye class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Relatórios do produto" title="Relatórios do produto"
-                @click="openCentralRelatoriosProduto(row.id)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-orange-200 px-2 py-1 text-sm text-orange-900 dark:bg-orange-800 dark:text-orange-100"
-              >
-                <FileChartLine class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Repor estoque" title="Repor estoque"
-                @click="openModalReposicao((row as ProdutoBase).variantePadraoId)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-emerald-200 px-2 py-1 text-sm text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100"
-              >
-                <ArchiveRestore class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Descartar estoque" title="Descartar estoque"
-                @click="openModalDescarte((row as ProdutoBase).variantePadraoId)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-amber-200 px-2 py-1 text-sm text-amber-900 dark:bg-amber-800 dark:text-amber-100"
-              >
-                <PackageX class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Editar produto" title="Editar produto"
-                @click="store.openUpdate(row.id!)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
-              >
-                <PenLine class="h-5 w-5" />
-              </button>
+              <AppTooltip text="Ver detalhes">
+                <button type="button" aria-label="Ver detalhes"
+                  @click="router.push(`/produtos/detalhes?id=${row.id}`)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-blue-200 px-2 py-1 text-sm text-blue-900 dark:bg-blue-800 dark:text-blue-100"
+                >
+                  <Eye class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Relatórios do produto">
+                <button type="button" aria-label="Relatórios do produto"
+                  @click="openCentralRelatoriosProduto(row.id)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-orange-200 px-2 py-1 text-sm text-orange-900 dark:bg-orange-800 dark:text-orange-100"
+                >
+                  <FileChartLine class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Repor estoque">
+                <button type="button" aria-label="Repor estoque"
+                  @click="openModalReposicao((row as ProdutoBase).variantePadraoId)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-emerald-200 px-2 py-1 text-sm text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100"
+                >
+                  <ArchiveRestore class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Descartar estoque">
+                <button type="button" aria-label="Descartar estoque"
+                  @click="openModalDescarte((row as ProdutoBase).variantePadraoId)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-amber-200 px-2 py-1 text-sm text-amber-900 dark:bg-amber-800 dark:text-amber-100"
+                >
+                  <PackageX class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Editar produto">
+                <button type="button" aria-label="Editar produto"
+                  @click="store.openUpdate(row.id!)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                >
+                  <PenLine class="h-5 w-5" />
+                </button>
+              </AppTooltip>
             </div>
-            <button type="button" aria-label="Excluir produto" title="Excluir produto"
-              @click="deletar(row.id!)"
-              class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-red-200 px-2 py-1 text-sm text-red-900 dark:bg-red-800 dark:text-red-100"
-            >
-              <Trash class="h-5 w-5" />
-            </button>
+            <AppTooltip text="Excluir produto">
+              <button type="button" aria-label="Excluir produto"
+                @click="deletar(row.id!)"
+                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-red-200 px-2 py-1 text-sm text-red-900 dark:bg-red-800 dark:text-red-100"
+              >
+                <Trash class="h-5 w-5" />
+              </button>
+            </AppTooltip>
           </div>
         </template>
 
@@ -364,44 +377,56 @@ useMobileFilterFeedback(searchQuery)
 
           <div class="mt-3 flex flex-wrap justify-between gap-2 border-t border-border/60 pt-3">
             <div class="flex flex-wrap gap-1">
-              <button type="button" aria-label="Ver detalhes" title="Ver detalhes"
-                @click="router.push(`/produtos/detalhes?id=${(row as ProdutoVariante).produtoBaseId}&varianteId=${row.id}`)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-blue-200 px-2 py-1 text-sm text-blue-900 dark:bg-blue-800 dark:text-blue-100"
-              >
-                <Eye class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Relatórios da variante" title="Relatórios da variante"
-                @click="gerarRelatorioVariante(row.id)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-orange-200 px-2 py-1 text-sm text-orange-900 dark:bg-orange-800 dark:text-orange-100"
-              >
-                <FileChartLine class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Repor estoque" title="Repor estoque"
-                @click="openModalReposicao(row.id)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-emerald-200 px-2 py-1 text-sm text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100"
-              >
-                <ArchiveRestore class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Descartar estoque" title="Descartar estoque"
-                @click="openModalDescarte(row.id)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-amber-200 px-2 py-1 text-sm text-amber-900 dark:bg-amber-800 dark:text-amber-100"
-              >
-                <PackageX class="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Editar variante" title="Editar variante"
-                @click="store.openUpdateVariante(row.id!)"
-                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
-              >
-                <PenLine class="h-5 w-5" />
-              </button>
+              <AppTooltip text="Ver detalhes">
+                <button type="button" aria-label="Ver detalhes"
+                  @click="router.push(`/produtos/detalhes?id=${(row as ProdutoVariante).produtoBaseId}&varianteId=${row.id}`)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-blue-200 px-2 py-1 text-sm text-blue-900 dark:bg-blue-800 dark:text-blue-100"
+                >
+                  <Eye class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Relatórios da variante">
+                <button type="button" aria-label="Relatórios da variante"
+                  @click="gerarRelatorioVariante(row.id)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-orange-200 px-2 py-1 text-sm text-orange-900 dark:bg-orange-800 dark:text-orange-100"
+                >
+                  <FileChartLine class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Repor estoque">
+                <button type="button" aria-label="Repor estoque"
+                  @click="openModalReposicao(row.id)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-emerald-200 px-2 py-1 text-sm text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100"
+                >
+                  <ArchiveRestore class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Descartar estoque">
+                <button type="button" aria-label="Descartar estoque"
+                  @click="openModalDescarte(row.id)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-amber-200 px-2 py-1 text-sm text-amber-900 dark:bg-amber-800 dark:text-amber-100"
+                >
+                  <PackageX class="h-5 w-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Editar variante">
+                <button type="button" aria-label="Editar variante"
+                  @click="store.openUpdateVariante(row.id!)"
+                  class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-slate-200 px-2 py-1 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                >
+                  <PenLine class="h-5 w-5" />
+                </button>
+              </AppTooltip>
             </div>
-            <button type="button" aria-label="Excluir variante" title="Excluir variante"
-              @click="deletarVariante(row.id!)"
-              :disabled="(row as ProdutoVariante).ehPadrao === true"
-              class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-red-200 px-2 py-1 text-sm text-red-900 disabled:opacity-50 dark:bg-red-800 dark:text-red-100"
-            >
-              <Trash class="h-5 w-5" />
-            </button>
+            <AppTooltip text="Excluir variante">
+              <button type="button" aria-label="Excluir variante"
+                @click="deletarVariante(row.id!)"
+                :disabled="(row as ProdutoVariante).ehPadrao === true"
+                class="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md bg-red-200 px-2 py-1 text-sm text-red-900 disabled:opacity-50 dark:bg-red-800 dark:text-red-100"
+              >
+                <Trash class="h-5 w-5" />
+              </button>
+            </AppTooltip>
           </div>
         </template>
       </article>

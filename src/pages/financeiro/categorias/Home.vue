@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -150,13 +151,15 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
           <BadgePlus class="inline-flex h-5 w-5" />
           <span class="hidden md:inline">Nova categoria</span>
         </button>
-        <button
-          @click="loadCategorias"
-          title="Atualizar"
-          class="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
-        >
-          <RotateCw class="h-5 w-5" />
-        </button>
+        <AppTooltip text="Atualizar">
+          <button aria-label="Atualizar"
+            @click="loadCategorias"
+
+            class="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+          >
+            <RotateCw class="h-5 w-5" />
+          </button>
+        </AppTooltip>
       </div>
     </div>
 

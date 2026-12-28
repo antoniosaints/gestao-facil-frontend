@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WaveSurfer from 'wavesurfer.js'
 import { LoaderCircle, Pause, Play } from 'lucide-vue-next'
@@ -76,18 +77,20 @@ onBeforeUnmount(destroy)
 
 <template>
   <div class="flex min-w-[210px] max-w-[280px] items-center gap-2">
-    <button
-      type="button"
-      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
-      :class="mine ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-primary/10 text-primary hover:bg-primary/20'"
-      :disabled="!ready && !failed"
-      :title="playing ? 'Pausar' : 'Reproduzir'"
-      @click="toggle"
-    >
-      <LoaderCircle v-if="!ready && !failed" class="h-4 w-4 animate-spin" />
-      <Pause v-else-if="playing" class="h-4 w-4" />
-      <Play v-else class="h-4 w-4" />
-    </button>
+    <AppTooltip :text="playing ? 'Pausar' : 'Reproduzir'">
+      <button :aria-label="playing ? 'Pausar' : 'Reproduzir'"
+        type="button"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
+        :class="mine ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-primary/10 text-primary hover:bg-primary/20'"
+        :disabled="!ready && !failed"
+
+        @click="toggle"
+      >
+        <LoaderCircle v-if="!ready && !failed" class="h-4 w-4 animate-spin" />
+        <Pause v-else-if="playing" class="h-4 w-4" />
+        <Play v-else class="h-4 w-4" />
+      </button>
+    </AppTooltip>
     <div class="min-w-0 flex-1">
       <div ref="container" class="w-full cursor-pointer"></div>
       <div class="mt-0.5 flex justify-between text-[10px] tabular-nums" :class="mine ? 'text-white/70' : 'text-muted-foreground'">

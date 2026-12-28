@@ -1,13 +1,15 @@
 <template>
     <Popover v-if="info">
         <PopoverTrigger as-child>
+          <AppTooltip text="Sessão de suporte ativa — clique para detalhes">
             <button type="button"
-                class="flex items-center gap-1.5 rounded-full border border-amber-500 bg-amber-500 px-2.5 py-1 text-xs font-medium text-amber-950 transition hover:bg-amber-400"
-                title="Sessão de suporte ativa — clique para detalhes">
-                <LifeBuoy class="h-3.5 w-3.5 shrink-0" />
-                <span>Suporte</span>
-                <span class="font-mono tabular-nums">{{ restante }}</span>
-            </button>
+                  class="flex items-center gap-1.5 rounded-full border border-amber-500 bg-amber-500 px-2.5 py-1 text-xs font-medium text-amber-950 transition hover:bg-amber-400"
+                  >
+                  <LifeBuoy class="h-3.5 w-3.5 shrink-0" />
+                  <span>Suporte</span>
+                  <span class="font-mono tabular-nums">{{ restante }}</span>
+              </button>
+          </AppTooltip>
         </PopoverTrigger>
 
         <PopoverContent align="end" class="w-80 space-y-3">
@@ -51,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { LifeBuoy, Loader, LogOut } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'

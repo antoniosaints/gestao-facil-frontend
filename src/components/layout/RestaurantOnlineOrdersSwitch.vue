@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { POSITION, useToast } from 'vue-toastification'
@@ -64,9 +65,12 @@ onUnmounted(() => window.removeEventListener('restaurant-cash-change', loadStatu
   <div
     v-if="isRestaurantArea && loaded"
     class="flex items-center gap-2 rounded-xl border bg-card px-2.5 py-1.5 shadow-sm"
-    :title="title"
   >
-    <Store class="h-4 w-4 shrink-0" :class="aceitarPedidosOnline ? 'text-emerald-600' : 'text-amber-600'" />
+    <AppTooltip :text="title">
+      <span tabindex="0" role="img" :aria-label="title" class="inline-flex shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Store class="h-4 w-4" :class="aceitarPedidosOnline ? 'text-emerald-600' : 'text-amber-600'" aria-hidden="true" />
+      </span>
+    </AppTooltip>
     <span class="hidden text-xs font-semibold lg:inline" :class="aceitarPedidosOnline ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
       {{ label }}
     </span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -299,21 +300,27 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, coun
               Detalhes
             </button>
             <div v-if="item.status === 'ABERTA'" class="flex gap-1">
-              <button @click="store.openAddItem(item.id as number)"
-                class="bg-emerald-200 text-emerald-900 dark:text-emerald-100 dark:bg-emerald-800 px-2 py-1 rounded-md text-sm"
-                title="Adicionar item">
-                <PackagePlus class="w-5 h-5" />
-              </button>
-              <button @click="store.openUpdate(item.id as number)"
-                class="bg-gray-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800 px-2 py-1 rounded-md text-sm"
-                title="Editar comanda">
-                <Pencil class="w-5 h-5" />
-              </button>
-              <button @click="deletarComanda(item.id as number)"
-                class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm"
-                title="Excluir comanda">
-                <Trash2 class="w-5 h-5" />
-              </button>
+              <AppTooltip text="Adicionar item">
+                <button aria-label="Adicionar item" @click="store.openAddItem(item.id as number)"
+                  class="bg-emerald-200 text-emerald-900 dark:text-emerald-100 dark:bg-emerald-800 px-2 py-1 rounded-md text-sm"
+                  >
+                  <PackagePlus class="w-5 h-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Editar comanda">
+                <button aria-label="Editar comanda" @click="store.openUpdate(item.id as number)"
+                  class="bg-gray-200 text-gray-900 dark:text-gray-100 dark:bg-gray-800 px-2 py-1 rounded-md text-sm"
+                  >
+                  <Pencil class="w-5 h-5" />
+                </button>
+              </AppTooltip>
+              <AppTooltip text="Excluir comanda">
+                <button aria-label="Excluir comanda" @click="deletarComanda(item.id as number)"
+                  class="bg-red-200 text-red-900 dark:text-red-100 dark:bg-red-800 px-2 py-1 rounded-md text-sm"
+                  >
+                  <Trash2 class="w-5 h-5" />
+                </button>
+              </AppTooltip>
             </div>
             <div v-else class="px-2 py-1 rounded-md text-xs flex items-center gap-1" :class="item.status === 'FECHADA'
               ? 'bg-emerald-200 text-emerald-900 dark:text-emerald-100 dark:bg-emerald-800'

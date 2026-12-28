@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { type Component, type HTMLAttributes, useAttrs } from 'vue'
 import { useVModel } from '@vueuse/core'
 import { cn } from '@/lib/utils'
@@ -40,22 +41,26 @@ const inputClass =
     :inputmode="resolveInputMode(attrs)"
     :class="cn(inputClass, props.class)"
   />
-  <div v-else class="relative min-w-0 w-full">
+  <div v-else class="relative min-w-0 w-full" data-input-with-icon>
     <input
       v-model="modelValue"
       v-bind="attrs"
       :inputmode="resolveInputMode(attrs)"
       :class="cn(inputClass, props.iconLabelPosition === 'left' ? 'pl-12' : 'pr-12', props.class)"
     />
+    <AppTooltip :text="props.iconLabelTitle">
     <span
+      :tabindex="props.iconLabelTitle ? 0 : undefined"
+      :role="props.iconLabelTitle ? 'img' : undefined"
       :class="
         cn(
-          'pointer-events-none absolute inset-y-0 flex w-10 items-center justify-center text-muted-foreground',
+          'absolute inset-y-0 flex w-10 items-center justify-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          props.iconLabelTitle ? 'pointer-events-auto' : 'pointer-events-none',
           props.iconLabelPosition === 'left' ? 'left-0 border-r' : 'right-0 border-l',
         )
       "
-      :title="props.iconLabelTitle"
       :aria-label="props.iconLabelTitle"
+      @click="($event.currentTarget as HTMLElement).closest('[data-input-with-icon]')?.querySelector('input')?.focus()"
     >
       <component
         v-if="typeof props.iconLabel !== 'string'"
@@ -65,5 +70,6 @@ const inputClass =
       />
       <span v-else class="text-xs font-semibold">{{ props.iconLabel }}</span>
     </span>
+    </AppTooltip>
   </div>
 </template>

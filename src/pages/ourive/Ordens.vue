@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, h, onMounted, ref } from 'vue'
@@ -489,16 +490,18 @@ onMounted(() => {
               <Badge variant="outline" :class="statusBadgeClass(status)">{{
                 filteredOrders.filter((order) => order.status === status).length
               }}</Badge>
-              <Button
-                v-if="canReceive && status === 'RECEBIDA'"
-                size="icon"
-                variant="ghost"
-                class="h-7 w-7"
-                aria-label="Adicionar nova ordem recebida"
-                title="Nova ordem recebida"
-                @click="openNewOrder"
-                ><Plus class="h-4 w-4"
-              /></Button>
+              <AppTooltip v-if="canReceive && status === 'RECEBIDA'" text="Nova ordem recebida">
+                <Button
+
+                  size="icon"
+                  variant="ghost"
+                  class="h-7 w-7"
+                  aria-label="Adicionar nova ordem recebida"
+
+                  @click="openNewOrder"
+                  ><Plus class="h-4 w-4"
+                /></Button>
+              </AppTooltip>
             </div>
           </header>
           <div class="min-h-40 flex-1 space-y-2 p-2.5">
@@ -748,14 +751,16 @@ onMounted(() => {
                       list="ourive-piece-presets"
                       placeholder="Peça a produzir"
                     />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title="Salvar tipo de peça"
-                      @click="savePreset('PECA', piece.descricao)"
-                      ><Plus class="h-4 w-4"
-                    /></Button>
+                    <AppTooltip text="Salvar tipo de peça">
+                      <Button aria-label="Salvar tipo de peça"
+                        type="button"
+                        size="icon"
+                        variant="outline"
+
+                        @click="savePreset('PECA', piece.descricao)"
+                        ><Plus class="h-4 w-4"
+                      /></Button>
+                    </AppTooltip>
                   </div>
                   <div class="flex gap-2">
                     <Input
@@ -763,14 +768,16 @@ onMounted(() => {
                       list="ourive-metal-presets"
                       placeholder="Metal desejado (ex.: ouro 18k)"
                     />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title="Salvar metal"
-                      @click="savePreset('METAL', piece.metal)"
-                      ><Plus class="h-4 w-4"
-                    /></Button>
+                    <AppTooltip text="Salvar metal">
+                      <Button aria-label="Salvar metal"
+                        type="button"
+                        size="icon"
+                        variant="outline"
+
+                        @click="savePreset('METAL', piece.metal)"
+                        ><Plus class="h-4 w-4"
+                      /></Button>
+                    </AppTooltip>
                   </div>
                   <Input v-model="piece.pedras" placeholder="Pedras e detalhes" />
                   <Input
@@ -871,14 +878,16 @@ onMounted(() => {
                       list="ourive-piece-presets"
                       placeholder="Descrição da peça"
                     />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title="Salvar tipo de peça"
-                      @click="savePreset('PECA', piece.descricao)"
-                      ><Plus class="h-4 w-4"
-                    /></Button>
+                    <AppTooltip text="Salvar tipo de peça">
+                      <Button aria-label="Salvar tipo de peça"
+                        type="button"
+                        size="icon"
+                        variant="outline"
+
+                        @click="savePreset('PECA', piece.descricao)"
+                        ><Plus class="h-4 w-4"
+                      /></Button>
+                    </AppTooltip>
                   </div>
                   <div class="flex gap-2">
                     <Input
@@ -886,14 +895,16 @@ onMounted(() => {
                       list="ourive-metal-presets"
                       placeholder="Metal (ex.: ouro 18k)"
                     />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title="Salvar metal"
-                      @click="savePreset('METAL', piece.metal)"
-                      ><Plus class="h-4 w-4"
-                    /></Button>
+                    <AppTooltip text="Salvar metal">
+                      <Button aria-label="Salvar metal"
+                        type="button"
+                        size="icon"
+                        variant="outline"
+
+                        @click="savePreset('METAL', piece.metal)"
+                        ><Plus class="h-4 w-4"
+                      /></Button>
+                    </AppTooltip>
                   </div>
                   <Input v-model="piece.pedras" placeholder="Pedras" />
                   <Input

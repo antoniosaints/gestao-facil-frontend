@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, inject, nextTick, onMounted, onBeforeUnmount, provide, ref, watch } from 'vue'
@@ -362,10 +363,9 @@ function closeSearch(event: FocusEvent) {
             v-show="!group.label || expandedGroups[group.id] || (collapsed && desktop)"
             class="grid gap-1"
           >
+            <AppTooltip v-for="link in group.links" :key="link.path" :text="collapsed && desktop && !mobileOpen ? link.label : undefined" side="right">
             <component
-              v-for="link in group.links"
               :is="link.form ? ModalAction : RouterLink"
-              :key="link.path"
               v-bind="
                 link.form
                   ? { form: link.form, params: { operacao: 'reposicao' } }
@@ -377,7 +377,6 @@ function closeSearch(event: FocusEvent) {
                 collapsed && !mobileOpen ? 'lg:!justify-center lg:!px-0' : '',
               ]"
               :aria-current="active(link.path) ? 'page' : undefined"
-              :title="collapsed ? link.label : undefined"
             >
               <component
                 :is="link.icon"
@@ -388,6 +387,7 @@ function closeSearch(event: FocusEvent) {
               />
               <span :class="collapsed && !mobileOpen ? 'lg:sr-only' : ''">{{ link.label }}</span>
             </component>
+            </AppTooltip>
           </div>
         </div>
       </nav>
@@ -534,15 +534,17 @@ function closeSearch(event: FocusEvent) {
             </template>
           </div>
         </div>
-        <button
-          type="button"
-          class="!h-10 !w-10 shrink-0 !border-0 !bg-transparent !p-2"
-          :aria-label="isDark ? 'Ativar tema claro' : 'Ativar tema escuro'"
-          :title="isDark ? 'Tema claro' : 'Tema escuro'"
-          @click="toggleTheme"
-        >
-          <component :is="isDark ? Sun : Moon" :size="18" />
-        </button>
+        <AppTooltip :text="isDark ? 'Tema claro' : 'Tema escuro'">
+          <button
+            type="button"
+            class="!h-10 !w-10 shrink-0 !border-0 !bg-transparent !p-2"
+            :aria-label="isDark ? 'Ativar tema claro' : 'Ativar tema escuro'"
+
+            @click="toggleTheme"
+          >
+            <component :is="isDark ? Sun : Moon" :size="18" />
+          </button>
+        </AppTooltip>
         <details class="relative ml-auto shrink-0 sm:ml-0">
           <summary
             class="flex cursor-pointer list-none items-center gap-2 rounded-[6px] p-1 [&::-webkit-details-marker]:hidden"

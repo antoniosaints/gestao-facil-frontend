@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -607,14 +608,18 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 />
                 <div v-else class="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><UtensilsCrossed class="h-5 w-5" /></div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-start justify-between gap-2"><div class="min-w-0"><CardTitle class="truncate text-sm">{{ item.nomePublico || (item.Produto ? productLabel(item.Produto) : 'Item do cardápio') }}</CardTitle><p class="mt-0.5 text-lg font-medium text-green-600 dark:text-green-500">{{ formatCurrencyBR(Number(item.Produto?.preco || item.preco)) }}</p></div><div class="flex shrink-0 items-center gap-1"><label class="flex h-7 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted" :class="{ 'cursor-not-allowed opacity-60': updatingHighlightItemId === item.id }" title="Destacar em Mais pedidos no cardápio online" @click.prevent="toggleItemHighlight(item, !item.maisPedido)"><span>Destacar</span><Switch :model-value="item.maisPedido" :disabled="updatingHighlightItemId === item.id" aria-label="Destacar em Mais pedidos" @click.stop @update:model-value="toggleItemHighlight(item, $event)" /><LoaderCircle v-if="updatingHighlightItemId === item.id" class="h-3.5 w-3.5 animate-spin" /></label><Button type="button" size="icon" variant="outline" class="h-7 w-7 shrink-0" :disabled="updatingAvailabilityItemId === item.id" :title="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'" :aria-label="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'" @click="toggleItemAvailability(item)"><LoaderCircle v-if="updatingAvailabilityItemId === item.id" class="h-4 w-4 animate-spin" /><component :is="item.disponivel ? Eye : EyeOff" v-else class="h-4 w-4" :class="item.disponivel ? 'text-emerald-600' : 'text-muted-foreground'" /></Button></div></div>
+                  <div class="flex items-start justify-between gap-2"><div class="min-w-0"><CardTitle class="truncate text-sm">{{ item.nomePublico || (item.Produto ? productLabel(item.Produto) : 'Item do cardápio') }}</CardTitle><p class="mt-0.5 text-lg font-medium text-green-600 dark:text-green-500">{{ formatCurrencyBR(Number(item.Produto?.preco || item.preco)) }}</p></div><div class="flex shrink-0 items-center gap-1"><label class="flex h-7 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted" :class="{ 'cursor-not-allowed opacity-60': updatingHighlightItemId === item.id }"  @click.prevent="toggleItemHighlight(item, !item.maisPedido)"><span>Destacar</span><AppTooltip text="Destacar em Mais pedidos no cardápio online"><Switch :model-value="item.maisPedido" :disabled="updatingHighlightItemId === item.id" aria-label="Destacar em Mais pedidos" @click.stop @update:model-value="toggleItemHighlight(item, $event)" /></AppTooltip><LoaderCircle v-if="updatingHighlightItemId === item.id" class="h-3.5 w-3.5 animate-spin" /></label><AppTooltip :text="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'">
+                    <Button type="button" size="icon" variant="outline" class="h-7 w-7 shrink-0" :disabled="updatingAvailabilityItemId === item.id"  :aria-label="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'" @click="toggleItemAvailability(item)"><LoaderCircle v-if="updatingAvailabilityItemId === item.id" class="h-4 w-4 animate-spin" /><component :is="item.disponivel ? Eye : EyeOff" v-else class="h-4 w-4" :class="item.disponivel ? 'text-emerald-600' : 'text-muted-foreground'" /></Button>
+                  </AppTooltip></div></div>
                   <Badge variant="outline" class="mt-1.5 max-w-full gap-1 truncate text-xs"><PackageSearch class="h-3 w-3 shrink-0" />{{ itemCategoryLabel(item) }}</Badge>
                   <p class="mt-2 line-clamp-1 text-xs text-muted-foreground">{{ item.descricao || 'Sem descrição pública.' }}</p>
                 </div>
               </div>
               <div class="mt-2 flex items-center justify-between gap-3 border-t pt-2">
                 <div class="flex min-w-0 flex-wrap gap-1"><Badge v-for="link in item.grupos.slice(0, 2)" :key="link.grupoId" variant="outline" class="max-w-32 truncate">{{ link.Grupo.nome }}</Badge><span v-if="item.grupos.length > 2" class="text-xs text-muted-foreground">+{{ item.grupos.length - 2 }}</span><span v-if="!item.grupos.length" class="text-xs text-muted-foreground">Sem complementos</span></div>
-                <div class="flex shrink-0 items-center gap-1"><Button size="sm" variant="outline" @click="editItem(item)"><Pencil class="mr-1.5 h-3.5 w-3.5" />Editar</Button><Button size="icon" variant="destructive" class="h-8 w-8" title="Excluir item" :disabled="bulkSaving" @click="deleteCatalogItem(item)"><Trash2 class="h-3.5 w-3.5" /></Button></div>
+                <div class="flex shrink-0 items-center gap-1"><Button size="sm" variant="outline" @click="editItem(item)"><Pencil class="mr-1.5 h-3.5 w-3.5" />Editar</Button><AppTooltip text="Excluir item">
+                  <Button aria-label="Excluir item" size="icon" variant="destructive" class="h-8 w-8"  :disabled="bulkSaving" @click="deleteCatalogItem(item)"><Trash2 class="h-3.5 w-3.5" /></Button>
+                </AppTooltip></div>
               </div>
             </CardContent>
           </Card>
@@ -733,7 +738,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             <div class="space-y-2 mt-1">
               <div class="flex items-center justify-between gap-2 pr-1">
                 <Label>Categoria no cardápio <span class="text-destructive">*</span></Label>
-                <span title="Criar categoria" class="text-sm text-blue-500 cursor-pointer flex items-center" @click="openCategoryCreation"><BadgePlusIcon class="mr-1.5 h-4 w-4" /> Criar</span>
+                <AppTooltip text="Criar categoria"><button type="button"  class="text-sm text-blue-500 cursor-pointer flex items-center" @click="openCategoryCreation"><BadgePlusIcon class="mr-1.5 h-4 w-4" /> Criar</button></AppTooltip>
               </div>
               <Select2Ajax v-model:model-value="itemForm.categoriaId" url="/produtos/categorias/select2" placeholder="Selecione a categoria" />
             </div>

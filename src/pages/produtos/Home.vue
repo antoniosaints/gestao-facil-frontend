@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -101,27 +102,31 @@ const filterFeedback = provideFilterFeedback({
                         Variantes
                     </button>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  @click="openFilter = true"
-                  title="Filtrar produtos"
-                  class="h-9 gap-1.5 relative overflow-visible"
-                  :class="hasActiveFilters ? 'border-primary/40 bg-primary/10' : ''"
-                >
-                  <Funnel class="w-5 h-5" />
-                  <span>Filtro</span>
-                  <FilterCount :count="filterFeedback.count.value" />
-                </Button>
+                <AppTooltip text="Filtrar produtos">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    @click="openFilter = true"
+
+                    class="h-9 gap-1.5 relative overflow-visible"
+                    :class="hasActiveFilters ? 'border-primary/40 bg-primary/10' : ''"
+                  >
+                    <Funnel class="w-5 h-5" />
+                    <span>Filtro</span>
+                    <FilterCount :count="filterFeedback.count.value" />
+                  </Button>
+                </AppTooltip>
 
 <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
 
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                        <Button variant="outline" size="sm" title="Mais ações" class="h-9 gap-1.5">
-                            <Menu class="w-4 h-4" /> Ações
-                            <ChevronDown class="w-4 h-4 text-muted-foreground" />
-                        </Button>
+                      <AppTooltip text="Mais ações">
+                        <Button variant="outline" size="sm"  class="h-9 gap-1.5">
+                              <Menu class="w-4 h-4" /> Ações
+                              <ChevronDown class="w-4 h-4 text-muted-foreground" />
+                          </Button>
+                      </AppTooltip>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" class="w-56">
                         <DropdownMenuLabel>Cadastros</DropdownMenuLabel>
@@ -148,9 +153,11 @@ const filterFeedback = provideFilterFeedback({
                 <Button size="sm" data-tour="novo-produto" @click="store.openSaveProduto()" class="h-9 gap-1.5">
                     <BadgePlus class="h-5 w-5 inline-flex" /> <span class="hidden md:inline">Novo Produto</span>
                 </Button>
-                <Button variant="outline" size="icon" @click="store.updateTable" title="Atualizar listagem" aria-label="Atualizar listagem" :disabled="listingBusy" class="h-9 w-9">
-                    <RotateCw class="w-4 h-4 motion-reduce:animate-none" :class="{ 'animate-spin': listingBusy }" aria-hidden="true" />
-                </Button>
+                <AppTooltip text="Atualizar listagem">
+                  <Button variant="outline" size="icon" @click="store.updateTable"  aria-label="Atualizar listagem" :disabled="listingBusy" class="h-9 w-9">
+                      <RotateCw class="w-4 h-4 motion-reduce:animate-none" :class="{ 'animate-spin': listingBusy }" aria-hidden="true" />
+                  </Button>
+                </AppTooltip>
             </div>
         </div>
         <ProductsOverviewCards />

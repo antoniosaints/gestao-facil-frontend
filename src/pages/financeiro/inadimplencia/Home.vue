@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 import CompactMetricCard, { type MetricMiniChart } from '@/components/dashboard/CompactMetricCard.vue'
 import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
@@ -536,12 +537,14 @@ const filterFeedback = provideFilterFeedback({
               </div>
             </td>
             <td class="px-3 py-2 text-center">
-              <Switch
-                :model-value="item.lembrete.ativo"
-                :disabled="isAlternandoLembrete(item.id)"
-                :title="item.lembrete.ativo ? 'Desativar lembrete deste lançamento' : 'Ativar lembrete deste lançamento'"
-                @update:model-value="(value) => alternarLembrete(item, value)"
-              />
+              <AppTooltip :text="item.lembrete.ativo ? 'Desativar lembrete deste lançamento' : 'Ativar lembrete deste lançamento'">
+                <Switch :aria-label="item.lembrete.ativo ? 'Desativar lembrete deste lançamento' : 'Ativar lembrete deste lançamento'"
+                  :model-value="item.lembrete.ativo"
+                  :disabled="isAlternandoLembrete(item.id)"
+
+                  @update:model-value="(value) => alternarLembrete(item, value)"
+                />
+              </AppTooltip>
             </td>
             <td class="px-3 py-2">
               <div class="flex justify-end gap-1">
@@ -604,19 +607,23 @@ const filterFeedback = provideFilterFeedback({
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <Switch
-              :model-value="item.lembrete.ativo"
-              :disabled="isAlternandoLembrete(item.id)"
-              :title="item.lembrete.ativo ? 'Desativar lembrete deste lançamento' : 'Ativar lembrete deste lançamento'"
-              @update:model-value="(value) => alternarLembrete(item, value)"
-            />
+            <AppTooltip :text="item.lembrete.ativo ? 'Desativar lembrete deste lançamento' : 'Ativar lembrete deste lançamento'">
+              <Switch :aria-label="item.lembrete.ativo ? 'Desativar lembrete deste lançamento' : 'Ativar lembrete deste lançamento'"
+                :model-value="item.lembrete.ativo"
+                :disabled="isAlternandoLembrete(item.id)"
+
+                @update:model-value="(value) => alternarLembrete(item, value)"
+              />
+            </AppTooltip>
             <div class="flex gap-1">
               <Button size="sm" variant="outline" :disabled="!item.cliente" aria-label="Gerar PIX, PDF ou copiar mensagem" @click="abrirAcoesCobranca(item)"><QrCode class="h-4 w-4" /></Button>
               <Button size="sm" variant="outline" @click="abrirOverride(item)"><Settings2 class="h-4 w-4" /></Button>
               <Button size="sm" variant="outline" :disabled="!item.cliente" @click="abrirCliente(item)"><UserCog class="h-4 w-4" /></Button>
-              <RouterLink :to="`/financeiro/detalhes?id=${item.id}`">
-                <Button size="sm" variant="outline" title="Abrir lançamento financeiro"><ExternalLink class="h-4 w-4" /></Button>
-              </RouterLink>
+              <AppTooltip text="Abrir lançamento financeiro">
+                <RouterLink :to="`/financeiro/detalhes?id=${item.id}`">
+                  <Button aria-label="Abrir lançamento financeiro" size="sm" variant="outline" ><ExternalLink class="h-4 w-4" /></Button>
+                </RouterLink>
+              </AppTooltip>
               <Button size="sm" variant="outline" :disabled="enviandoId === item.id" @click="abrirCobrancaRapida(item)"><Send class="h-4 w-4" /></Button>
             </div>
           </div>

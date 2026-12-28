@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -226,41 +227,43 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
       </div>
       <Feedback :error="summaryError" @retry="loadSummary" />
       <div v-if="summary" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <button
-          v-for="metric in metrics"
-          :key="metric.key"
-          type="button"
-          class="mf-finance-summary group min-w-0 !justify-start !p-3 !text-left"
-          :class="
-            selection === metric.key
-              ? '!border-primary !bg-primary/5 ring-1 ring-primary/20'
-              : 'hover:!border-primary/50'
-          "
-          :aria-pressed="selection === metric.key"
-          aria-controls="mf-finance-records"
-          :aria-label="`${metric.label}: ${money(metric.value)}. Filtrar lançamentos por ${metric.basis.toLowerCase()} no período.`"
-          :title="`Filtrar ${metric.label.toLowerCase()} no período`"
-          :disabled="summaryLoading || !!summaryError || !summary?.periodo"
-          @click="selectMetric(metric.key)"
-        >
-          <div class="min-w-0 flex-1">
-            <span class="flex items-center gap-2 text-xs text-muted-foreground"
-              >{{ metric.label
-              }}<span class="hidden !text-[10px] opacity-75 sm:inline">{{
-                metric.basis
-              }}</span></span
-            ><strong
-              class="mt-1 block break-words text-xl font-semibold tracking-tight"
-              :class="metric.tone"
-              >{{ money(metric.value) }}</strong
-            >
-          </div>
-          <ArrowUpRight
-            :size="15"
-            class="shrink-0 text-muted-foreground group-hover:text-primary"
-            aria-hidden="true"
-          />
-        </button>
+        <AppTooltip v-for="metric in metrics" :key="metric.key" :text="`Filtrar ${metric.label.toLowerCase()} no período`">
+          <button
+
+
+            type="button"
+            class="mf-finance-summary group min-w-0 !justify-start !p-3 !text-left"
+            :class="
+              selection === metric.key
+                ? '!border-primary !bg-primary/5 ring-1 ring-primary/20'
+                : 'hover:!border-primary/50'
+            "
+            :aria-pressed="selection === metric.key"
+            aria-controls="mf-finance-records"
+            :aria-label="`${metric.label}: ${money(metric.value)}. Filtrar lançamentos por ${metric.basis.toLowerCase()} no período.`"
+
+            :disabled="summaryLoading || !!summaryError || !summary?.periodo"
+            @click="selectMetric(metric.key)"
+          >
+            <div class="min-w-0 flex-1">
+              <span class="flex items-center gap-2 text-xs text-muted-foreground"
+                >{{ metric.label
+                }}<span class="hidden !text-[10px] opacity-75 sm:inline">{{
+                  metric.basis
+                }}</span></span
+              ><strong
+                class="mt-1 block break-words text-xl font-semibold tracking-tight"
+                :class="metric.tone"
+                >{{ money(metric.value) }}</strong
+              >
+            </div>
+            <ArrowUpRight
+              :size="15"
+              class="shrink-0 text-muted-foreground group-hover:text-primary"
+              aria-hidden="true"
+            />
+          </button>
+        </AppTooltip>
       </div>
     </div>
     <section class="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 sm:p-4">
@@ -373,10 +376,12 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
         <label>De<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="startInput" model-type="yyyy-MM-dd" /></label>
         <label>Até<Calendarpicker :required="false" placeholder="dd/mm/aaaa" v-model="endInput" model-type="yyyy-MM-dd" /></label>
         <div class="col-span-2 flex items-end justify-end gap-1 md:col-span-1">
-          <button :disabled="loading" title="Aplicar filtros" class="relative overflow-visible !h-10 !min-h-10 !px-3">
-            <Search :size="15" /><span class="md:sr-only">Aplicar filtros</span>
-            <FilterCount :count="filterFeedback.count.value" />
-          </button>
+          <AppTooltip text="Aplicar filtros">
+            <button :disabled="loading"  class="relative overflow-visible !h-10 !min-h-10 !px-3">
+              <Search :size="15" /><span class="md:sr-only">Aplicar filtros</span>
+              <FilterCount :count="filterFeedback.count.value" />
+            </button>
+          </AppTooltip>
 
         </div>
       </form>
@@ -410,7 +415,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
           }}</small></template
         ><template #type="{ row }"><StatusBadge :value="row.tipo" /></template
         ><template #category="{ row }"
-          ><span class="block max-w-28 truncate" :title="row.categoria?.nome"><EntityLink kind="categoria" :record-id="row.categoriaId ?? row.categoria?.id" :label="row.categoria?.nome || '—'" /></span></template
+          ><span class="block max-w-28 truncate" ><EntityLink kind="categoria" :record-id="row.categoriaId ?? row.categoria?.id" :label="row.categoria?.nome || '—'" /></span></template
         ><template #status="{ row }"><StatusBadge :value="row.status" /></template
         ><template #value="{ row }"
           ><strong class="whitespace-nowrap">{{
@@ -421,22 +426,26 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
           ><div
             class="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:justify-end [&_button]:!min-h-8 [&_button]:!px-2.5 [&_button]:!py-1"
           >
-            <RouterLink
-              :to="`/modofacil/financeiro/lancamentos/${row.id}`"
-              class="mf-button !min-h-8 !px-2.5 !py-1 !text-xs"
-              :aria-label="`Ver lançamento ${row.descricao || row.id}`"
-              title="Ver detalhes"
-              ><Eye :size="14" /><span class="sr-only">Ver detalhes</span></RouterLink
-            ><ModalAction
-              v-if="canFinance"
-              form="lancamento-editar"
-              :params="{ id: row.id }"
-              :disabled="loading"
-              :aria-label="`Editar lançamento ${row.descricao || row.id}`"
-              title="Editar lançamento"
-              class="!min-h-8 !px-2.5 !py-1 !text-xs"
-              ><Pencil :size="14" /><span class="sr-only">Editar</span></ModalAction
-            >
+            <AppTooltip text="Ver detalhes">
+              <RouterLink
+                :to="`/modofacil/financeiro/lancamentos/${row.id}`"
+                class="mf-button !min-h-8 !px-2.5 !py-1 !text-xs"
+                :aria-label="`Ver lançamento ${row.descricao || row.id}`"
+
+                ><Eye :size="14" /><span class="sr-only">Ver detalhes</span></RouterLink
+              >
+            </AppTooltip><AppTooltip v-if="canFinance" text="Editar lançamento">
+              <ModalAction
+
+                form="lancamento-editar"
+                :params="{ id: row.id }"
+                :disabled="loading"
+                :aria-label="`Editar lançamento ${row.descricao || row.id}`"
+
+                class="!min-h-8 !px-2.5 !py-1 !text-xs"
+                ><Pencil :size="14" /><span class="sr-only">Editar</span></ModalAction
+              >
+            </AppTooltip>
             <DeleteRecord
               kind="finance"
               :record="row"

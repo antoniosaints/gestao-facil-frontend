@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -132,7 +133,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
             row.Uid || `Venda #${row.id}`
           }}</strong></template
         ><template #client="{ row }"
-          ><strong class="block max-w-40 truncate" :title="row.cliente?.nome"><EntityLink kind="cliente" :record-id="row.clienteId ?? row.cliente?.id" :label="row.cliente?.nome || 'Cliente não informado'" /></strong></template
+          ><strong class="block max-w-40 truncate" ><EntityLink kind="cliente" :record-id="row.clienteId ?? row.cliente?.id" :label="row.cliente?.nome || 'Cliente não informado'" /></strong></template
         ><template #date="{ row }"
           ><span class="whitespace-nowrap">{{ dateLabel(row.data) }}</span></template
         ><template #status="{ row }"><StatusBadge :value="row.status" /></template
@@ -142,22 +143,26 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
           ><div
             class="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:justify-end [&_button]:!min-h-8 [&_button]:!px-2.5 [&_button]:!py-1"
           >
-            <RouterLink
-              :to="`/modofacil/vendas/${row.id}`"
-              class="mf-button !min-h-8 !px-2.5 !py-1 !text-xs"
-              :aria-label="`Ver venda ${row.Uid || row.id}`"
-              title="Ver detalhes"
-              ><Eye :size="14" /><span class="sr-only">Ver detalhes</span></RouterLink
-            ><ModalAction
-              v-if="canEdit && !billed(row)"
-              form="venda-editar"
-              :params="{ id: row.id }"
-              :disabled="loading"
-              :aria-label="`Editar venda ${row.Uid || row.id}`"
-              title="Editar venda"
-              class="!min-h-8 !px-2.5 !py-1 !text-xs"
-              ><Pencil :size="14" /><span class="sr-only">Editar</span></ModalAction
-            >
+            <AppTooltip text="Ver detalhes">
+              <RouterLink
+                :to="`/modofacil/vendas/${row.id}`"
+                class="mf-button !min-h-8 !px-2.5 !py-1 !text-xs"
+                :aria-label="`Ver venda ${row.Uid || row.id}`"
+
+                ><Eye :size="14" /><span class="sr-only">Ver detalhes</span></RouterLink
+              >
+            </AppTooltip><AppTooltip v-if="canEdit && !billed(row)" text="Editar venda">
+              <ModalAction
+
+                form="venda-editar"
+                :params="{ id: row.id }"
+                :disabled="loading"
+                :aria-label="`Editar venda ${row.Uid || row.id}`"
+
+                class="!min-h-8 !px-2.5 !py-1 !text-xs"
+                ><Pencil :size="14" /><span class="sr-only">Editar</span></ModalAction
+              >
+            </AppTooltip>
             <DeleteRecord
               kind="sale"
               :record="row"
