@@ -7,6 +7,7 @@ import { Input } from '../../src/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '../../src/components/ui/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../src/components/ui/dropdown-menu'
 import ModalView from '../../src/components/formulario/ModalView.vue'
+import TooltipControlsMatrix from './TooltipControlsMatrix.vue'
 
 const valor = ref('100')
 const escolhas = ref(0)
@@ -43,6 +44,7 @@ const modal = ref(false)
       <label for="tooltip-preview-valor" class="text-sm">Valor</label>
       <Input id="tooltip-preview-valor" v-model="valor" :icon-label="DollarSign" icon-label-title="Valor em reais" icon-label-position="left" />
     </div>
+    <TooltipControlsMatrix />
     <ModalView v-model:open="modal" title="Tooltips dentro do modal" description="Confira a dica de uma ação indisponível sobre o modal." size="sm">
       <div class="p-4">
         <AppTooltip text="A fatura precisa estar aberta para esta ação" disabled-trigger>
