@@ -4,6 +4,7 @@ import { h, provide, ref } from 'vue'
 import AppTooltip from './AppTooltip.vue'
 import { modalLayerKey } from '@/components/formulario/modal-layer'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
 
 enableAutoUnmount(afterEach)
 afterEach(() => vi.unstubAllGlobals())
@@ -113,4 +114,35 @@ it('compõe com gatilhos de popover sem interceptar sua abertura', async () => {
   await wrapper.get('button').trigger('click')
   await flushPromises()
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Sessão ativa')
+  expect(wrapper.get('button').attributes('data-state')).toBe('open')
+})
+
+it.each([true, false])('preserva estado e estilo do switch durante o tooltip (inicial %s)', async (initial) => {
+  const checked = ref(initial)
+  const wrapper = mount({
+    render: () => h(AppTooltip, { text: 'Exibir uma linha por parcela' }, {
+      default: () => h(Switch, {
+        modelValue: checked.value,
+        'onUpdate:modelValue': (value: boolean) => { checked.value = value },
+        'aria-label': 'Visualizar por parcelas',
+      }),
+    }),
+  }, { attachTo: document.body })
+  const control = wrapper.get('[role="switch"]')
+  const assertState = () => {
+    expect(control.attributes('aria-checked')).toBe(String(checked.value))
+    expect(control.attributes('data-state')).toBe(checked.value ? 'checked' : 'unchecked')
+    expect(control.get('span').attributes('data-state')).toBe(checked.value ? 'checked' : 'unchecked')
+  }
+  assertState()
+  ;(control.element as HTMLElement).focus()
+  await flushPromises()
+  expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+  assertState()
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await flushPromises()
+  assertState()
+  await control.trigger('click')
+  expect(checked.value).toBe(!initial)
+  assertState()
 })
