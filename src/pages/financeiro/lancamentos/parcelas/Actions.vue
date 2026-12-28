@@ -84,6 +84,7 @@ async function executar(acao: 'estornar' | 'excluir' | 'ignorar') {
           : 'Ignorar parcela'
   try {
     const confirmed = await useConfirm().confirm({
+      variant: acao === 'estornar' ? 'alert-dialog' : 'dialog',
       title,
       message:
         acao === 'estornar'

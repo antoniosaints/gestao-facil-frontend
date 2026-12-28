@@ -1,5 +1,17 @@
 <template>
+  <ConfirmAlertDialog
+    v-if="variant === 'alert-dialog'"
+    :open="isOpen"
+    :title="title"
+    :description="message"
+    :cancel-text="cancelText"
+    :confirm-text="confirmText"
+    :confirm-class="colorMap(color)"
+    @confirm="onYes"
+    @cancel="onNo"
+  />
   <ModalView
+    v-else
     v-model:open="isOpen"
     :title="title"
     :description="message"
@@ -35,6 +47,7 @@
 <script setup lang="ts">
 import { useConfirm } from '@/composables/useConfirm'
 import ModalView from '../formulario/ModalView.vue'
+import ConfirmAlertDialog from './ConfirmAlertDialog.vue'
 import { Button } from '@/components/ui/button'
 import { BadgeInfo } from 'lucide-vue-next'
 
@@ -53,5 +66,5 @@ const colorMap = (color: string) => {
   }
 }
 
-const { isOpen, title, message, cancelText, confirmText, onYes, onNo, color } = useConfirm()
+const { isOpen, title, message, cancelText, confirmText, onYes, onNo, color, variant } = useConfirm()
 </script>

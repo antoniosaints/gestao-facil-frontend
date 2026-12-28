@@ -513,6 +513,7 @@ async function reverse() {
     />
     <ModalDialog
       v-if="order && action === 'estornar'"
+      confirmation
       title="Confirmar estorno do faturamento"
       :busy="busy"
       :error="error"

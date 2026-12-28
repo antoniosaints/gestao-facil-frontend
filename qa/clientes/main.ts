@@ -594,6 +594,7 @@ const router = createRouter({
     },
     { path: '/', redirect: '/clientes/28' },
     { path: '/tooltips', component: () => import('./TooltipPreview.vue') },
+    { path: '/estornos', component: () => import('./EstornoPreview.vue') },
     { path: '/dashboard-financeiro', component: () => import('../../src/pages/dashboard/Dashboard.vue') },
     { path: '/financeiro/contas/:id', name: 'financeiro-conta-detalhes', component: ContaDetalhes },
     { path: '/financeiro/emprestimos', name: 'financeiro-emprestimos', component: () => import('../../src/pages/financeiro/emprestimos/Home.vue') },

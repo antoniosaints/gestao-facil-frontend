@@ -251,6 +251,7 @@ async function estornarFaturamento() {
   if (!ordem.value?.id) return
 
   const ok = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Estornar faturamento',
     message: 'Tem certeza que deseja estornar o faturamento desta OS?',
     confirmText: 'Sim, estornar',

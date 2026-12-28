@@ -151,6 +151,7 @@ it('cancelamento e rejeição do servidor não atualizam a listagem', async () =
   const before = store.filters.update
   mocks.confirm.mockResolvedValueOnce(false)
   await (wrapper.vm as any).executar('estornar')
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog' }))
   expect(repo.estornarParcela).not.toHaveBeenCalled()
   vi.mocked(repo.estornarParcela).mockRejectedValueOnce({
     isAxiosError: true,

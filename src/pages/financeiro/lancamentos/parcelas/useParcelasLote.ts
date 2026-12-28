@@ -141,9 +141,12 @@ function criarLote() {
     }
     try {
       const confirm = await useConfirm().confirm({
+        variant: acao === 'estornar' ? 'alert-dialog' : 'dialog',
         title: titles[acao],
         message:
-          acao === 'excluir'
+          acao === 'estornar'
+            ? `Estornar os pagamentos entre as ${ids.length} parcelas selecionadas? As parcelas estornadas voltarão a ficar pendentes. Parcelas não pagas ou protegidas serão puladas e informadas no resultado.`
+            : acao === 'excluir'
             ? `Excluir as parcelas permitidas entre ${ids.length} selecionada(s)? Parcelas pagas, com cobrança, protegidas ou a última de um lançamento serão puladas. Cada lançamento manterá ao menos uma parcela.`
             : `Aplicar a operação às ${ids.length} parcelas selecionadas? As que não puderem recebê-la serão puladas e informadas no resultado.`,
         confirmText: titles[acao],

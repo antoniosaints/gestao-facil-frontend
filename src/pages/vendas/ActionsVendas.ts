@@ -7,6 +7,7 @@ import { useToast } from 'vue-toastification'
 
 const toast = useToast()
 const store = useVendasStore()
+const estornosPendentes = new Set<number>()
 
 export async function gerarCupomVenda(id: number) {
   try {
@@ -28,13 +29,24 @@ export async function editarVenda(id: number) {
 }
 
 export async function estornarVenda(id: number) {
+  if (estornosPendentes.has(id)) return
+  estornosPendentes.add(id)
   try {
+    const confirmado = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Estornar venda',
+      message: 'Deseja desfazer o faturamento desta venda? A venda voltará a ficar pendente e seus vínculos financeiros serão atualizados.',
+      confirmText: 'Estornar venda',
+    })
+    if (!confirmado) return
     await VendaRepository.estornar(id)
     toast.success('Venda estornada com sucesso')
     store.updateTable()
   } catch (error) {
     console.log(error)
     toast.error('Erro ao estornar a venda')
+  } finally {
+    estornosPendentes.delete(id)
   }
 }
 
@@ -144,7 +156,7 @@ export function faturarVendasEmMassa(vendas: Vendas[]): boolean {
 
 /** Estorna em massa: estorna apenas as vendas FATURADAS, ignora as demais. */
 export async function estornarVendasEmMassa(vendas: Vendas[]): Promise<boolean> {
-  const elegiveis = vendas.filter(isFaturada)
+  const elegiveis = vendas.filter(isFaturada).map((venda) => ({ ...venda }))
   const ignoradas = vendas.length - elegiveis.length
 
   if (!elegiveis.length) {
@@ -153,6 +165,7 @@ export async function estornarVendasEmMassa(vendas: Vendas[]): Promise<boolean> 
   }
 
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Estornar vendas',
     message: `Deseja estornar ${elegiveis.length} venda(s) faturada(s)?${
       ignoradas ? ` ${ignoradas} venda(s) não faturada(s) serão ignoradas.` : ''

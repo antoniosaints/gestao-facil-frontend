@@ -125,6 +125,7 @@ const storeCobranca = useCobrancasFinanceirasStore()
 const uiStore = useUiStore()
 
 const loading = ref(false)
+const estornoParcelaProcessando = ref(false)
 const salvandoParcela = ref(false)
 const convertDialogOpen = ref(false)
 const converting = ref(false)
@@ -516,13 +517,24 @@ function efetivarParcela(id: number, valor?: number, contaFinanceira?: number | 
 }
 
 async function estornarParcela(id: number) {
+  if (estornoParcelaProcessando.value || loteProcessando.value) return
+  estornoParcelaProcessando.value = true
   try {
+    const confirmado = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Estornar parcela',
+      message: 'Deseja estornar o pagamento desta parcela? Ela voltará a ficar pendente e os saldos financeiros serão recalculados.',
+      confirmText: 'Estornar parcela',
+    })
+    if (!confirmado) return
     await LancamentosRepository.estornarParcela(id)
     toast.success('Parcela estornada com sucesso')
     loadLancamento()
   } catch (error: any) {
     console.error(error)
     toast.error(error.response?.data?.message || 'Erro ao estornar a parcela')
+  } finally {
+    estornoParcelaProcessando.value = false
   }
 }
 
@@ -726,19 +738,21 @@ async function onEfetivarLoteSalvo(resultado: {
 }
 
 async function estornarSelecionadas() {
+  if (loteProcessando.value || estornoParcelaProcessando.value) return
   const ids = selecao.pagasSelecionadas.value.map((parcela) => parcela.id as number)
   if (!ids.length) return
 
-  const confirmado = await useConfirm().confirm({
-    title: 'Estornar parcelas',
-    message: `Deseja estornar ${ids.length} parcela(s) efetivada(s)? Elas voltam para o status pendente.`,
-    confirmText: 'Sim, estornar',
-  })
-
-  if (!confirmado) return
-
+  loteProcessando.value = true
   try {
-    loteProcessando.value = true
+    const confirmado = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Estornar parcelas',
+      message: `Deseja estornar ${ids.length} parcela(s) efetivada(s)? Elas voltam para o status pendente.`,
+      confirmText: 'Sim, estornar',
+    })
+
+    if (!confirmado) return
+
     const response = await LancamentosRepository.estornarMultiplasParcelas(ids)
     toast.success(`${response.data?.estornadas ?? 0} parcela(s) estornada(s) com sucesso.`)
     reportarIgnoradas(response.data?.ignoradas ?? [])

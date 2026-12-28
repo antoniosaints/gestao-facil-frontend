@@ -136,6 +136,7 @@ async function cancelar() {
 
 async function estornar() {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Estornar cobrança',
     message: 'Tem certeza que deseja estornar esta cobrança já efetivada?',
     confirmText: 'Sim, estornar',

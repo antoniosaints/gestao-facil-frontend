@@ -57,3 +57,32 @@ it('o botão de fechar mantém as alterações', async () => {
   await close.trigger('click')
   await expect(result).resolves.toBe(false)
 })
+
+async function renderAlert() {
+  wrappers.push(mount(ConfirmModal, { attachTo: document.body }))
+  const result = useConfirm().confirm({
+    variant: 'alert-dialog',
+    title: 'Estornar parcelas',
+    message: 'Estornar 3 parcelas pagas? Elas voltarão a ficar pendentes.',
+    confirmText: 'Estornar parcelas',
+  })
+  await flushPromises()
+  return { dialog: new DOMWrapper(document.querySelector('[role="alertdialog"]')!), result }
+}
+
+it('usa AlertDialog para estornos e só confirma pelo botão explícito', async () => {
+  const { dialog, result } = await renderAlert()
+  expect(dialog.text()).toContain('3 parcelas pagas')
+  const cancel = dialog.findAll('button').find((button) => button.text() === 'Cancelar')!
+  expect(document.activeElement).toBe(cancel.element)
+  const action = dialog.findAll('button').find((button) => button.text() === 'Estornar parcelas')!
+  await action.trigger('click')
+  await expect(result).resolves.toBe(true)
+})
+
+it.each(['cancelar', 'Escape'])('não confirma um estorno ao %s', async (method) => {
+  const { dialog, result } = await renderAlert()
+  if (method === 'cancelar') await dialog.findAll('button').find((button) => button.text() === 'Cancelar')!.trigger('click')
+  else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await expect(result).resolves.toBe(false)
+})

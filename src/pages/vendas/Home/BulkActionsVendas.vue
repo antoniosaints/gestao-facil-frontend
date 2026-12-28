@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Table } from '@tanstack/vue-table'
 import type { Vendas } from '@/types/schemas'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import {
 } from '../ActionsVendas'
 
 const props = defineProps<{ table: Table<Vendas> }>()
+const processando = ref(false)
 
 const vendasSelecionadas = computed(() =>
   props.table.getSelectedRowModel().rows.map((row) => row.original),
@@ -24,14 +25,22 @@ function limparSelecao() {
 }
 
 async function executar(acao: (vendas: Vendas[]) => boolean | Promise<boolean>) {
-  const limpar = await acao(vendasSelecionadas.value)
-  if (limpar) limparSelecao()
+  if (processando.value) return
+  processando.value = true
+  try {
+    const limpar = await acao(vendasSelecionadas.value)
+    if (limpar) limparSelecao()
+  } finally {
+    processando.value = false
+  }
 }
 </script>
 
 <template>
   <div
     v-if="total > 0"
+    :inert="processando"
+    :aria-busy="processando"
     class="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2"
   >
     <span class="text-sm font-medium text-foreground">

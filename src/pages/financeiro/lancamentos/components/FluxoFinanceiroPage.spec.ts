@@ -48,6 +48,8 @@ const repositoryMock = vi.hoisted(() => ({
 const inadimplenciaMock = vi.hoisted(() => ({
   getConfig: vi.fn(),
 }))
+const confirmMock = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: confirmMock }) }))
 
 vi.mock('@/repositories/lancamento-repository', () => ({
   LancamentosRepository: repositoryMock,
@@ -135,6 +137,8 @@ async function mountPage() {
 
 describe('FluxoFinanceiroPage', () => {
   beforeEach(() => {
+    confirmMock.mockReset().mockResolvedValue(true)
+    repositoryMock.estornarParcela.mockClear()
     setActivePinia(createPinia())
     repositoryMock.listarContas.mockResolvedValue({ data: [] })
     repositoryMock.listarCategorias.mockResolvedValue({ data: [] })
@@ -182,6 +186,17 @@ describe('FluxoFinanceiroPage', () => {
     await wrapper.get('[data-testid="lancamento-row-502"]').trigger('click')
     expect(wrapper.get('[data-testid="quick-summary"]').text()).toContain('À vista')
     expect(wrapper.get('[data-testid="quick-summary"]').text()).not.toContain('Parcela 1 de 1')
+  })
+
+  it('confirma o estorno por AlertDialog e não envia ao cancelar', async () => {
+    const wrapper = await mountPage()
+    confirmMock.mockResolvedValueOnce(false)
+    await (wrapper.vm as any).estornarParcela(501)
+    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog', title: 'Estornar parcela' }))
+    expect(repositoryMock.estornarParcela).not.toHaveBeenCalled()
+    await (wrapper.vm as any).estornarParcela(501)
+    expect(repositoryMock.estornarParcela).toHaveBeenCalledExactlyOnceWith(501)
+    wrapper.unmount()
   })
 
   it('does not open the quick summary when clicking a row action', async () => {

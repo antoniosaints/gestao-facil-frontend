@@ -26,4 +26,16 @@ describe('Confirmações', () => {
     dialog.onYes()
     await expect(current).resolves.toBe(true)
   })
+
+  it('seleciona AlertDialog explicitamente e preserva o padrão nas outras confirmações', async () => {
+    const dialog = useConfirm()
+    const alert = dialog.confirm({ variant: 'alert-dialog' })
+    expect(dialog.variant.value).toBe('alert-dialog')
+    dialog.onNo()
+    await expect(alert).resolves.toBe(false)
+    const normal = dialog.confirm()
+    expect(dialog.variant.value).toBe('dialog')
+    dialog.onNo()
+    await expect(normal).resolves.toBe(false)
+  })
 })

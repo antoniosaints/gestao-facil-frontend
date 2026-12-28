@@ -6,12 +6,14 @@ export interface ConfirmOptions {
   confirmText?: string
   cancelText?: string
   colorButton?: Color
+  variant?: 'dialog' | 'alert-dialog'
 }
 
 type Color = 'success' | 'danger' | 'warning' | 'info' | 'primary'
 
 const isOpen = ref<boolean>(false)
 const color = ref<Color>('primary')
+const variant = ref<'dialog' | 'alert-dialog'>('dialog')
 const title = ref<string>('')
 const message = ref<string>('')
 const confirmText = ref<string>('Confirmar')
@@ -37,6 +39,7 @@ export function useConfirm() {
     message.value = opts.message ?? 'Tem certeza disso?'
     confirmText.value = opts.confirmText ?? 'Confirmar'
     color.value = opts.colorButton ?? 'danger'
+    variant.value = opts.variant ?? 'dialog'
     cancelText.value = opts.cancelText ?? 'Cancelar'
     isOpen.value = true
 
@@ -57,6 +60,7 @@ export function useConfirm() {
     isOpen,
     title,
     color,
+    variant,
     message,
     confirmText,
     cancelText,

@@ -174,6 +174,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
     <ModalDialog
       v-if="selected"
       :title="action === 'cancelar' ? 'Cancelar cobrança' : 'Solicitar estorno no gateway'"
+      :confirmation="action === 'estornar'"
       :busy="busy"
       :error="error"
       :uncertain="uncertain"

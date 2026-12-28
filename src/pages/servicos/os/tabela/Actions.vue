@@ -68,6 +68,7 @@ async function deletar(id: number) {
 
 async function estornar(id: number) {
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Estornar faturamento',
     message: 'Tem certeza que deseja estornar o faturamento desta OS?',
     confirmText: 'Sim, estornar',

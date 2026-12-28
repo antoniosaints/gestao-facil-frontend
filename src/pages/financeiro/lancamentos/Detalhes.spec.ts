@@ -14,6 +14,8 @@ vi.mock('@/repositories/lancamento-repository', () => ({
   LancamentosRepository: {
     get: vi.fn(),
     atualizarStatusRecorrencia: vi.fn().mockResolvedValue({}),
+    estornarParcela: vi.fn().mockResolvedValue({}),
+    estornarMultiplasParcelas: vi.fn().mockResolvedValue({ data: { estornadas: 1, ignoradas: [] } }),
   },
 }))
 
@@ -79,6 +81,34 @@ function resumo(wrapper: Awaited<ReturnType<typeof render>>) {
     .join(' ')
     .replace(/\s+/g, ' ')
 }
+
+it('pede AlertDialog antes de estornar, cancela sem requisição e bloqueia envio duplicado', async () => {
+  const wrapper = await render()
+  await (wrapper.vm as any).estornarParcela(1)
+  expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog', title: 'Estornar parcela' }))
+  expect(LancamentosRepository.estornarParcela).not.toHaveBeenCalled()
+  let decidir!: (value: boolean) => void
+  confirm.mockImplementationOnce(() => new Promise<boolean>((resolve) => { decidir = resolve }))
+  const pending = (wrapper.vm as any).estornarParcela(1)
+  await (wrapper.vm as any).estornarParcela(1)
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(LancamentosRepository.estornarParcela).not.toHaveBeenCalled()
+  decidir(true)
+  await pending
+  expect(LancamentosRepository.estornarParcela).toHaveBeenCalledExactlyOnceWith(1)
+})
+
+it('o estorno em lote confirma a quantidade e mantém a seleção ao cancelar', async () => {
+  const wrapper = await render()
+  ;(wrapper.vm as any).selecao.selecionarPagas()
+  await (wrapper.vm as any).estornarSelecionadas()
+  expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog', message: expect.stringContaining('1 parcela') }))
+  expect(LancamentosRepository.estornarMultiplasParcelas).not.toHaveBeenCalled()
+  expect((wrapper.vm as any).selecao.estaSelecionada(1)).toBe(true)
+  confirm.mockResolvedValueOnce(true)
+  await (wrapper.vm as any).estornarSelecionadas()
+  expect(LancamentosRepository.estornarMultiplasParcelas).toHaveBeenCalledExactlyOnceWith([1])
+})
 
 it('distingue o dia financeiro do horário exato de cadastro em Brasília na virada do ano', async () => {
   const wrapper = await render({

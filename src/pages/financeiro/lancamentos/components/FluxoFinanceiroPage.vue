@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/composables/useConfirm'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -142,6 +143,7 @@ const props = withDefaults(
 )
 
 const toast = useToast()
+const estornoProcessando = ref(false)
 const store = useLancamentosStore()
 const storeCobranca = useCobrancasFinanceirasStore()
 const uiStore = useUiStore()
@@ -425,7 +427,16 @@ function efetivarParcela(id: number, valor?: number, contaFinanceiraId?: number 
 }
 
 async function estornarParcela(id: number) {
+  if (estornoProcessando.value) return
+  estornoProcessando.value = true
   try {
+    const confirmado = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Estornar parcela',
+      message: 'Deseja estornar o pagamento desta parcela? Ela voltará a ficar pendente e os saldos financeiros serão recalculados.',
+      confirmText: 'Estornar parcela',
+    })
+    if (!confirmado) return
     await LancamentosRepository.estornarParcela(id)
     toast.success('Parcela estornada com sucesso')
     openModalEvento.value = false
@@ -433,6 +444,8 @@ async function estornarParcela(id: number) {
   } catch (error: any) {
     console.error(error)
     toast.error(error.response?.data?.message || 'Erro ao estornar a parcela')
+  } finally {
+    estornoProcessando.value = false
   }
 }
 

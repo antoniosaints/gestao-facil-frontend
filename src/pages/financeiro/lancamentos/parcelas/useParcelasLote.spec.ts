@@ -156,6 +156,8 @@ it('atualiza snapshots visíveis e impede duas operações simultâneas', async 
   const pending = lote.executar('estornar')
   await lote.executar('estornar')
   expect(mocks.confirm).toHaveBeenCalledTimes(1)
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog', message: expect.stringContaining('1 parcelas selecionadas') }))
+  expect(repo.estornarMultiplasParcelas).not.toHaveBeenCalled()
   resolve(true)
   await pending
   expect(repo.estornarMultiplasParcelas).toHaveBeenCalledExactlyOnceWith([81])

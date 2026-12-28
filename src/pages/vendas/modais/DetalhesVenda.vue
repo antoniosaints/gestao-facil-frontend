@@ -256,6 +256,7 @@ async function estornar() {
   if (!venda.value?.id) return
 
   const confirmado = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Estornar venda',
     message: 'O faturamento será desfeito e a venda volta para pendente. Deseja continuar?',
     confirmText: 'Sim, estornar',

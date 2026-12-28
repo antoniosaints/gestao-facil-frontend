@@ -296,6 +296,7 @@ async function reschedule() {
 async function refund() {
   if (!selected.value) return
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Estornar pagamento',
     message: 'Deseja solicitar o estorno dos pagamentos desta reserva?',
     confirmText: 'Sim, estornar',

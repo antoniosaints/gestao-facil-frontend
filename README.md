@@ -1,5 +1,9 @@
 �### Gestão Fácil ERP
 
+## Confirmação de estornos
+
+Estornos de parcelas, vendas, OS, cobranças e reservas usam `AlertDialog` antes da operação. Os lotes de parcelas/vendas/OS confirmam o escopo uma única vez e só enviam os IDs capturados após a confirmação, preservando a seleção ao cancelar. O Modo Fácil mantém sua revisão de efeitos no mesmo padrão. Não há mudança de endpoint, configuração ou migration. Contrato do componente em [src/components/README.md](src/components/README.md); fluxos em [Lançamentos](src/pages/financeiro/lancamentos/README.md), [Vendas](src/pages/vendas/README.md) e [Modo Fácil](src/modofacil/README.md).
+
 ## Tooltips de ícones e controles
 
 As dicas de ícones e ações usam `AppTooltip`, compartilhando tema, foco por teclado, fechamento com Escape e camada do modal. O padrão foi aplicado também a menus, atalhos do Modo Fácil, status do Atendimento/WhatsApp e controles dos módulos do ERP. `npm run audit:tooltips` verifica regressões de `title` nativo nos controles e ícones, preservando títulos funcionais de modais e seções. Uso, ações desabilitadas e prévia sem banco estão em [src/components/README.md](src/components/README.md).

@@ -358,6 +358,7 @@ async function finalizarReserva(id: number) {
 async function estornarReserva(id: number) {
     try {
         const y = await useConfirm().confirm({
+            variant: 'alert-dialog',
             title: 'Estornar reserva',
             message: 'Tem certeza que deseja estornar esta reserva?',
             confirmText: 'Sim, continuar!',
