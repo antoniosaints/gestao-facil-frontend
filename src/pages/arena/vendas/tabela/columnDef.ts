@@ -1,10 +1,11 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import { Button } from '@/components/ui/button'
 import { render } from '@/lib/utils'
 import { useComandaStore } from '@/stores/arena/comandaStore'
 import type { ComandaVenda } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import type { ColumnDef } from '@tanstack/vue-table'
 import {
   BanknoteArrowDown,
@@ -154,3 +155,6 @@ export const columnsComandas: ColumnDef<ComandaVenda>[] = [
     cell: ({ row }) => render('div', { class: 'text-right' }, render(Actions, { data: row.original })),
   },
 ]
+
+const columnLabels: Record<string, string> = { id: 'Comanda', clienteNome: 'Identificação', status: 'Status', itensAbertos: 'Itens abertos', valorItensAbertos: 'Valor dos itens abertos', valorPendente: 'A receber', abertura: 'Abertura', acoes: 'Ações' }
+for (const column of columnsComandas) { const key = column.id || ('accessorKey' in column ? String(column.accessorKey) : ''); column.meta = { ...column.meta, label: columnLabels[key] || key } }

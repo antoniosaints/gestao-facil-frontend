@@ -44,6 +44,7 @@ export interface CartaoCredito {
   lembrarVencimento: boolean
   contaPagamentoId: number | null
   faturas: FaturaCartao[]
+  possuiParcelasVinculadas?: boolean
 }
 export interface FaturaDetalhe extends FaturaCartao {
   cartao: CartaoCredito
@@ -120,6 +121,7 @@ const post = async <T>(path: string, body?: unknown) =>
   (await http.post<{ data: T }>(`${base}${path}`, body)).data.data
 export const PlanejamentoFinanceiroRepository = {
   caixinhas: (signal?: AbortSignal) => get<Caixinha[]>('/caixinhas', undefined, signal),
+  excluirCaixinha: (id: number) => http.delete(`${base}/caixinhas/${id}`),
   salvarCaixinha: (body: unknown, id?: number) =>
     id
       ? http.put(`${base}/caixinhas/${id}`, body).then((r) => r.data.data as Caixinha)
@@ -136,6 +138,7 @@ export const PlanejamentoFinanceiroRepository = {
   },
   removerImagem: (id: number) => http.delete(`${base}/caixinhas/${id}/imagem`),
   cartoes: (signal?: AbortSignal) => get<CartaoCredito[]>('/cartoes', undefined, signal),
+  excluirCartao: (id: number) => http.delete(`${base}/cartoes/${id}`),
   salvarCartao: (body: unknown, id?: number) =>
     id ? http.put(`${base}/cartoes/${id}`, body).then((r) => r.data.data) : post('/cartoes', body),
   faturas: (id: number, page = 1) => get<Pagina<FaturaCartao>>(`/cartoes/${id}/faturas`, { page }),
@@ -148,7 +151,10 @@ export const PlanejamentoFinanceiroRepository = {
     get<Pagina<LancamentoDisponivel>>('/cartoes/lancamentos-disponiveis', { search, page }),
   vinculo: (id: number) => get<VinculoCartaoLancamento>(`/cartoes/lancamentos/${id}/vinculo`),
   vincular: (lancamentoId: number, cartaoId: number, confirmacaoLimiteCartao?: string) =>
-    post(`/cartoes/lancamentos/${lancamentoId}/vinculo`, { cartaoId, ...(confirmacaoLimiteCartao ? { confirmacaoLimiteCartao } : {}) }),
+    post(`/cartoes/lancamentos/${lancamentoId}/vinculo`, {
+      cartaoId,
+      ...(confirmacaoLimiteCartao ? { confirmacaoLimiteCartao } : {}),
+    }),
   recalcularVinculo: (lancamentoId: number) =>
     post(`/cartoes/lancamentos/${lancamentoId}/recalcular-vinculo`),
   desvincular: (lancamentoId: number) =>

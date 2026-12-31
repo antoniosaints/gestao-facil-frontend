@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import {
@@ -821,10 +823,10 @@ onMounted(loadProduto)
                           <p
                             class="mt-0.5 break-words text-xl font-bold tracking-tight tabular-nums"
                           >
-                            {{ item.value }}
+                            {{ maskMonetaryText(item.value) }}
                           </p>
                           <p class="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                            {{ item.description }}
+                            {{ maskMonetaryText(item.description) }}
                           </p>
                         </div></CardContent
                       >
@@ -846,7 +848,7 @@ onMounted(loadProduto)
                             class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
                           >
                             <dt class="text-muted-foreground">{{ item.label }}</dt>
-                            <dd class="font-semibold tabular-nums">{{ item.value }}</dd>
+                            <dd class="font-semibold tabular-nums">{{ maskMonetaryText(item.value) }}</dd>
                           </div>
                         </dl></CardContent
                       ></Card
@@ -866,7 +868,7 @@ onMounted(loadProduto)
                             class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
                           >
                             <dt class="text-muted-foreground">{{ item.label }}</dt>
-                            <dd class="font-semibold tabular-nums">{{ item.value }}</dd>
+                            <dd class="font-semibold tabular-nums">{{ maskMonetaryText(item.value) }}</dd>
                           </div>
                         </dl></CardContent
                       ></Card
@@ -967,7 +969,7 @@ onMounted(loadProduto)
                               />
                             </TableCell>
                             <TableCell class="align-middle text-sm font-medium">
-                              {{ formatCurrencyBR(Number(item.preco || 0)) }}
+                              {{ privateCurrency(Number(item.preco || 0)) }}
                             </TableCell>
                             <TableCell class="align-middle">
                               <div class="flex gap-2 items-center">

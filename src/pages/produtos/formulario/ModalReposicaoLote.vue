@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
@@ -7,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { vMaska } from '@/lib/maska'
 import { moneyMaskOptions } from '@/lib/imaska'
 import { ProdutoRepository } from '@/repositories/produto-repository'
-import { formatToNumberValue, formatCurrencyBR } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 import { Plus, Trash2, PackagePlus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -231,19 +233,19 @@ async function submit() {
       <div class="flex flex-col items-end gap-1 text-sm">
         <div class="flex w-full max-w-xs justify-between text-muted-foreground">
           <span>Subtotal produtos</span>
-          <span>{{ formatCurrencyBR(subtotalProdutos) }}</span>
+          <span>{{ privateCurrency(subtotalProdutos) }}</span>
         </div>
         <div class="flex w-full max-w-xs justify-between text-muted-foreground">
           <span>Frete</span>
-          <span>{{ formatCurrencyBR(formatToNumberValue(cabecalho.frete)) }}</span>
+          <span>{{ privateCurrency(formatToNumberValue(cabecalho.frete)) }}</span>
         </div>
         <div class="flex w-full max-w-xs justify-between text-muted-foreground">
           <span>Desconto</span>
-          <span>- {{ formatCurrencyBR(formatToNumberValue(cabecalho.desconto)) }}</span>
+          <span>- {{ privateCurrency(formatToNumberValue(cabecalho.desconto)) }}</span>
         </div>
         <div class="flex w-full max-w-xs justify-between border-t border-border pt-1 text-base font-semibold text-foreground">
           <span>Total</span>
-          <span>{{ formatCurrencyBR(totalGeral) }}</span>
+          <span>{{ privateCurrency(totalGeral) }}</span>
         </div>
       </div>
 

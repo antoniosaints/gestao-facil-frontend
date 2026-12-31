@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -144,7 +146,7 @@ const filterFeedback = provideFilterFeedback({
     <section v-else-if="dashboard" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Card v-for="card in cards" :key="card.title" class="rounded-xl transition hover:shadow-md"><CardContent class="p-4">
         <div class="flex items-center justify-between gap-1"><span class="rounded-lg p-2" :class="card.color"><component :is="card.icon" class="size-5" /></span><span v-if="delta(card.current, card.previous)" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="delta(card.current, card.previous)?.tone"><component :is="delta(card.current, card.previous)?.icon" class="size-3" />{{ delta(card.current, card.previous)?.label }}</span></div>
-        <p class="mt-3 text-sm text-muted-foreground">{{ card.title }}</p><p class="text-2xl font-bold tracking-tight">{{ card.value }}</p><p class="mt-0.5 truncate text-xs text-muted-foreground">{{ card.detail }}<span v-if="card.previous !== null"> · vs. anterior</span></p>
+        <p class="mt-3 text-sm text-muted-foreground">{{ card.title }}</p><p class="text-2xl font-bold tracking-tight">{{ maskMonetaryText(card.value) }}</p><p class="mt-0.5 truncate text-xs text-muted-foreground">{{ card.detail }}<span v-if="card.previous !== null"> · vs. anterior</span></p>
       </CardContent></Card>
     </section>
 

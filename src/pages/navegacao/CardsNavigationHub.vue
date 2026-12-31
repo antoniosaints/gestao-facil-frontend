@@ -56,6 +56,7 @@ const menus = computed<NavigationEntry[]>(() => {
       uiStore.appModules,
       uiStore.restaurantAccess.capabilities,
       uiStore.ouriveAccess.capabilities,
+      uiStore.usuarioLogged,
     ),
     uiStore.visibleMenuKeys,
     uiStore.usuarioLogged.permissao === 'root',

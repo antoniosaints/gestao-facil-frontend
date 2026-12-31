@@ -13,6 +13,9 @@ import { useConfirm } from '@/composables/useConfirm';
 import ExportarCobrancaPdf from '../modais/ExportarCobrancaPdf.vue'
 import ExportarComprovanteQuitacao from '../modais/ExportarComprovanteQuitacao.vue'
 
+import { useUiStore } from '@/stores/ui/uiStore'
+const ui = useUiStore()
+const can = (action: string) => ui.can?.(`financeiro:${action}`) ?? true
 const store = useLancamentosStore()
 const toast = useToast()
 const converting = ref(false)
@@ -28,6 +31,7 @@ const tipoAtual = computed(() => data.tipo === 'RECEITA' ? 'receita' : 'despesa'
 const tipoDestino = computed(() => data.tipo === 'RECEITA' ? 'despesa' : 'receita')
 
 async function deletar(id: number) {
+    if (!can('excluir_financeiro')) return
     if (!id) return toast.error('ID não informado!')
     const confirm = await useConfirm().confirm({
         title: 'Excluir lançamento',
@@ -46,6 +50,7 @@ async function deletar(id: number) {
 }
 
 async function converterTipo() {
+    if (!can('editar_financeiro')) return
     if (!data.id) return toast.error('ID não informado!')
     try {
         converting.value = true
@@ -61,6 +66,7 @@ async function converterTipo() {
 }
 
 async function alternarIgnorado() {
+    if (!can('ignorar_financeiro')) return
     if (!data.id) return toast.error('ID não informado!')
     const ignorado = !data.ignorado
     const confirm = await useConfirm().confirm({
@@ -93,11 +99,11 @@ async function alternarIgnorado() {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem v-if="mostrar" @select="abrir">
+                    <DropdownMenuItem v-if="mostrar && can('editar_financeiro')" @select="abrir">
                         <CreditCard class="w-4 h-4 mr-1" aria-hidden="true" />
                         {{ label }}
                     </DropdownMenuItem>
-                    <DropdownMenuItem @click="store.openUpdate(data.id!)">
+                    <DropdownMenuItem v-if="can('editar_financeiro')" @click="store.openUpdate(data.id!)">
                         <Pencil class="w-4 h-4 mr-1" />
                         Editar dados
                     </DropdownMenuItem>
@@ -107,23 +113,23 @@ async function alternarIgnorado() {
                             Gerenciar
                         </DropdownMenuItem>
                     </RouterLink>
-                    <DropdownMenuItem @click="exportPdfOpen = true">
+                    <DropdownMenuItem v-if="can('exportar')" @click="exportPdfOpen = true">
                         <FileDown class="w-4 h-4 mr-1" />
                         Exportar cobrança em PDF
                     </DropdownMenuItem>
-                    <DropdownMenuItem v-if="data.parcelas?.some(parcela => parcela.pago)" @select="comprovanteOpen = true">
+                    <DropdownMenuItem v-if="can('exportar') && data.parcelas?.some(parcela => parcela.pago)" @select="comprovanteOpen = true">
                         <FileDown class="w-4 h-4 mr-1" />
                         Exportar comprovante de quitação
                     </DropdownMenuItem>
-                    <DropdownMenuItem @click="convertDialogOpen = true">
+                    <DropdownMenuItem v-if="can('editar_financeiro')" @click="convertDialogOpen = true">
                         <ArrowLeftRight class="w-4 h-4 mr-1" />
                         Converter para {{ tipoDestino }}
                     </DropdownMenuItem>
-                    <DropdownMenuItem @click="alternarIgnorado">
+                    <DropdownMenuItem v-if="can('ignorar_financeiro')" @click="alternarIgnorado">
                         <EyeOff class="w-4 h-4 mr-1" />
                         {{ data.ignorado ? 'Reativar nos cálculos' : 'Ignorar nos cálculos' }}
                     </DropdownMenuItem>
-                    <DropdownMenuItem class="text-danger" @click="deletar(data.id!)">
+                    <DropdownMenuItem class="text-danger" v-if="can('excluir_financeiro')" @click="deletar(data.id!)">
                         <i class="fa-regular fa-trash-can mr-1"></i>
                         Excluir
                     </DropdownMenuItem>

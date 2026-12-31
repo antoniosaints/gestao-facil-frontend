@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -47,7 +49,7 @@ import PageControls from '../components/PageControls.vue'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { hasPermission } from '@/hooks/authorize'
 const ui = useUiStore()
-const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3))
+const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3, 'financeiro:editar_financeiro'))
 const route = useRoute(),
   type = ref(String(route.query.tipo || '')),
   status = ref(String(route.query.status || '')),
@@ -254,7 +256,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
               ><strong
                 class="mt-1 block break-words text-xl font-semibold tracking-tight"
                 :class="metric.tone"
-                >{{ money(metric.value) }}</strong
+                >{{ maskMonetaryText(money(metric.value)) }}</strong
               >
             </div>
             <ArrowUpRight
@@ -408,7 +410,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
         ]"
         ><template #description="{ row }"
           ><strong class="block max-w-44 truncate" :title="row.descricao">{{
-            row.descricao
+            maskMonetaryText(row.descricao)
           }}</strong
           ><small v-if="row.vendaId || row.ordemServicoId" class="max-w-44 truncate">{{
             row.vendaId ? `Venda #${row.vendaId}` : `OS #${row.ordemServicoId}`
@@ -419,7 +421,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
         ><template #status="{ row }"><StatusBadge :value="row.status" /></template
         ><template #value="{ row }"
           ><strong class="whitespace-nowrap">{{
-            money(activeMetric ? row.valorResumo : row.valorTotal)
+            maskMonetaryText(money(activeMetric ? row.valorResumo : row.valorTotal))
           }}</strong
           ><small v-if="activeMetric">{{ row.parcelasResumo }} parcela(s)</small></template
         ><template #actions="{ row }"
@@ -463,7 +465,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
                   ><Plus :size="15" />Adicionar parcela</ModalAction
                 ></DropdownMenuItem
               >
-              <DropdownMenuItem v-if="canFinance" as-child
+              <DropdownMenuItem v-if="hasPermission(ui.usuarioLogged, 3, 'financeiro:gerenciar_recorrencias')" as-child
                 ><ModalAction form="financeiro-recorrencia" :params="{ id: row.id }"
                   ><RefreshCw :size="15" />Organizar recorrência</ModalAction
                 ></DropdownMenuItem
@@ -497,7 +499,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
     </section>
     <details v-if="summary?.assinaturasPagar" class="!bg-card">
       <summary>
-        Assinaturas a pagar previstas · {{ money(summary.assinaturasPagar.totalPrevistoPeriodo) }}
+        Assinaturas a pagar previstas · {{ maskMonetaryText(money(summary.assinaturasPagar.totalPrevistoPeriodo)) }}
       </summary>
       <p class="text-muted-foreground">
         Estes compromissos são apresentados separadamente das parcelas.
@@ -509,7 +511,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: type.valu
           class="flex flex-wrap justify-between gap-3 py-3"
         >
           <span>{{ item.nomeServico }}</span
-          ><strong>{{ money(item.valor) }}</strong>
+          ><strong>{{ maskMonetaryText(money(item.valor)) }}</strong>
         </li>
       </ul>
     </details>

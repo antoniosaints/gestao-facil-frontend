@@ -28,7 +28,7 @@ const endpoint = `/modofacil/${{ person: 'pessoas', service: 'servicos', product
 const mutation = scope?.get(endpoint) || useDomainMutation()
 scope?.set(endpoint, mutation)
 const { busy, error, uncertain, run } = mutation
-const allowed = computed(() => hasPermission(ui.usuarioLogged, props.kind === 'product' ? 4 : 2))
+const allowed = computed(() => hasPermission(ui.usuarioLogged, props.kind === 'product' ? 4 : 2, `${({product: 'produtos', person: 'clientes', service: 'servicos'})[props.kind]}:editar`))
 const active = computed(() =>
   props.kind === 'service' ? props.record.status === true : props.record.status === 'ATIVO',
 )

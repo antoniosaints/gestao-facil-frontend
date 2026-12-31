@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import { ArrowLeft } from 'lucide-vue-next'
 import type { RouteLocationRaw } from 'vue-router'
 import { routeLocationKey } from 'vue-router'
@@ -47,7 +48,8 @@ const section = computed(() => {
           <slot name="description">{{ description }}</slot>
         </p>
       </div>
-      <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">
+      <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <MonetaryVisibilityToggle />
         <slot name="actions" />
       </div>
     </div>

@@ -13,6 +13,7 @@ export const useUsuarioStore = defineStore('usuarioStore', () => {
     email: '',
     gerencialMode: false,
     permissao: 'usuario',
+    perfilAcessoId: null,
     senha: '',
     telefone: '',
     id: undefined,
@@ -42,6 +43,7 @@ export const useUsuarioStore = defineStore('usuarioStore', () => {
     const usuario = await UsuarioRepository.get(id)
     form.value = {
       ...usuario,
+      senha: '',
     }
     openModal.value = true
   }

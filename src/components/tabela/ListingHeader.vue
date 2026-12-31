@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import type { HTMLAttributes } from 'vue'
 import { cn } from '@/lib/utils'
 
@@ -18,6 +19,7 @@ const props = defineProps<{
   >
     <div><slot /></div>
     <div class="hidden flex-wrap items-center gap-2 md:flex xl:justify-end">
+      <MonetaryVisibilityToggle />
       <slot name="actions" />
     </div>
   </div>
@@ -27,6 +29,7 @@ const props = defineProps<{
       :aria-label="actionsLabel"
       class="hidden min-w-0 flex-wrap items-center gap-2 md:flex"
     >
+      <MonetaryVisibilityToggle />
       <slot name="actions" />
     </div>
   </Teleport>

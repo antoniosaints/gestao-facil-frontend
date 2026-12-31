@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
@@ -251,7 +253,7 @@ async function reverse() {
             {{ metric.label }}
           </p>
           <p class="!mb-1 !text-xl font-semibold tracking-tight" :class="metric.tone">
-            {{ money(metric.value) }}
+            {{ maskMonetaryText(money(metric.value)) }}
           </p>
           <small>{{ metric.hint }}</small>
         </section>
@@ -308,16 +310,16 @@ async function reverse() {
           </div>
           <div v-if="record.valorBruto != null">
             <dt>Valor bruto</dt>
-            <dd>{{ money(record.valorBruto) }}</dd>
+            <dd>{{ maskMonetaryText(money(record.valorBruto)) }}</dd>
           </div>
           <div v-if="Number(record.desconto) > 0">
             <dt>Desconto</dt>
-            <dd>{{ money(record.desconto) }}</dd>
+            <dd>{{ maskMonetaryText(money(record.desconto)) }}</dd>
           </div>
           <div v-if="Number(record.valorEntrada) > 0">
             <dt>Entrada registrada</dt>
             <dd>
-              {{ money(record.valorEntrada)
+              {{ maskMonetaryText(money(record.valorEntrada))
               }}<small v-if="record.dataEntrada">{{ dateLabel(record.dataEntrada) }}</small>
             </dd>
           </div>
@@ -387,7 +389,7 @@ async function reverse() {
           </div>
           <div>
             <dt>Valor por ocorrência</dt>
-            <dd>{{ money(record.recorrencia.valorParcela) }}</dd>
+            <dd>{{ maskMonetaryText(money(record.recorrencia.valorParcela)) }}</dd>
           </div>
           <div>
             <dt>Próximo vencimento</dt>
@@ -458,12 +460,12 @@ async function reverse() {
         >
           <template #number="{ row }"
             ><strong>{{ formatParcelaLabel(row.numero, parcels.length, 'numero') }}</strong
-            ><small v-if="row.descricao">{{ row.descricao }}</small
+            ><small v-if="row.descricao">{{ maskMonetaryText(row.descricao) }}</small
             ><small v-if="row.Uid">{{ row.Uid }}</small></template
           >
           <template #due="{ row }">{{ dateLabel(row.vencimento) }}</template>
           <template #amount="{ row }"
-            ><strong class="whitespace-nowrap">{{ money(row.valor) }}</strong></template
+            ><strong class="whitespace-nowrap">{{ maskMonetaryText(money(row.valor)) }}</strong></template
           >
           <template #status="{ row }"
             ><StatusBadge :value="parcelStatus(row)" /><small v-if="row.ignorado || record.ignorado"
@@ -475,7 +477,7 @@ async function reverse() {
               >{{ dateLabel(row.dataPagamento)
               }}<small
                 >{{ paymentLabel(row.formaPagamento) }} ·
-                {{ money(row.valorPago ?? row.valor) }}</small
+                {{ maskMonetaryText(money(row.valorPago ?? row.valor)) }}</small
               ></template
             ><span v-else class="text-muted-foreground">Não registrado</span></template
           >
@@ -553,7 +555,7 @@ async function reverse() {
             ><small>{{ formatParcelaLabel(row.parcelaNumero, parcels.length, 'numero') }}</small></template
           >
           <template #status="{ row }"><StatusBadge :value="row.status" /></template>
-          <template #value="{ row }">{{ money(row.valor) }}</template>
+          <template #value="{ row }">{{ maskMonetaryText(money(row.valor)) }}</template>
           <template #due="{ row }">{{ dateLabel(row.dataVencimento) }}</template>
           <template #link="{ row }"
             ><a
@@ -611,14 +613,14 @@ async function reverse() {
                 v-model="due"
                 model-type="yyyy-MM-dd"
                 required
-              /><small>O domínio criará uma nova parcela de {{ money(remaining) }}.</small></label
+              /><small>O domínio criará uma nova parcela de {{ maskMonetaryText(money(remaining)) }}.</small></label
             ></template
           >
           <ReviewPanel v-else title="Confira o pagamento">
             <p>Valor agora: {{ value }} · {{ date }} · {{ method }}</p>
             <p>Conta: {{ accounts.find((a) => a.id === account)?.nome }}</p>
             <p v-if="remaining > 0">
-              Saldo pendente: {{ money(remaining) }} · novo vencimento {{ due }}.
+              Saldo pendente: {{ maskMonetaryText(money(remaining)) }} · novo vencimento {{ due }}.
             </p>
             <p v-else>Parcela quitada integralmente.</p>
           </ReviewPanel>
@@ -646,7 +648,7 @@ async function reverse() {
       danger
       @close="selected = null"
     >
-      <p>{{ formatParcelaLabel(selected.numero, parcels.length, 'numero') }} · {{ money(selected.valor) }}.</p>
+      <p>{{ formatParcelaLabel(selected.numero, parcels.length, 'numero') }} · {{ maskMonetaryText(money(selected.valor)) }}.</p>
       <p
         class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"
       >

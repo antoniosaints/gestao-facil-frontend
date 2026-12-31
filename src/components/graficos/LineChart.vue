@@ -22,9 +22,10 @@ ChartJS.register(Title, Tooltip, Legend, LineElement, PointElement, CategoryScal
 
 const props = defineProps<{
   data: any,
-  options?: any
+  options?: any,
+  monetary?: boolean | string[]
 }>()
-const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'line')
+const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'line', () => props.monetary ?? false)
 const motionOptions = computed(() => ({
   ...displayOptions.value,
   animation: reducedMotion.value === 'reduce' ? false : (props.options?.animation ?? { duration: 180 }),

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed } from 'vue'
 import {
   CheckCircle2,
@@ -19,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { useUiStore } from '@/stores/ui/uiStore'
 
 const props = withDefaults(
@@ -47,12 +49,13 @@ const emit = defineEmits<{
 
 const uiStore = useUiStore()
 
-const podeEfetivar = computed(() => !props.processando && props.pendentes > 0)
+const can = (action: string) => uiStore.can?.(`financeiro:${action}`) ?? true
+const podeEfetivar = computed(() => !props.processando && props.pendentes > 0 && can('efetivar_financeiro'))
 const podeCobrar = computed(
   () => !props.processando && uiStore.canCreateCharge && props.semCobranca > 0,
 )
-const podeEstornar = computed(() => !props.processando && props.pagas > 0)
-const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
+const podeEstornar = computed(() => !props.processando && props.pagas > 0 && can('estornar_financeiro'))
+const podeExcluir = computed(() => !props.processando && props.pendentes > 0 && can('excluir_financeiro'))
 </script>
 
 <template>
@@ -62,7 +65,7 @@ const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
   >
     <span class="text-sm font-medium text-foreground">
       {{ total }} parcela(s) selecionada(s)
-      <span class="text-muted-foreground">• {{ formatCurrencyBR(valor) }}</span>
+      <span class="text-muted-foreground">• {{ privateCurrency(valor) }}</span>
     </span>
 
     <div v-if="!uiStore.isMobile" class="ml-auto flex flex-wrap items-center gap-2">
@@ -75,10 +78,10 @@ const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
       >
         <CheckCircle2 class="h-4 w-4" /> Efetivar
       </Button>
-      <Button size="sm" variant="outline" :disabled="processando" @click="emit('ignorar')">
+      <Button v-if="can('ignorar_financeiro')" size="sm" variant="outline" :disabled="processando" @click="emit('ignorar')">
         <EyeOff class="h-4 w-4" /> Ignorar
       </Button>
-      <Button size="sm" variant="outline" :disabled="processando" @click="emit('reativar')">
+      <Button v-if="can('ignorar_financeiro')" size="sm" variant="outline" :disabled="processando" @click="emit('reativar')">
         <Eye class="h-4 w-4" /> Reativar
       </Button>
       <Button
@@ -135,10 +138,10 @@ const podeExcluir = computed(() => !props.processando && props.pendentes > 0)
           <DropdownMenuItem :disabled="!podeEstornar" @click="emit('estornar')">
             <Undo2 class="mr-2 h-4 w-4" /> Estornar ({{ pagas }})
           </DropdownMenuItem>
-          <DropdownMenuItem :disabled="processando" @click="emit('ignorar')">
+          <DropdownMenuItem v-if="can('ignorar_financeiro')" :disabled="processando" @click="emit('ignorar')">
             <EyeOff class="mr-2 h-4 w-4" /> Ignorar nos cálculos
           </DropdownMenuItem>
-          <DropdownMenuItem :disabled="processando" @click="emit('reativar')">
+          <DropdownMenuItem v-if="can('ignorar_financeiro')" :disabled="processando" @click="emit('reativar')">
             <Eye class="mr-2 h-4 w-4" /> Reativar nos cálculos
           </DropdownMenuItem>
           <DropdownMenuSeparator />

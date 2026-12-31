@@ -27,8 +27,9 @@ const props = defineProps<{
   data: any,
   options?: any,
   plugins?: Plugin<'bar'>[]
+  monetary?: boolean | string[]
 }>()
-const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'bar')
+const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'bar', () => props.monetary ?? false)
 const motionOptions = computed(() => ({
   ...displayOptions.value,
   animation: reducedMotion.value === 'reduce' ? false : (props.options?.animation ?? { duration: 180 }),

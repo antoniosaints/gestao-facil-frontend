@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -376,9 +379,9 @@ const filterFeedback = provideFilterFeedback({
             </div>
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ kpi.titulo }}</p>
-          <p class="text-2xl font-bold tracking-tight text-foreground">{{ kpi.valor }}</p>
+          <p class="text-2xl font-bold tracking-tight text-foreground">{{ maskMonetaryText(kpi.valor) }}</p>
           <p class="mt-0.5 truncate text-xs text-muted-foreground">
-            {{ kpi.detalhe }}
+            {{ maskMonetaryText(kpi.detalhe) }}
           </p></CardContent
         ></Card
       >
@@ -472,13 +475,13 @@ const filterFeedback = provideFilterFeedback({
           <div class="rounded-lg border bg-muted/20 p-3">
             <p class="text-xs text-muted-foreground">Valor entregue</p>
             <p class="mt-1 text-xl font-bold">
-              {{ formatCurrencyBR(historicoEntregas.resumo.valor) }}
+              {{ privateCurrency(historicoEntregas.resumo.valor) }}
             </p>
           </div>
           <div class="rounded-lg border bg-muted/20 p-3">
             <p class="text-xs text-muted-foreground">Ticket médio</p>
             <p class="mt-1 text-xl font-bold">
-              {{ formatCurrencyBR(historicoEntregas.resumo.ticketMedio) }}
+              {{ privateCurrency(historicoEntregas.resumo.ticketMedio) }}
             </p>
           </div>
           <div class="rounded-lg border bg-muted/20 p-3">
@@ -490,7 +493,7 @@ const filterFeedback = provideFilterFeedback({
         </div>
 
         <div class="mt-5 overflow-x-auto rounded-lg border">
-          <table class="w-full min-w-[620px] text-left text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[620px] text-left text-sm">
             <thead class="bg-muted/50 text-xs text-muted-foreground">
               <tr>
                 <th class="px-3 py-2.5 font-medium">Entregador</th>
@@ -510,9 +513,9 @@ const filterFeedback = provideFilterFeedback({
                 <td class="px-3 py-2.5 font-medium">{{ entregador.nome }}</td>
                 <td class="px-3 py-2.5 text-right">{{ entregador.entregas }}</td>
                 <td class="px-3 py-2.5 text-right">{{ entregador.falhas }}</td>
-                <td class="px-3 py-2.5 text-right">{{ formatCurrencyBR(entregador.valor) }}</td>
+                <td class="px-3 py-2.5 text-right">{{ privateCurrency(entregador.valor) }}</td>
                 <td class="px-3 py-2.5 text-right">
-                  {{ formatCurrencyBR(entregador.ticketMedio) }}
+                  {{ privateCurrency(entregador.ticketMedio) }}
                 </td>
                 <td class="px-3 py-2.5 text-right">
                   {{ minutes(entregador.tempoMedioEntregaMinutos) }}
@@ -528,7 +531,7 @@ const filterFeedback = provideFilterFeedback({
         </div>
 
         <div class="mt-5 overflow-x-auto rounded-lg border">
-          <table class="w-full min-w-[700px] text-left text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[700px] text-left text-sm">
             <thead class="bg-muted/50 text-xs text-muted-foreground">
               <tr>
                 <th class="px-3 py-2.5 font-medium">Pedido</th>
@@ -561,7 +564,7 @@ const filterFeedback = provideFilterFeedback({
                   >
                 </td>
                 <td class="px-3 py-2.5 text-right font-medium">
-                  {{ formatCurrencyBR(Number(pedido.total)) }}
+                  {{ privateCurrency(Number(pedido.total)) }}
                 </td>
               </tr>
               <tr v-if="!historicoEntregas.pedidos.length">
@@ -604,7 +607,7 @@ const filterFeedback = provideFilterFeedback({
         </div>
         <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="painel?.vendasPorDia.length" class="h-72">
-          <LineChart :data="serieChart" :options="lineOptions" />
+          <LineChart monetary :data="serieChart" :options="lineOptions" />
         </div>
         <div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">
           Sem vendas no período
@@ -616,7 +619,7 @@ const filterFeedback = provideFilterFeedback({
           <h3 class="font-semibold">Formas de pagamento</h3>
         </div>
         <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" /><template v-else-if="temPagamento"
-          ><div class="h-56"><PieChart :data="pagamentoChart" :options="doughnutOptions" /></div>
+          ><div class="h-56"><PieChart monetary :data="pagamentoChart" :options="doughnutOptions" /></div>
           <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             <span
               v-for="(label, index) in pagamentoChart.labels"
@@ -643,7 +646,7 @@ const filterFeedback = provideFilterFeedback({
         </div>
         <Skeleton v-if="initialLoading" class="h-60 w-full rounded-lg" />
         <div v-else-if="temCanais" class="h-60">
-          <BarChart :data="canaisChart" :options="barOptions" />
+          <BarChart monetary :data="canaisChart" :options="barOptions" />
         </div>
         <div v-else class="flex h-60 items-center justify-center text-sm text-muted-foreground">
           Sem pedidos no período
@@ -674,7 +677,7 @@ const filterFeedback = provideFilterFeedback({
                     >{{ index + 1 }}</span
                   ><span class="truncate font-medium">{{ item.nome }}</span></span
                 ><span class="shrink-0 font-semibold">{{
-                  formatCurrencyBR(item.faturamento)
+                  privateCurrency(item.faturamento)
                 }}</span>
               </div>
               <div class="flex items-center gap-2">

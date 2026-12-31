@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
@@ -9,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { useContasFinanceirasStore } from '@/stores/lancamentos/useContasFinanceiras'
 import type { ContaFinanceiraTransferPreviewResponse, ContasFinanceiro, FiltroStatusFinanceiro, FiltroTipoFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR, formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
+import { formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
@@ -223,7 +225,7 @@ watch(
         <div class="font-medium text-foreground">Origem</div>
         <div class="text-muted-foreground">{{ contaOrigem?.nome || 'Conta não informada' }}</div>
         <div class="mt-1 text-xs text-muted-foreground">
-          Saldo inicial: {{ formatCurrencyBR(Number(contaOrigem?.saldoInicial || 0)) }}
+          Saldo inicial: {{ privateCurrency(Number(contaOrigem?.saldoInicial || 0)) }}
         </div>
       </div>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useViewRequest } from '@/composables/useViewRequest'
 import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
@@ -25,7 +27,7 @@ import {
 import { ArenaReservasRepository } from '@/repositories/reservas-repository'
 import { ArenaQuadrasRepository } from '@/repositories/quadras-repository'
 import type { ArenaAgendamentos, ArenaAgendamentoStatus, ArenaQuadras } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { useUiStore } from '@/stores/ui/uiStore'
 import { HashGenerator } from '@/utils/generators'
 
@@ -308,8 +310,8 @@ onMounted(carregar)
         <div class="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
           <CircleDollarSign class="h-4 w-4" /> Receita confirmada
         </div>
-        <div class="mt-2 text-2xl font-bold text-foreground">{{ formatCurrencyBR(totais.receitaConfirmada) }}</div>
-        <div class="text-xs text-muted-foreground">Prevista: {{ formatCurrencyBR(totais.receitaPrevista) }}</div>
+        <div class="mt-2 text-2xl font-bold text-foreground">{{ privateCurrency(totais.receitaConfirmada) }}</div>
+        <div class="text-xs text-muted-foreground">Prevista: {{ privateCurrency(totais.receitaPrevista) }}</div>
       </div>
 
       <div class="rounded-2xl border border-border/70 bg-card/70 p-4">
@@ -356,7 +358,7 @@ onMounted(carregar)
               <div class="text-sm font-semibold text-foreground">
                 {{ formatarData(r.startAt) }} · {{ formatarHora(r.startAt) }}
               </div>
-              <div class="text-xs text-muted-foreground">{{ formatCurrencyBR(valorReserva(r)) }}</div>
+              <div class="text-xs text-muted-foreground">{{ privateCurrency(valorReserva(r)) }}</div>
             </div>
           </li>
         </ul>
@@ -379,7 +381,7 @@ onMounted(carregar)
               <div class="flex items-center justify-between text-xs">
                 <span class="truncate font-medium text-foreground">{{ q.nome }}</span>
                 <span class="text-muted-foreground">
-                  {{ q.reservas }} reserva(s) · {{ q.horas.toFixed(1) }}h · {{ formatCurrencyBR(q.receita) }}
+                  {{ q.reservas }} reserva(s) · {{ q.horas.toFixed(1) }}h · {{ privateCurrency(q.receita) }}
                 </span>
               </div>
               <div class="h-2 w-full overflow-hidden rounded-full bg-border/60">
@@ -407,7 +409,7 @@ onMounted(carregar)
                   :style="{ width: (totalStatus ? (item.valor / totalStatus) * 100 : 0) + '%' }"
                 />
               </div>
-              <span class="w-8 text-right text-xs font-semibold text-foreground">{{ item.valor }}</span>
+              <span class="w-8 text-right text-xs font-semibold text-foreground">{{ maskMonetaryText(item.valor) }}</span>
             </div>
           </div>
         </section>

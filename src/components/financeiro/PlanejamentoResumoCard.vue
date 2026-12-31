@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { isFinancialPlanningActive } from '@/layouts/moduleAccess'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -13,7 +15,7 @@ import {
 } from '@/repositories/planejamento-financeiro-repository'
 import { useViewRequest } from '@/composables/useViewRequest'
 import { useSocketEvent } from '@/composables/useSocketEvent'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 import { resolveFileUrl } from '@/utils/fileUrl'
 import { faturaVigenteDoCartao, saldoDaFatura } from '@/pages/financeiro/planejamento/faturaPresentation'
@@ -81,7 +83,7 @@ useSocketEvent('financeiro:updated', carregar)
             }}
           </p>
           <p class="whitespace-nowrap text-lg font-semibold tabular-nums">
-            {{ formatCurrencyBR(total) }}
+            {{ privateCurrency(total) }}
           </p>
         </div>
         <template v-if="tipo === 'caixinhas'"
@@ -101,7 +103,7 @@ useSocketEvent('financeiro:updated', carregar)
                 class="size-8 shrink-0 rounded-full object-cover"
                 loading="lazy"
               /><span class="min-w-0 flex-1 truncate text-sm font-medium">{{ c.nome }}</span
-              ><span class="shrink-0 text-sm tabular-nums">{{ formatCurrencyBR(c.saldo) }}</span>
+              ><span class="shrink-0 text-sm tabular-nums">{{ privateCurrency(c.saldo) }}</span>
             </div>
             <div v-if="c.metaValor" class="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
@@ -117,7 +119,7 @@ useSocketEvent('financeiro:updated', carregar)
               class="flex items-center gap-1 text-xs text-muted-foreground"
             >
               <CalendarClock class="size-3 shrink-0" />Depósito agendado:
-              {{ formatCurrencyBR(c.lembrete.valor) }}
+              {{ privateCurrency(c.lembrete.valor) }}
             </p></RouterLink
           ></template
         ><template v-else
@@ -137,7 +139,7 @@ useSocketEvent('financeiro:updated', carregar)
                   : 'Sem faturas em aberto'
               }}</span></span
             ><span class="whitespace-nowrap text-sm font-semibold tabular-nums">{{
-              formatCurrencyBR(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0)
+              privateCurrency(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0)
             }}</span></RouterLink
           ></template
         ></template

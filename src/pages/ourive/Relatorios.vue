@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import {
+  maskMonetaryText,
+  formatPrivateCurrency as privateCurrency,
+} from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
-import { computed, onMounted, ref } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { endOfMonth, startOfMonth } from 'date-fns'
 import {
   BarChart3,
@@ -25,10 +30,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import DataTable from '@/components/tabela/DataTable.vue'
+import BadgeCell from '@/components/tabela/BadgeCell.vue'
+import { standardColumns } from '@/components/tabela/standardColumns'
 import { Skeleton } from '@/components/ui/skeleton'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import { OuriveRepository } from '@/repositories/ourive-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
@@ -77,6 +85,79 @@ const margin = computed(() => {
   return revenue ? (Number(report.value?.lucroLiquido || 0) / revenue) * 100 : 0
 })
 const statusRows = computed(() => report.value?.porStatus || [])
+const statusColumns = standardColumns<any>([
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    cell: ({ row }) =>
+      h(BadgeCell, {
+        label: statusLabel(row.original.status),
+        color:
+          row.original.status === 'ENTREGUE'
+            ? 'green'
+            : row.original.status === 'CANCELADA'
+              ? 'red'
+              : 'blue',
+        size: 'sm',
+        capitalize: false,
+      }),
+  },
+  {
+    id: 'quantidade',
+    accessorFn: (row) => row._count?._all || 0,
+    header: 'Ordens',
+    cell: ({ row }) =>
+      h(
+        'p',
+        { class: 'text-right font-medium tabular-nums' },
+        String(row.original._count?._all || 0),
+      ),
+  },
+])
+const lossColumns = standardColumns<any>([
+  {
+    accessorKey: 'material',
+    header: 'Material',
+    cell: ({ row }) => h('p', { class: 'max-w-48 truncate' }, row.original.material || 'Material'),
+  },
+  { accessorKey: 'ordem', header: 'Ordem' },
+  {
+    id: 'ourives',
+    accessorFn: (row) => row.ourives?.join(', '),
+    header: 'Ourives',
+    cell: ({ row }) =>
+      h(
+        'p',
+        { class: 'max-w-44 truncate text-muted-foreground' },
+        row.original.ourives?.join(', ') || 'Não informado',
+      ),
+  },
+  {
+    accessorKey: 'quantidade',
+    accessorFn: (row) => Number(row.quantidade || 0),
+    header: 'Quantidade',
+    cell: ({ row }) => `${Number(row.original.quantidade || 0).toLocaleString('pt-BR')} g/un.`,
+  },
+])
+const paymentColumns = standardColumns<any>([
+  {
+    accessorKey: 'nome',
+    header: 'Ourive',
+    cell: ({ row }) => h('p', { class: 'max-w-56 truncate font-medium' }, row.original.nome),
+  },
+  {
+    accessorKey: 'valor',
+    accessorFn: (row) => Number(row.valor || 0),
+    header: 'Saldo pendente',
+    meta: { align: 'right' },
+    cell: ({ row }) =>
+      h(
+        'p',
+        { class: 'text-right font-medium tabular-nums' },
+        privateCurrency(Number(row.original.valor || 0)),
+      ),
+  },
+])
 const periodLabel = computed(
   () =>
     `${periodo.value[0].toLocaleDateString('pt-BR')} — ${periodo.value[1].toLocaleDateString('pt-BR')}`,
@@ -106,7 +187,18 @@ onMounted(async () => {
   ])
 })
 
-const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.value, periodo: periodo.value[0].getTime() !== startOfMonth(new Date()).getTime() || periodo.value[1].getTime() !== endOfMonth(new Date()).getTime() }), clear: () => { filters.value = { status: '', tipo: '', clienteId: null, ouriveId: null }; periodo.value = [startOfMonth(new Date()), endOfMonth(new Date())]; load() },
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({
+    ...filters.value,
+    periodo:
+      periodo.value[0].getTime() !== startOfMonth(new Date()).getTime() ||
+      periodo.value[1].getTime() !== endOfMonth(new Date()).getTime(),
+  }),
+  clear: () => {
+    filters.value = { status: '', tipo: '', clienteId: null, ouriveId: null }
+    periodo.value = [startOfMonth(new Date()), endOfMonth(new Date())]
+    load()
+  },
 })
 </script>
 
@@ -122,17 +214,23 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
         </p>
       </div>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Calendarpicker v-model="periodo" :range="true" :teleport="true" /><Button
-          :disabled="loading"
-          @click="load"
+        <div class="w-full min-w-0 sm:w-72 sm:shrink-0">
+          <Calendarpicker
+            v-model="periodo"
+            :range="true"
+            :teleport="true"
+            aria-label="Período do relatório"
+          />
+        </div>
+        <Button class="shrink-0" :disabled="loading" @click="load"
           ><RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': loading }" />Atualizar</Button
         >
       </div>
     </div>
     <Card>
-      <CardContent class="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
+      <CardContent class="flex flex-wrap items-center gap-2 p-4">
         <Select v-model="statusFilter">
-          <SelectTrigger aria-label="Status da OS" class="w-full bg-background">
+          <SelectTrigger aria-label="Status da OS" class="w-full bg-background sm:w-56 sm:shrink-0">
             <SelectValue placeholder="Todos os status" />
           </SelectTrigger>
           <SelectContent>
@@ -159,7 +257,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
           </SelectContent>
         </Select>
         <Select v-model="typeFilter">
-          <SelectTrigger aria-label="Tipo da OS" class="w-full bg-background">
+          <SelectTrigger aria-label="Tipo da OS" class="w-full bg-background sm:w-48 sm:shrink-0">
             <SelectValue placeholder="Todos os tipos" />
           </SelectTrigger>
           <SelectContent>
@@ -168,14 +266,19 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             <SelectItem value="ENCOMENDA">Encomenda</SelectItem>
           </SelectContent>
         </Select>
-        <Select2Ajax
-          v-model="filters.clienteId"
-          url="/clientes/select2"
-          :allow-clear="true"
-          placeholder="Todos os clientes"
-        />
+        <div class="w-full min-w-0 sm:w-56 sm:shrink-0">
+          <Select2Ajax
+            v-model="filters.clienteId"
+            url="/clientes/select2"
+            :allow-clear="true"
+            placeholder="Todos os clientes"
+          />
+        </div>
         <Select v-model="goldsmithFilter">
-          <SelectTrigger aria-label="Ourives responsável" class="w-full bg-background">
+          <SelectTrigger
+            aria-label="Ourives responsável"
+            class="w-full bg-background sm:w-52 sm:shrink-0"
+          >
             <SelectValue placeholder="Todos os ourives" />
           </SelectTrigger>
           <SelectContent>
@@ -185,11 +288,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             </SelectItem>
           </SelectContent>
         </Select>
-        <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
-        <Button class="relative overflow-visible" :disabled="loading" @click="load"
-          >Aplicar filtros
-          <FilterCount :count="filterFeedback.count.value" />
-        </Button>
+        <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+          <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+          <Button class="relative shrink-0 overflow-visible" :disabled="loading" @click="load"
+            >Aplicar filtros
+            <FilterCount :count="filterFeedback.count.value" />
+          </Button>
+        </div>
       </CardContent>
     </Card>
     <div v-if="loading" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -218,7 +323,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             ><CircleDollarSign class="h-8 w-8 text-primary" />
             <div>
               <p class="text-xs text-muted-foreground">Receita faturada</p>
-              <p class="text-lg font-bold">{{ formatCurrencyBR(Number(report.receita || 0)) }}</p>
+              <p class="text-lg font-bold">{{ privateCurrency(Number(report.receita || 0)) }}</p>
             </div></CardContent
           ></Card
         ><Card
@@ -226,7 +331,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             ><WalletCards class="h-8 w-8 text-amber-600" />
             <div>
               <p class="text-xs text-muted-foreground">Custos totais</p>
-              <p class="text-lg font-bold">{{ formatCurrencyBR(costs) }}</p>
+              <p class="text-lg font-bold">{{ privateCurrency(costs) }}</p>
             </div></CardContent
           ></Card
         ><Card
@@ -235,7 +340,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             <div>
               <p class="text-xs text-muted-foreground">Lucro líquido</p>
               <p class="text-lg font-bold">
-                {{ formatCurrencyBR(Number(report.lucroLiquido || 0)) }}
+                {{ privateCurrency(Number(report.lucroLiquido || 0)) }}
               </p>
               <p class="text-xs text-muted-foreground">Margem de {{ margin.toFixed(1) }}%</p>
             </div></CardContent
@@ -245,16 +350,16 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <Card
           v-for="item in [
-            { label: 'Valor da loja', value: formatCurrencyBR(Number(report.valorLoja || 0)) },
+            { label: 'Valor da loja', value: privateCurrency(Number(report.valorLoja || 0)) },
             {
               label: 'Valor dos ourives',
-              value: formatCurrencyBR(Number(report.valorOurives || 0)),
+              value: privateCurrency(Number(report.valorOurives || 0)),
             },
             {
               label: 'Repasses pendentes',
-              value: formatCurrencyBR(Number(report.repassesPendentes || 0)),
+              value: privateCurrency(Number(report.repassesPendentes || 0)),
             },
-            { label: 'Repasses pagos', value: formatCurrencyBR(Number(report.repassesPagos || 0)) },
+            { label: 'Repasses pagos', value: privateCurrency(Number(report.repassesPagos || 0)) },
             {
               label: 'Produção média',
               value: `${Number(report.producao?.prazoMedioDias || 0).toFixed(1)} dias`,
@@ -267,7 +372,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
           :key="item.label"
           ><CardContent class="p-4"
             ><p class="text-xs text-muted-foreground">{{ item.label }}</p>
-            <p class="mt-1 font-bold">{{ item.value }}</p></CardContent
+            <p class="mt-1 font-bold">{{ maskMonetaryText(item.value) }}</p></CardContent
           ></Card
         >
       </div>
@@ -294,7 +399,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             >
               <div class="mb-2 flex justify-between gap-3 text-sm">
                 <span>{{ item.label }}</span
-                ><span class="font-semibold">{{ formatCurrencyBR(Number(item.value || 0)) }}</span>
+                ><span class="font-semibold">{{ privateCurrency(Number(item.value || 0)) }}</span>
               </div>
               <div class="h-2 overflow-hidden rounded-full bg-muted">
                 <div
@@ -309,74 +414,61 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ ...filters.valu
             <div class="flex items-center justify-between border-t pt-4">
               <span class="font-medium">Lucro líquido</span
               ><span class="font-bold">{{
-                formatCurrencyBR(Number(report.lucroLiquido || 0))
+                privateCurrency(Number(report.lucroLiquido || 0))
               }}</span>
             </div></CardContent
           ></Card
-        ><Card
+        ><Card class="min-w-0"
           ><CardHeader
             ><CardTitle class="text-base">Status das OS recebidas</CardTitle
             ><CardDescription>Distribuição das entradas no período.</CardDescription></CardHeader
           ><CardContent class="space-y-2"
-            ><div
-              v-for="status in statusRows"
-              :key="status.status"
-              class="flex items-center justify-between rounded-lg border p-3"
-            >
-              <span class="text-sm font-medium">{{ statusLabel(status.status) }}</span
-              ><span class="text-sm font-bold">{{ status._count?._all || 0 }}</span>
-            </div>
-            <p v-if="!statusRows.length" class="py-8 text-center text-sm text-muted-foreground">
-              Nenhuma OS recebida no período.
-            </p></CardContent
-          ></Card
-        >
+            ><DataTable
+              :rows="statusRows"
+              :columns="statusColumns"
+              :sticky-last-column="false"
+              compact
+              record-label="status"
+              search-placeholder="Buscar status…"
+              empty-title="Nenhuma OS recebida no período" /></CardContent
+        ></Card>
       </div>
       <div class="grid gap-6 xl:grid-cols-2">
-        <Card>
+        <Card class="min-w-0">
           <CardHeader>
             <CardTitle class="text-base">Perdas reais registradas</CardTitle>
             <CardDescription>Material, OS, ourives e quantidade no período.</CardDescription>
           </CardHeader>
           <CardContent class="space-y-2">
-            <div
-              v-for="item in report.perdas?.itens || []"
-              :key="item.materialId"
-              class="grid gap-1 rounded-lg border p-3 text-sm sm:grid-cols-[1fr_auto]"
-            >
-              <div>
-                <p class="font-semibold">{{ item.material || 'Material' }} · {{ item.ordem }}</p>
-                <p class="text-xs text-muted-foreground">
-                  {{ item.ourives?.join(', ') || 'Sem ourives vinculado' }}
-                </p>
-              </div>
-              <strong>{{ Number(item.quantidade || 0).toLocaleString('pt-BR') }} g/un.</strong>
-            </div>
-            <p
-              v-if="!report.perdas?.itens?.length"
-              class="py-8 text-center text-sm text-muted-foreground"
-            >
-              Nenhuma perda real no período.
-            </p>
+            <DataTable
+              :rows="report.perdas?.itens || []"
+              :columns="lossColumns"
+              :sticky-last-column="false"
+              compact
+              record-label="materiais"
+              search-placeholder="Buscar material, ordem ou ourives…"
+              empty-title="Nenhuma perda real no período"
+            />
           </CardContent>
         </Card>
-        <Card>
+        <Card class="min-w-0">
           <CardHeader>
             <CardTitle class="text-base">Pagamentos por ourives</CardTitle>
             <CardDescription>Saldo atual filtrado e total pago no período.</CardDescription>
           </CardHeader>
           <CardContent class="space-y-2">
-            <div
-              v-for="item in report.pagamentos?.pendentePorOurive || []"
-              :key="item.usuarioId"
-              class="flex items-center justify-between rounded-lg border p-3 text-sm"
-            >
-              <span class="font-medium">{{ item.nome }}</span>
-              <strong>{{ formatCurrencyBR(Number(item.valor || 0)) }}</strong>
-            </div>
+            <DataTable
+              :rows="report.pagamentos?.pendentePorOurive || []"
+              :columns="paymentColumns"
+              :sticky-last-column="false"
+              compact
+              record-label="ourives"
+              search-placeholder="Buscar ourives…"
+              empty-title="Nenhum saldo pendente"
+            />
             <div class="mt-3 flex items-center justify-between border-t pt-4">
               <span>Pago no período</span>
-              <strong>{{ formatCurrencyBR(Number(report.pagamentos?.pagoPeriodo || 0)) }}</strong>
+              <strong>{{ privateCurrency(Number(report.pagamentos?.pagoPeriodo || 0)) }}</strong>
             </div>
           </CardContent>
         </Card>

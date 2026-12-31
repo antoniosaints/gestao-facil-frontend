@@ -1,6 +1,7 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import type { ComposicaoSaldoAtual } from '@/types/dashboardFinanceiro'
 import type { Plugin } from 'chart.js'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 
 /** Os resultados continuam visíveis sem abrir o tooltip, em uma área só de gráfico. */
 export function monthlyResultLabels(color: () => string, background: () => string = () => '#ffffff', negative: () => string = () => '#e11d48'): Plugin<'bar'> {

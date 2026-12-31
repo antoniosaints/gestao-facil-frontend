@@ -12,15 +12,43 @@ import { UsuarioRepository } from '@/repositories/usuario-repository';
 import { useUiStore } from '@/stores/ui/uiStore';
 import { useUsuarioStore } from '@/stores/usuarios/useUsuarios';
 import { useToast } from 'vue-toastification';
+import { ref, computed, watch } from 'vue'
+import { PerfisRepository, type PerfilAcesso } from '@/repositories/perfis-repository'
+import { canPerform } from '@/hooks/authorize'
 
 const toast = useToast()
 const store = useUsuarioStore()
 const uiStore = useUiStore()
+const profiles = ref<PerfilAcesso[]>([])
+const profilesLoading = ref(false)
+const profilesError = ref('')
+const isOwner = computed(() => store.form.permissao === 'root')
+const profileSelection = computed({ get: () => store.form.perfilAcessoId ? String(store.form.perfilAcessoId) : '', set: value => {
+    store.form.perfilAcessoId = value ? Number(value) : null
+    const profile = profiles.value.find(profile => profile.id === store.form.perfilAcessoId)
+    if (profile) store.form.permissao = profile.codigoPadrao || 'admin'
+} })
+const availableProfiles = computed(() => profiles.value.filter(profile => profile.podeAtribuir || profile.id === store.form.perfilAcessoId))
+async function loadProfiles() {
+    profilesLoading.value = true; profilesError.value = ''
+    try {
+        profiles.value = (await PerfisRepository.listar()).perfis
+        if (!store.form.perfilAcessoId) store.form.perfilAcessoId = profiles.value.find(profile => profile.codigoPadrao === store.form.permissao)?.id || null
+    } catch (error: any) { profilesError.value = error.response?.data?.message || 'Não foi possível carregar os perfis.' }
+    finally { profilesLoading.value = false }
+}
+watch(() => store.openModal, value => { if (value) void loadProfiles() })
+
 
 async function submit() {
     try {
+        if (profilesLoading.value || profilesError.value || !store.form.perfilAcessoId) return
+        const form = store.form
         await UsuarioRepository.save({
-            ...store.form
+            id: form.id, nome: form.nome, email: form.email, senha: form.senha,
+            perfilAcessoId: form.perfilAcessoId, permissao: form.permissao, status: form.status,
+            telefone: form.telefone, biografia: form.biografia, endereco: form.endereco,
+            emailReceiver: form.emailReceiver, pushReceiver: form.pushReceiver,
         })
         if (uiStore.usuarioLogged.id === store.form.id) {
             await uiStore.getDataUsuario()
@@ -31,7 +59,7 @@ async function submit() {
         store.openModal = false
     } catch (e: any) {
         console.log(e)
-        toast.error("Erro ao salvar o usuário, verifique sua conexão e tente novamente.")
+        toast.error(e.response?.data?.message || 'Não foi possível salvar o usuário.')
     }
 }
 </script>
@@ -51,8 +79,8 @@ async function submit() {
                 </div>
                 <div class="w-full gap-2 flex flex-col">
                     <Label for="senha">Senha</Label>
-                    <Input id="senha" required type="password" v-model="store.form.senha"
-                        placeholder="Senha de acesso" />
+                    <Input id="senha" :required="!store.form.id" minlength="8" type="password" v-model="store.form.senha"
+                        placeholder="Senha de acesso" /><p v-if="store.form.id" class="text-xs text-muted-foreground">Deixe em branco para manter a senha atual.</p>
                 </div>
                 <div class="w-full gap-2 flex flex-col">
                     <Label for="telefone">Telefone</Label>
@@ -63,24 +91,16 @@ async function submit() {
                     <Input id="endereco" v-model="store.form.endereco" placeholder="Endereço" />
                 </div>
                 <div class="w-full gap-2 flex flex-col">
-                    <Label for="permissao">Permissão</Label>
-                    <Select id="permissao" v-model="store.form.permissao" :disabled="store.form.permissao == 'root'">
-                        <SelectTrigger class="w-full bg-card">
-                            <SelectValue placeholder="Selecione a permissão" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="root" disabled v-show="store.form.permissao == 'root'">Root</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="gerente">Gerente</SelectItem>
-                            <SelectItem value="vendedor">Vendedor</SelectItem>
-                            <SelectItem value="tecnico">Técnico</SelectItem>
-                            <SelectItem value="usuario">Usuário</SelectItem>
-                        </SelectContent>
+                    <Label for="access-profile">Perfil de acesso</Label>
+                    <Select id="access-profile" v-model="profileSelection" :disabled="isOwner || profilesLoading || !canPerform(uiStore.usuarioLogged, 'usuarios:atribuir_perfil')">
+                        <SelectTrigger class="w-full bg-card"><SelectValue :placeholder="profilesLoading ? 'Carregando perfis…' : 'Selecione um perfil'" /></SelectTrigger>
+                        <SelectContent><SelectItem v-for="profile in availableProfiles" :key="profile.id" :value="String(profile.id)">{{ profile.nome }}</SelectItem></SelectContent>
                     </Select>
+                    <p v-if="profilesError" role="alert" class="text-xs text-destructive">{{ profilesError }} <button type="button" class="underline" @click="loadProfiles">Tentar novamente</button></p>
                 </div>
                 <div class="w-full gap-2 flex flex-col">
                     <Label for="status">Status</Label>
-                    <Select id="status" v-model="store.form.status">
+                    <Select id="status" v-model="store.form.status" :disabled="isOwner">
                         <SelectTrigger class="w-full bg-card">
                             <SelectValue placeholder="Selecione o status" />
                         </SelectTrigger>
@@ -131,7 +151,7 @@ async function submit() {
                 <Button type="button" variant="secondary" @click="store.openModal = false">
                     Fechar
                 </Button>
-                <Button class="text-white" type="submit">
+                <Button v-if="canPerform(uiStore.usuarioLogged, store.form.id ? 'usuarios:editar' : 'usuarios:criar')" class="text-white" type="submit" :disabled="profilesLoading || Boolean(profilesError) || !store.form.perfilAcessoId">
                     Registrar
                 </Button>
             </div>

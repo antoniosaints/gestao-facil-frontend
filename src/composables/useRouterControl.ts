@@ -1,7 +1,8 @@
 import { isBefore } from 'date-fns'
 import type { RouteLocationNormalizedGeneric } from 'vue-router'
 import { useToast } from 'vue-toastification'
-import { hasPermission } from '@/hooks/authorize'
+import { hasPermission, canPerform } from '@/hooks/authorize'
+import { pagePermission } from '@/permissions/pagePolicy'
 import { ContaRepository } from '@/repositories/conta-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { isSupportActive } from '@/utils/supportSession'
@@ -25,7 +26,7 @@ type typed = RouteLocationNormalizedGeneric
 export async function handleRouteGuard(to: typed, from: typed) {
   const storeUi = useUiStore()
   const toast = useToast()
-  const home = { name: 'home' }
+  let home = { name: 'home' }
   const login = { name: 'login' }
   const assinatura = { name: 'assinatura-resumo' }
   const allowedRouteNames = ['login', 'assinatura-home', 'assinatura-resumo']
@@ -61,6 +62,8 @@ export async function handleRouteGuard(to: typed, from: typed) {
   } finally {
     storeUi.loading = false
   }
+
+  if (!canPerform(storeUi.usuarioLogged, 'dashboard:visualizar')) home = { name: 'perfil-usuario' }
 
   if (to.path === '/login' && token) return home
 
@@ -115,10 +118,11 @@ export async function handleRouteGuard(to: typed, from: typed) {
   const requiredModules = modulo ? [modulo].flat() : []
   if (requiredModules.some((code) => !isAppAvailable(String(code)))) return home
 
-  if (to.meta?.permissao) {
-    if (!hasPermission(storeUi.usuarioLogged, Number(to.meta?.permissao))) {
+  const requiredAction = pagePermission(to.path, to.meta)
+  if (requiredAction || to.meta?.permissao) {
+    if (requiredAction ? !canPerform(storeUi.usuarioLogged, requiredAction) : !hasPermission(storeUi.usuarioLogged, Number(to.meta?.permissao))) {
       toast.info('Você não tem permissão para acessar essa rota!')
-      return from.name ? { name: from.name as string } : home
+      return home
     }
   }
 
@@ -150,7 +154,7 @@ export async function handleRouteGuard(to: typed, from: typed) {
     await storeUi.loadRestaurantAccess()
     if (!storeUi.hasRestaurantCapability(to.meta.restauranteCapability as RestauranteCapability)) {
       toast.info('Seu papel no Restaurante não permite acessar esta tela.')
-      return from.name ? { name: from.name as string } : home
+      return home
     }
   }
 
@@ -161,7 +165,7 @@ export async function handleRouteGuard(to: typed, from: typed) {
     await storeUi.loadOuriveAccess(true)
     if (!storeUi.hasOuriveCapability(to.meta.ouriveCapability as OuriveCapability)) {
       toast.info('Seu papel no módulo Ourive não permite acessar esta tela.')
-      return from.name ? { name: from.name as string } : home
+      return home
     }
   }
 

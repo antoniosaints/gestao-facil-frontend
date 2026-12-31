@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DeleteRecord from '../components/DeleteRecord.vue'
 import ModalAction from '../components/ModalAction.vue'
@@ -284,7 +286,7 @@ async function reverse() {
             row.metodo === 'CREDIARIO' ? 'A prazo / crediário' : paymentLabel(row.metodo)
           }}</template
           ><template #value="{ row }"
-            ><strong>{{ money(row.valor) }}</strong></template
+            ><strong>{{ maskMonetaryText(money(row.valor)) }}</strong></template
           ></RecordsTable
         >
         <p v-else class="!mb-0 text-sm text-muted-foreground">
@@ -299,7 +301,7 @@ async function reverse() {
           <h2 id="sale-finance-title" class="!mb-0">Financeiro vinculado</h2>
           <ModalAction
             v-if="
-              hasPermission(ui.usuarioLogged, 3) && !['FATURADO', 'CANCELADO'].includes(sale.status)
+              hasPermission(ui.usuarioLogged, 3, 'vendas:faturar') && !['FATURADO', 'CANCELADO'].includes(sale.status)
             "
             form="financeiro-cobranca-nova"
             :query="{ tipo: 'venda', origem: sale.id }"
@@ -323,9 +325,9 @@ async function reverse() {
             ><StatusBadge :value="row.status" /><StatusBadge
               v-if="row.ignorado"
               value="IGNORADO" /></template
-          ><template #total="{ row }">{{ money(row.valorTotal) }}</template
+          ><template #total="{ row }">{{ maskMonetaryText(money(row.valorTotal)) }}</template
           ><template #pending="{ row }">{{
-            Array.isArray(row.parcelas) ? money(financeSummary(row).pending) : 'Não informado'
+            maskMonetaryText(Array.isArray(row.parcelas) ? money(financeSummary(row).pending) : 'Não informado')
           }}</template
           ></RecordsTable
         >
@@ -365,7 +367,7 @@ async function reverse() {
       danger
       @close="action = null"
     >
-      <p>{{ sale.Uid }} · {{ money(sale.valor) }}</p>
+      <p>{{ sale.Uid }} · {{ maskMonetaryText(money(sale.valor)) }}</p>
       <p
         class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"
       >

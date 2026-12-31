@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -538,7 +540,7 @@ const filterFeedback = provideFilterFeedback({
       </div>
       <Skeleton v-if="loading" class="h-64 w-full rounded-lg" />
       <div v-else class="h-64 w-full min-w-0">
-        <BarChart :data="chartMensal" :options="opcoesGrafico" />
+        <BarChart monetary :data="chartMensal" :options="opcoesGrafico" />
       </div>
     </section>
 
@@ -549,7 +551,7 @@ const filterFeedback = provideFilterFeedback({
           :class="secao === 'receitas' ? 'text-emerald-600' : 'text-rose-600'" />
         <h3 class="text-sm font-semibold capitalize">{{ secao }}</h3>
         <Badge variant="outline" class="ml-auto tabular-nums">
-          {{ formatCurrencyBR(num(secao === 'receitas' ? demonstrativo?.resumo.receitas : demonstrativo?.resumo.despesas)) }}
+          {{ privateCurrency(num(secao === 'receitas' ? demonstrativo?.resumo.receitas : demonstrativo?.resumo.despesas)) }}
         </Badge>
       </div>
 
@@ -583,9 +585,9 @@ const filterFeedback = provideFilterFeedback({
                 <span v-else class="w-3.5 shrink-0" />
                 <span class="truncate">{{ grupo.nome }}</span>
               </span>
-              <span class="text-right font-medium tabular-nums">{{ formatCurrencyBR(num(grupo.valor)) }}</span>
+              <span class="text-right font-medium tabular-nums">{{ privateCurrency(num(grupo.valor)) }}</span>
               <span class="text-right tabular-nums text-muted-foreground">{{ grupo.participacao.toFixed(1) }}%</span>
-              <span class="text-right tabular-nums text-muted-foreground">{{ formatCurrencyBR(num(grupo.anterior)) }}</span>
+              <span class="text-right tabular-nums text-muted-foreground">{{ privateCurrency(num(grupo.anterior)) }}</span>
               <span class="text-right text-xs font-semibold tabular-nums"
                 :class="variacaoInfo(grupo.variacao, secao === 'despesas').cls.split(' ')[0]">
                 {{ variacaoInfo(grupo.variacao, secao === 'despesas').label }}
@@ -596,9 +598,9 @@ const filterFeedback = provideFilterFeedback({
               <div v-for="sub in grupo.subcategorias" :key="`${grupo.nome}-${sub.nome}`"
                 class="grid grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))] items-center gap-2 border-b bg-muted/20 px-3 py-1.5 text-xs">
                 <span class="truncate pl-6 text-muted-foreground">{{ sub.nome }}</span>
-                <span class="text-right tabular-nums">{{ formatCurrencyBR(num(sub.valor)) }}</span>
+                <span class="text-right tabular-nums">{{ privateCurrency(num(sub.valor)) }}</span>
                 <span class="text-right tabular-nums text-muted-foreground">{{ sub.participacao.toFixed(1) }}%</span>
-                <span class="text-right tabular-nums text-muted-foreground">{{ formatCurrencyBR(num(sub.anterior)) }}</span>
+                <span class="text-right tabular-nums text-muted-foreground">{{ privateCurrency(num(sub.anterior)) }}</span>
                 <span class="text-right font-semibold tabular-nums"
                   :class="variacaoInfo(sub.variacao, secao === 'despesas').cls.split(' ')[0]">
                   {{ variacaoInfo(sub.variacao, secao === 'despesas').label }}
@@ -620,20 +622,20 @@ const filterFeedback = provideFilterFeedback({
         <div class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm">
           <span class="text-muted-foreground">( + ) Receitas</span>
           <span class="font-medium tabular-nums text-emerald-600">
-            {{ formatCurrencyBR(num(demonstrativo?.resumo.receitas)) }}
+            {{ privateCurrency(num(demonstrativo?.resumo.receitas)) }}
           </span>
         </div>
         <div class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm">
           <span class="text-muted-foreground">( - ) Despesas</span>
           <span class="font-medium tabular-nums text-rose-600">
-            {{ formatCurrencyBR(num(demonstrativo?.resumo.despesas)) }}
+            {{ privateCurrency(num(demonstrativo?.resumo.despesas)) }}
           </span>
         </div>
         <div class="flex items-center justify-between gap-3 bg-muted/40 px-3 py-2.5 text-sm">
           <span class="font-semibold">( = ) Resultado do período</span>
           <strong class="tabular-nums"
             :class="num(demonstrativo?.resumo.resultado) >= 0 ? 'text-emerald-600' : 'text-rose-600'">
-            {{ formatCurrencyBR(num(demonstrativo?.resumo.resultado)) }}
+            {{ privateCurrency(num(demonstrativo?.resumo.resultado)) }}
             <span class="ml-2 text-xs font-normal text-muted-foreground">
               margem {{ demonstrativo?.resumo.margem.toFixed(1) }}%
             </span>

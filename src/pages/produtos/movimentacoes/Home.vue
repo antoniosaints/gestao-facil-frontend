@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -15,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ProdutoRepository } from '@/repositories/produto-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import router from '@/router'
 import {
   ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, FileSearch, FilterX, RefreshCw, Trash2,
@@ -135,7 +137,7 @@ const filterFeedback = provideFilterFeedback({
             <span class="rounded-lg p-2" :class="card.cor"><component :is="card.icone" class="h-5 w-5" /></span>
             <span class="text-sm text-muted-foreground">{{ card.titulo }}</span>
           </div>
-          <p class="mt-3 text-xl font-bold text-foreground">{{ formatCurrencyBR(resumo?.porTipo?.[card.key]?.valor || 0) }}</p>
+          <p class="mt-3 text-xl font-bold text-foreground">{{ privateCurrency(resumo?.porTipo?.[card.key]?.valor || 0) }}</p>
           <p class="text-xs text-muted-foreground">
             {{ resumo?.porTipo?.[card.key]?.registros || 0 }} registro(s) · {{ resumo?.porTipo?.[card.key]?.quantidade || 0 }} un
           </p>

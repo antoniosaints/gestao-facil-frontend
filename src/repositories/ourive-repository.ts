@@ -35,9 +35,21 @@ export class OuriveRepository {
     })
     return data.data
   }
-  static async ordens(page = 1) {
-    const { data } = await http.get('/v1/ourive/ordens', { params: { page } })
+  static async ordens(page = 1, size = 20) {
+    const { data } = await http.get('/v1/ourive/ordens', { params: { page, size } })
     return data.data
+  }
+  /** As consultas locais precisam do conjunto completo, não só da primeira página. */
+  static async ordensTodas() {
+    const items: any[] = []
+    let page = 1
+    while (true) {
+      const data = await this.ordens(page, 100)
+      items.push(...data.items)
+      if (!data.items.length || items.length >= data.total || data.items.length < 100) break
+      page++
+    }
+    return items
   }
   static async ordem(id: number) {
     const { data } = await http.get(`/v1/ourive/ordens/${id}`)

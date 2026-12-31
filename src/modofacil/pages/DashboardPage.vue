@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import {
@@ -47,7 +49,7 @@ const ui = useUiStore(),
   orders = ref<any>(null),
   stock = ref<any>(null),
   updated = ref('')
-const can = (level: number) => hasPermission(ui.usuarioLogged, level)
+const can = (level: number, action: string) => hasPermission(ui.usuarioLogged, level, action)
 const bars = computed(() => sales.value?.serieDiaria?.data || [])
 const max = computed(() => Math.max(1, ...bars.value.map(Number)))
 const firstName = computed(() => ui.usuarioLogged.nome?.split(' ')[0] || 'Administrador')
@@ -117,7 +119,7 @@ async function load() {
       failures.push(`${label}: ${errorMessage(e)}`)
     }
   }
-  if (can(3)) {
+  if (can(3, 'vendas:painel')) {
     tasks.push(
       read(
         'Vendas',
@@ -125,6 +127,8 @@ async function load() {
         (v) => (sales.value = v),
       ),
     )
+  }
+  if (can(3, 'financeiro:painel')) {
     tasks.push(
       read(
         'Dinheiro',
@@ -133,7 +137,7 @@ async function load() {
       ),
     )
   }
-  if (can(4))
+  if (can(4, 'produtos:visualizar'))
     tasks.push(
       read(
         'Estoque',
@@ -141,7 +145,7 @@ async function load() {
         (v) => (stock.value = v),
       ),
     )
-  if (can(2))
+  if (can(2, 'servicos:painel'))
     tasks.push(
       read(
         'Serviços',
@@ -208,11 +212,11 @@ onMounted(load)
             /></span>
           </div>
           <p class="mf-metric-value !mb-0">
-            {{ metric.value }}
+            {{ maskMonetaryText(metric.value) }}
           </p>
           <div class="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
             <ArrowUpRight :size="13" class="shrink-0 text-primary" aria-hidden="true" />{{
-              metric.description
+              maskMonetaryText(metric.description)
             }}
           </div>
         </RouterLink>
@@ -257,7 +261,7 @@ onMounted(load)
                 rx="3"
                 class="fill-primary/70 transition-colors hover:fill-primary"
               >
-                <title>{{ sales.serieDiaria.labels[index] }}: {{ money(bar) }}</title>
+                <title>{{ sales.serieDiaria.labels[index] }}: {{ maskMonetaryText(money(bar)) }}</title>
               </rect>
               <text
                 v-if="Number(index) % Math.ceil(bars.length / 8) === 0"
@@ -293,7 +297,7 @@ onMounted(load)
                     class="border-t border-border"
                   >
                     <TableCell class="py-2">{{ sales.serieDiaria.labels[index] }}</TableCell>
-                    <TableCell class="py-2 text-right">{{ money(value) }}</TableCell>
+                    <TableCell class="py-2 text-right">{{ maskMonetaryText(money(value)) }}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -381,13 +385,13 @@ onMounted(load)
             <div v-if="finance" class="rounded-[6px] border border-border p-3">
               <p class="!mb-1 !text-xs text-muted-foreground">Valores em atraso</p>
               <span class="text-xs"
-                >A receber: <strong>{{ money(finance.cards.atrasadoReceber) }}</strong> · A pagar:
-                <strong>{{ money(finance.cards.atrasadoPagar) }}</strong></span
+                >A receber: <strong>{{ maskMonetaryText(money(finance.cards.atrasadoReceber)) }}</strong> · A pagar:
+                <strong>{{ maskMonetaryText(money(finance.cards.atrasadoPagar)) }}</strong></span
               >
             </div>
             <div v-if="finance" class="rounded-[6px] border border-border p-3">
               <p class="!mb-1 !text-xs text-muted-foreground">Assinaturas a pagar previstas</p>
-              <strong>{{ money(finance.assinaturasPagar.totalPrevistoPeriodo) }}</strong
+              <strong>{{ maskMonetaryText(money(finance.assinaturasPagar.totalPrevistoPeriodo)) }}</strong
               ><small>Previsão separada das parcelas a pagar.</small>
             </div>
             <p v-if="!stock && !finance && !orders" class="text-muted-foreground md:col-span-3">
@@ -398,16 +402,16 @@ onMounted(load)
       </div>
       <div class="my-5 flex flex-wrap gap-3">
         <ModalAction
-          v-if="can(2)"
+          v-if="can(2, 'vendas:criar')"
           class="mf-button !border-blue-600 !bg-blue-600 !text-white hover:!bg-blue-700"
           form="venda-nova"
           ><Plus :size="16" />Fazer uma venda</ModalAction
         >
-        <ModalAction v-if="can(4)" class="mf-button" form="produto-novo"
+        <ModalAction v-if="can(4, 'produtos:criar')" class="mf-button" form="produto-novo"
           ><Package :size="16" />Cadastrar produto</ModalAction
         >
         <ModalAction
-          v-if="can(3)"
+          v-if="can(3, 'financeiro:lancar_financeiro')"
           class="mf-button"
           form="lancamento-novo"
           :query="{ tipo: 'DESPESA' }"

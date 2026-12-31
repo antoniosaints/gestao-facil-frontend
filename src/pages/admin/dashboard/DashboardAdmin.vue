@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { useViewRequest } from '@/composables/useViewRequest'
 import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
@@ -17,7 +19,7 @@ import {
   ContaRepository,
 } from '@/repositories/conta-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR, formatDateToPtBR } from '@/utils/formatters'
+import { formatDateToPtBR } from '@/utils/formatters'
 import {
   AlertTriangle,
   CalendarClock,
@@ -123,7 +125,7 @@ onMounted(loadDashboard)
             <CardDescription>Mensalidades pagas no ciclo atual</CardDescription>
           </CardHeader>
           <CardContent>
-            <div class="text-2xl font-semibold text-foreground">{{ formatCurrencyBR(kpis.faturamentoMes) }}</div>
+            <div class="text-2xl font-semibold text-foreground">{{ privateCurrency(kpis.faturamentoMes) }}</div>
           </CardContent>
         </Card>
       </RouterLink>
@@ -138,7 +140,7 @@ onMounted(loadDashboard)
             <CardDescription>Pendencias do ciclo corrente</CardDescription>
           </CardHeader>
           <CardContent>
-            <div class="text-2xl font-semibold text-foreground">{{ formatCurrencyBR(kpis.receberMes) }}</div>
+            <div class="text-2xl font-semibold text-foreground">{{ privateCurrency(kpis.receberMes) }}</div>
           </CardContent>
         </Card>
       </RouterLink>
@@ -153,7 +155,7 @@ onMounted(loadDashboard)
             <CardDescription>Pendente + atrasado</CardDescription>
           </CardHeader>
           <CardContent>
-            <div class="text-2xl font-semibold text-foreground">{{ formatCurrencyBR(kpis.totalAReceber) }}</div>
+            <div class="text-2xl font-semibold text-foreground">{{ privateCurrency(kpis.totalAReceber) }}</div>
           </CardContent>
         </Card>
       </RouterLink>
@@ -180,7 +182,7 @@ onMounted(loadDashboard)
           <CardDescription>Faturas ainda abertas</CardDescription>
         </CardHeader>
         <CardContent>
-          <div class="text-2xl font-semibold text-foreground">{{ formatCurrencyBR(kpis.pendenteTotal) }}</div>
+          <div class="text-2xl font-semibold text-foreground">{{ privateCurrency(kpis.pendenteTotal) }}</div>
         </CardContent>
       </Card>
 
@@ -193,7 +195,7 @@ onMounted(loadDashboard)
           <CardDescription>Faturas vencidas e nao liquidadas</CardDescription>
         </CardHeader>
         <CardContent>
-          <div class="text-2xl font-semibold text-foreground">{{ formatCurrencyBR(kpis.atrasadoTotal) }}</div>
+          <div class="text-2xl font-semibold text-foreground">{{ privateCurrency(kpis.atrasadoTotal) }}</div>
         </CardContent>
       </Card>
 
@@ -273,7 +275,7 @@ onMounted(loadDashboard)
               <div>
                 <div class="text-sm font-medium text-foreground">{{ item.nome }}</div>
               </div>
-              <div class="text-sm text-muted-foreground">{{ formatCurrencyBR(item.total || 0) }}</div>
+              <div class="text-sm text-muted-foreground">{{ privateCurrency(item.total || 0) }}</div>
             </div>
           </div>
         </CardContent>
@@ -341,7 +343,7 @@ onMounted(loadDashboard)
             </div>
             <div class="mt-4 flex items-center justify-between text-sm">
               <span class="text-muted-foreground">{{ formatDateToPtBR(item.vencimento) }}</span>
-              <span class="font-medium text-foreground">{{ formatCurrencyBR(item.valorPlano) }}</span>
+              <span class="font-medium text-foreground">{{ privateCurrency(item.valorPlano) }}</span>
             </div>
           </div>
         </div>

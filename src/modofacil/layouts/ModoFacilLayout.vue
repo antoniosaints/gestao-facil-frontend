@@ -3,7 +3,7 @@ import { AppTooltip } from '@/components/ui/tooltip'
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, inject, nextTick, onMounted, onBeforeUnmount, provide, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Home,
   Moon,
@@ -27,6 +27,8 @@ import {
 } from 'lucide-vue-next'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { hasPermission } from '@/hooks/authorize'
+import { pagePermission } from '@/permissions/pagePolicy'
+import { formPermission } from '../application/formPermissions'
 import { experience, refreshExperience } from '../application/experience'
 import { useExperienceEntry } from '../application/useExperienceEntry'
 import { darkPaletteClasses, surfaceClasses } from '../application/ui'
@@ -49,6 +51,7 @@ import { isRouteLoading } from '@/router'
 
 provide(formThemeClassesKey, darkPaletteClasses)
 
+const accessRouter = useRouter()
 const { pendingPath, onNavigate } = useMenuLoading()
 const ui = useUiStore(),
   route = useRoute()
@@ -58,7 +61,7 @@ const showAnimatedLoading = computed(
 const showClassicLoading = computed(() => !!pendingPath.value && !showAnimatedLoading.value)
 const workspace =
   inject(modalWorkspaceKey, undefined) ||
-  createModalWorkspace((level) => hasPermission(ui.usuarioLogged, level))
+  createModalWorkspace((level, target) => hasPermission(ui.usuarioLogged, level, formPermission(target)))
 provide(modalWorkspaceKey, workspace)
 watch(
   () => experience.sessionVersion,
@@ -157,7 +160,9 @@ watch(
   },
 )
 useSocketEvent('sessao:updated', async () => {
-  await Promise.all([refreshExperience(), ui.loadFinanceiroFlags()])
+  await Promise.all([refreshExperience(), ui.loadFinanceiroFlags(), ui.getDataUsuario?.()])
+  const required = pagePermission(route.path, route.meta)
+  if (required && !hasPermission(ui.usuarioLogged, 1, required)) await accessRouter.replace({ name: 'perfil-usuario' })
 })
 function onEscape(event: KeyboardEvent) {
   if (event.key === 'Escape') {
@@ -195,7 +200,7 @@ const links = computed(() =>
     { path: '/modofacil/relatorios', label: 'Relatórios', icon: BarChart3, level: 1 },
     { path: '/modofacil/recursos', label: 'Mais recursos', icon: Grid2X2, level: 1 },
     { path: '/modofacil/configuracoes', label: 'Configurações', icon: Settings, level: 4 },
-  ].filter((link) => hasPermission(ui.usuarioLogged, link.level)),
+  ].filter((link) => !pagePermission(link.path) || hasPermission(ui.usuarioLogged, link.level, pagePermission(link.path)!)),
 )
 const active = (path: string) =>
   path === '/modofacil/vendas' && route.path === '/modofacil/caixa'
@@ -572,7 +577,7 @@ function closeSearch(event: FocusEvent) {
               ><Check :size="14" />Modo Fácil ativo</span
             >
             <RouterLink
-              v-if="hasPermission(ui.usuarioLogged, 4)"
+              v-if="hasPermission(ui.usuarioLogged, 4, 'configuracoes:visualizar')"
               to="/modofacil/configuracoes"
               class="mt-3 block border-t border-border pt-3 text-xs"
               >Configurações da experiência</RouterLink

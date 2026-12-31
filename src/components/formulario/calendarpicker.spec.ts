@@ -117,7 +117,31 @@ describe('Datepicker padrão em português', () => {
     await flushPromises()
     expect(document.body.textContent).toContain('Hoje')
     expect(document.body.textContent).toContain('Esta semana')
-    expect(w.find('[aria-label="Próximo mês"]').exists()).toBe(true)
-    expect(w.find('[aria-label="Mês anterior"]').exists()).toBe(true)
+    expect(document.querySelector('[aria-label="Próximo mês"]')).not.toBeNull()
+    expect(document.querySelector('[aria-label="Mês anterior"]')).not.toBeNull()
+  })
+  it('abre fora do contêiner rolável sem criar altura ou rolagem interna para o conteúdo', async () => {
+    const host = document.createElement('div')
+    host.style.cssText = 'overflow-x:auto;max-height:120px'
+    document.body.appendChild(host)
+    hosts.push(host)
+    const w = render({ range: true, required: false }, host)
+    await flushPromises()
+    await w.get('input').trigger('click')
+    await flushPromises()
+    expect(host.querySelector('.form-calendar-menu')).toBeNull()
+    expect(
+      document.body.querySelector(':scope > .dp__outer_menu_wrap .form-calendar-menu'),
+    ).not.toBeNull()
+    expect(host.style.maxHeight).toBe('120px')
+    const today = [...document.querySelectorAll<HTMLElement>('button, [role="button"]')].find(
+      (el) => el.textContent?.trim() === 'Hoje',
+    )!
+    expect(today).toBeDefined()
+    today.click()
+    await flushPromises()
+    const dates = w.emitted('update:modelValue')?.at(-1)?.[0] as Date[]
+    expect(dates).toHaveLength(2)
+    expect(dates[0].getDate()).toBe(new Date().getDate())
   })
 })

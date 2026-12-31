@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -8,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { ComandaRepository } from '@/repositories/comanda-repository'
 import { useComandaStore } from '@/stores/arena/comandaStore'
 import { useVendasStore } from '@/stores/vendas/useVenda'
@@ -331,15 +333,15 @@ function getComboComponents(itemId?: number) {
             </div>
             <div class="rounded-lg border border-border bg-card px-3 py-2">
               <div class="text-[11px] uppercase tracking-wide text-muted-foreground">Em aberto</div>
-              <div class="text-lg font-semibold text-foreground">{{ formatCurrencyBR(resumo.valorItensAbertos) }}</div>
+              <div class="text-lg font-semibold text-foreground">{{ privateCurrency(resumo.valorItensAbertos) }}</div>
             </div>
             <div class="rounded-lg border border-border bg-card px-3 py-2">
               <div class="text-[11px] uppercase tracking-wide text-muted-foreground">A receber</div>
-              <div class="text-lg font-semibold text-foreground">{{ formatCurrencyBR(resumo.valorPendente) }}</div>
+              <div class="text-lg font-semibold text-foreground">{{ privateCurrency(resumo.valorPendente) }}</div>
             </div>
             <div class="rounded-lg border border-border bg-card px-3 py-2">
               <div class="text-[11px] uppercase tracking-wide text-muted-foreground">Pago</div>
-              <div class="text-lg font-semibold text-foreground">{{ formatCurrencyBR(resumo.valorPago) }}</div>
+              <div class="text-lg font-semibold text-foreground">{{ privateCurrency(resumo.valorPago) }}</div>
             </div>
           </div>
         </div>
@@ -358,7 +360,7 @@ function getComboComponents(itemId?: number) {
             <CircleDollarSign class="w-4 h-4" />
             Cobrar todos
           </Button>
-          <Button type="button" variant="outline" class="text-red-600" @click="deletarComanda(comanda.id as number)">
+          <Button type="button" variant="outline" class="text-destructive" @click="deletarComanda(comanda.id as number)">
             <Trash2 class="w-4 h-4" />
             Excluir comanda
           </Button>
@@ -424,7 +426,7 @@ function getComboComponents(itemId?: number) {
                       <span class="rounded-md px-2 py-0 text-[11px]"
                         :class="{ 'bg-success': item.tipo === 'PRODUTO', 'bg-warning': item.tipo === 'SERVICO' }">{{
                           item.tipo }}</span>
-                      <span>{{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}</span>
+                      <span>{{ item.quantidade }} x {{ privateCurrency(Number(item.valor || 0)) }}</span>
                     </div>
                     <p v-for="component in getComboComponents(item.id)" :key="component.id"
                       class="mt-0.5 text-xs text-muted-foreground">
@@ -435,7 +437,7 @@ function getComboComponents(itemId?: number) {
 
                 <div class="flex items-center justify-between gap-3 sm:justify-end">
                   <div class="text-sm font-semibold text-foreground">
-                    {{ formatCurrencyBR(getItemTotal(item.valor, item.quantidade)) }}
+                    {{ privateCurrency(getItemTotal(item.valor, item.quantidade)) }}
                   </div>
                   <Button type="button" size="sm" variant="outline"
                     @click.stop="removeItem(item.id as number, item.itemName)">
@@ -507,7 +509,7 @@ function getComboComponents(itemId?: number) {
 
                     <div class="flex flex-col gap-2 lg:min-w-[280px] lg:items-end">
                       <div class="text-base font-semibold text-foreground sm:text-md">
-                        {{ formatCurrencyBR(Number(venda.valor || 0)) }}
+                        {{ privateCurrency(Number(venda.valor || 0)) }}
                       </div>
                       <div class="flex flex-wrap gap-1.5 lg:justify-end">
                         <Button v-if="venda.CobrancasFinanceiras?.[0]?.externalLink" type="button" variant="outline"
@@ -520,7 +522,7 @@ function getComboComponents(itemId?: number) {
                           <BadgeCheck class="w-4 h-4" />
                           Confirmar
                         </Button>
-                        <Button v-if="!venda.faturado" type="button" variant="outline" size="sm" class="text-red-600"
+                        <Button v-if="!venda.faturado" type="button" variant="outline" size="sm" class="text-destructive"
                           @click="deleteSale(venda.id as number)">
                           <Trash2 class="w-4 h-4" />
                           Excluir
@@ -541,11 +543,11 @@ function getComboComponents(itemId?: number) {
                                 item.tipo }}
                             </span>
                             <span class="rounded-md text-foreground text-[11px] px-2 py-0 bg-info">
-                              {{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}
+                              {{ item.quantidade }} x {{ privateCurrency(Number(item.valor || 0)) }}
                             </span>
                           </div>
                           <div class="text-sm text-foreground">
-                            {{ formatCurrencyBR(getItemTotal(item.valor, item.quantidade)) }}
+                            {{ privateCurrency(getItemTotal(item.valor, item.quantidade)) }}
                           </div>
                         </div>
                         <div class="flex shrink-0 items-start">

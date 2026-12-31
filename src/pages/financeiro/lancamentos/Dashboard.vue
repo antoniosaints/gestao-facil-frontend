@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -63,7 +67,7 @@ import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { AssinaturaPagarRepository, type AssinaturaPagarListItem } from '@/repositories/assinatura-pagar-repository'
 import type { CategoriaFinanceiro, ContasFinanceiro } from '@/types/schemas'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { resolveFileUrl } from '@/utils/fileUrl'
 import { goBack, goTo } from '@/hooks/links'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -588,7 +592,8 @@ const filterFeedback = provideFilterFeedback({
             <FilterCount :count="filterFeedback.count.value" />
           </Button>
           <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
-          <Button variant="outline" size="icon" aria-label="Atualizar painel" v-tooltip="'Atualizar'" :disabled="loading"
+          <MonetaryVisibilityToggle />
+        <Button variant="outline" size="icon" aria-label="Atualizar painel" v-tooltip="'Atualizar'" :disabled="loading"
             @click="carregarDashboard(true)">
             <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
           </Button>
@@ -618,9 +623,9 @@ const filterFeedback = provideFilterFeedback({
         </CardHeader>
         <CardContent class="space-y-1 px-4 pb-3 sm:px-6">
           <p class="break-words text-base font-semibold text-gray-700 dark:text-gray-200 md:text-lg">
-            {{ item.valor }}
+            {{ maskMonetaryText(item.valor) }}
           </p>
-          <p class="text-xs leading-relaxed text-muted-foreground">{{ item.detalhe }}</p>
+          <p class="text-xs leading-relaxed text-muted-foreground">{{ maskMonetaryText(item.detalhe) }}</p>
         </CardContent>
       </Card>
     </section>
@@ -644,7 +649,7 @@ const filterFeedback = provideFilterFeedback({
         </CardHeader>
         <CardContent class="min-w-0 px-4 pb-4 sm:px-6">
           <div class="w-full min-w-0 overflow-hidden">
-            <LineChart class="max-h-60 w-full" :data="fluxoChart" :options="optionsChartLine" />
+            <LineChart monetary class="max-h-60 w-full" :data="fluxoChart" :options="optionsChartLine" />
           </div>
         </CardContent>
       </Card>
@@ -665,7 +670,7 @@ const filterFeedback = provideFilterFeedback({
         </CardHeader>
         <CardContent class="min-w-0 px-4 pb-4 sm:px-6">
           <div class="w-full min-w-0 overflow-hidden">
-            <BarChart class="max-h-60 w-full" :data="statusChart" :options="optionsChartBarDefault" />
+            <BarChart monetary class="max-h-60 w-full" :data="statusChart" :options="optionsChartBarDefault" />
           </div>
         </CardContent>
       </Card>
@@ -688,7 +693,7 @@ const filterFeedback = provideFilterFeedback({
         </CardHeader>
         <CardContent class="min-w-0 px-4 pb-4 sm:px-6">
           <div class="w-full min-w-0 overflow-hidden">
-            <BarChart class="max-h-80 w-full" :data="categoriasChart" :options="optionsChartBarDefault" />
+            <BarChart monetary class="max-h-80 w-full" :data="categoriasChart" :options="optionsChartBarDefault" />
           </div>
         </CardContent>
       </Card>

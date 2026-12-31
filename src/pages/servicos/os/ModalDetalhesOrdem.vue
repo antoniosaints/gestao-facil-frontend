@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, ref, watch } from 'vue'
@@ -26,7 +28,7 @@ import { OrdensServicoRepository } from '@/repositories/os-repository'
 import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'
 import { useOrdemServicoStore } from '@/stores/servicos/useOrdensServicos'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import {
   BadgeCheck,
   CircleAlert,
@@ -375,11 +377,11 @@ watch(
         <div class="col-span-2 sm:col-span-1">
           <dt class="text-xs text-muted-foreground">Total final</dt>
           <dd class="break-words text-2xl font-semibold tracking-tight">
-            {{ formatCurrencyBR(totalFinal) }}
+            {{ privateCurrency(totalFinal) }}
           </dd>
           <dd class="text-xs text-muted-foreground">
             {{
-              desconto > 0 ? `${formatCurrencyBR(desconto)} de desconto` : 'Sem desconto aplicado'
+              desconto > 0 ? `${privateCurrency(desconto)} de desconto` : 'Sem desconto aplicado'
             }}
           </dd>
         </div>
@@ -476,7 +478,7 @@ watch(
             >
               <div class="flex justify-between gap-3">
                 <span class="font-medium">{{ combo.quantidade }}x {{ combo.nomeSnapshot }}</span>
-                <strong>{{ formatCurrencyBR(Number(combo.subtotal)) }}</strong>
+                <strong>{{ privateCurrency(Number(combo.subtotal)) }}</strong>
               </div>
               <p
                 v-for="component in combo.componentes"
@@ -636,7 +638,7 @@ watch(
                 class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm"
               >
                 <span class="text-muted-foreground">Subtotal dos itens</span>
-                <span class="font-medium tabular-nums">{{ formatCurrencyBR(subtotal) }}</span>
+                <span class="font-medium tabular-nums">{{ privateCurrency(subtotal) }}</span>
               </div>
               <div
                 class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm"
@@ -646,12 +648,12 @@ watch(
                   class="font-medium tabular-nums"
                   :class="desconto > 0 ? 'text-amber-600' : ''"
                 >
-                  {{ desconto > 0 ? '-' : '' }} {{ formatCurrencyBR(desconto) }}
+                  {{ desconto > 0 ? '-' : '' }} {{ privateCurrency(desconto) }}
                 </span>
               </div>
               <div class="flex items-center justify-between gap-3 bg-muted/40 px-3 py-2.5 text-sm">
                 <span class="font-semibold">Total final</span>
-                <strong class="tabular-nums">{{ formatCurrencyBR(totalFinal) }}</strong>
+                <strong class="tabular-nums">{{ privateCurrency(totalFinal) }}</strong>
               </div>
             </div>
           </section>
@@ -671,7 +673,7 @@ watch(
               >
                 <div class="min-w-0">
                   <p class="text-sm font-semibold tabular-nums">
-                    {{ formatCurrencyBR(Number(cobranca.valor || 0)) }}
+                    {{ privateCurrency(Number(cobranca.valor || 0)) }}
                   </p>
                   <p class="break-words text-xs text-muted-foreground">
                     {{ cobranca.gateway }} • {{ cobranca.status }}

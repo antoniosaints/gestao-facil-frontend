@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { financialDateInput, financialDatePayload } from '@/utils/financialDate'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -17,7 +19,7 @@ import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import type { MetodoPagamentoFinanceiro } from '@/types/schemas'
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 import { moneyMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 
@@ -143,11 +145,11 @@ function closeModal() {
             </Button>
           </div>
           <div class="mt-1 flex justify-between text-xs text-muted-foreground">
-            <span>Valor da parcela: {{ formatCurrencyBR(valorOriginal) }}</span>
+            <span>Valor da parcela: {{ privateCurrency(valorOriginal) }}</span>
             <span :class="pagamentoParcial ? 'text-amber-600 dark:text-amber-400 font-medium' : ''">
               {{
                 pagamentoParcial
-                  ? `Parcial · saldo ${formatCurrencyBR(saldoPendente)}`
+                  ? `Parcial · saldo ${privateCurrency(saldoPendente)}`
                   : 'Quitação total'
               }}
             </span>
@@ -160,7 +162,7 @@ function closeModal() {
           <label class="block text-sm font-medium mb-1">Vencimento do saldo pendente</label>
           <Calendarpicker :required="true" :teleport="true" v-model="data.novoVencimento" />
           <p class="mt-1 text-xs text-muted-foreground">
-            Será criada uma nova parcela de {{ formatCurrencyBR(saldoPendente) }}.
+            Será criada uma nova parcela de {{ privateCurrency(saldoPendente) }}.
           </p>
         </div>
         <p v-if="vinculadoCartao" class="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground" role="status">

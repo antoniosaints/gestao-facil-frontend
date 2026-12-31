@@ -382,7 +382,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
     )
     await choose(wrapper, 'Nome', 'asc')
     const trigger = wrapper.get('button[aria-label^="Nome:"]')
-    expect(trigger.classes()).toContain('text-blue-700')
+    expect(trigger.classes()).toContain('text-primary')
     expect(trigger.attributes('data-sort-direction')).toBe('asc')
     expect(trigger.find('svg.lucide-arrow-up').exists()).toBe(true)
     expect(wrapper.find('th[aria-sort="ascending"]').exists()).toBe(true)
@@ -409,7 +409,7 @@ describe('Ordenação pelo cabeçalho compartilhado', () => {
     })
     await choose(wrapper, 'Nome', 'none')
     expect(trigger.attributes('data-sort-direction')).toBe('none')
-    expect(trigger.classes()).not.toContain('text-blue-700')
+    expect(trigger.classes()).not.toContain('text-primary')
     expect(wrapper.find('th[aria-sort]').exists()).toBe(false)
     expect(http.get).toHaveBeenLastCalledWith('/ordenacao', {
       signal: expect.any(AbortSignal),

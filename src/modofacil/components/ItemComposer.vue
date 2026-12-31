@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FormSelect from './FormSelect.vue'
 import { Input } from '@/components/ui/input'
 
@@ -50,7 +52,7 @@ function add(row: Row) {
       >
         <div>
           <strong>{{ item.nome }}</strong
-          ><small>{{ item.tipo }} #{{ item.id }} · {{ money(item.quantidade * item.preco) }}</small>
+          ><small>{{ item.tipo }} #{{ item.id }} · {{ maskMonetaryText(money(item.quantidade * item.preco)) }}</small>
         </div>
         <label
           >Quantidade<Input
@@ -79,7 +81,7 @@ function add(row: Row) {
     <p
       class="rounded-[6px] bg-muted/50 p-4 mf-value break-words text-2xl font-bold tracking-tight text-foreground"
     >
-      Subtotal: {{ money(total) }}
+      Subtotal: {{ maskMonetaryText(money(total)) }}
     </p>
   </div>
 </template>

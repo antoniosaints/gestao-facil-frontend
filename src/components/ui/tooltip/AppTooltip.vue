@@ -5,6 +5,7 @@ import Tooltip from './Tooltip.vue'
 import TooltipContent from './TooltipContent.vue'
 import TooltipProvider from './TooltipProvider.vue'
 import TooltipTrigger from './TooltipTrigger.vue'
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
 
 defineOptions({ inheritAttrs: false })
 const { forwardRef } = useForwardExpose()
@@ -32,7 +33,7 @@ withDefaults(defineProps<{
           tabindex="0"
           role="group"
           aria-disabled="true"
-          :aria-label="text"
+          :aria-label="maskMonetaryText(text)"
           :class="['inline-flex min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', triggerClass]"
           @click.stop.prevent
           @keydown.enter.stop.prevent
@@ -41,12 +42,13 @@ withDefaults(defineProps<{
       </TooltipTrigger>
       <TooltipTrigger v-else :ref="forwardRef" as-child v-bind="$attrs"><slot /></TooltipTrigger>
       <TooltipContent
+        :aria-label="maskMonetaryText(text)"
         :side="side"
         :align="align"
         :collision-padding="12"
         :class="['max-w-[min(24rem,calc(100vw-1.5rem))] whitespace-pre-line break-words text-left leading-relaxed', contentClass]"
         data-app-tooltip
-      >{{ text }}</TooltipContent>
+      >{{ maskMonetaryText(text) }}</TooltipContent>
     </Tooltip>
   </TooltipProvider>
   <Primitive v-else :ref="forwardRef" as-child v-bind="$attrs"><slot /></Primitive>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { Calculator, CalendarDays } from 'lucide-vue-next'
@@ -191,15 +194,15 @@ const descricaoCenario = computed(() => {
           >
             <div class="min-w-0 px-3 py-2.5">
               <dt class="text-xs text-muted-foreground">Total no vencimento</dt>
-              <dd class="break-words text-base font-semibold">{{ moeda(resumo.prazo) }}</dd>
+              <dd class="break-words text-base font-semibold">{{ maskMonetaryText(moeda(resumo.prazo)) }}</dd>
             </div>
             <div class="min-w-0 bg-primary/5 px-3 py-2.5">
               <dt class="text-xs text-muted-foreground">Total na simulação</dt>
               <dd class="break-words text-base font-semibold text-primary dark:text-blue-300">
-                {{ moeda(resumo.simulacao) }}
+                {{ maskMonetaryText(moeda(resumo.simulacao)) }}
               </dd>
               <dd v-if="diferenca" class="text-xs text-muted-foreground">
-                {{ moeda(Math.abs(diferenca)) }} {{ diferenca > 0 ? 'a mais' : 'a menos' }}
+                {{ maskMonetaryText(moeda(Math.abs(diferenca))) }} {{ diferenca > 0 ? 'a mais' : 'a menos' }}
               </dd>
             </div>
           </dl>
@@ -208,8 +211,8 @@ const descricaoCenario = computed(() => {
             v-if="resumo.juros || resumo.desconto || regraAntecipacao"
             class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
           >
-            <span v-if="resumo.juros">Juros do contrato {{ moeda(resumo.juros) }}</span>
-            <span v-if="resumo.desconto">Desconto fixo {{ moeda(resumo.desconto) }}</span>
+            <span v-if="resumo.juros">Juros do contrato {{ maskMonetaryText(moeda(resumo.juros)) }}</span>
+            <span v-if="resumo.desconto">Desconto fixo {{ maskMonetaryText(moeda(resumo.desconto)) }}</span>
             <span v-if="regraAntecipacao">Antecipação · {{ regraAntecipacao }}</span>
           </p>
         </div>
@@ -223,7 +226,7 @@ const descricaoCenario = computed(() => {
         aria-label="Cronograma de parcelas"
         role="region"
       >
-        <table class="w-full text-left text-xs tabular-nums sm:text-sm">
+        <table v-table-text-tooltips class="w-full text-left text-xs tabular-nums sm:text-sm">
           <caption class="sr-only">
             Comparação de pagamentos por parcela
           </caption>
@@ -245,14 +248,14 @@ const descricaoCenario = computed(() => {
                 }}</span>
               </th>
               <td class="whitespace-nowrap px-2 py-2.5 text-right">
-                {{ moeda(parcela.valorNoVencimentoCentavos) }}
+                {{ maskMonetaryText(moeda(parcela.valorNoVencimentoCentavos)) }}
               </td>
               <td class="px-3 py-2.5 text-right">
                 <template v-if="parcela.recebidoEm">
                   <span
                     v-if="parcela.recebidoCentavos !== null"
                     class="whitespace-nowrap font-semibold"
-                    >{{ moeda(parcela.recebidoCentavos) }}</span
+                    >{{ maskMonetaryText(moeda(parcela.recebidoCentavos)) }}</span
                   >
                   <span class="block text-xs text-muted-foreground"
                     >Recebido em {{ dataCurta(parcela.recebidoEm) }}</span
@@ -260,7 +263,7 @@ const descricaoCenario = computed(() => {
                 </template>
                 <template v-else-if="parcela.cotacao">
                   <span class="whitespace-nowrap font-semibold">{{
-                    moeda(parcela.cotacao.totalCentavos)
+                    maskMonetaryText(moeda(parcela.cotacao.totalCentavos))
                   }}</span>
                   <div
                     v-if="cenario.dias && parcela.dataSimulada"
@@ -268,13 +271,13 @@ const descricaoCenario = computed(() => {
                   >
                     <p>{{ dataCurta(parcela.dataSimulada) }}</p>
                     <p v-if="parcela.cotacao.multaCentavos">
-                      + {{ moeda(parcela.cotacao.multaCentavos) }} de multa
+                      + {{ maskMonetaryText(moeda(parcela.cotacao.multaCentavos)) }} de multa
                     </p>
                     <p v-if="parcela.cotacao.jurosMoraCentavos">
-                      + {{ moeda(parcela.cotacao.jurosMoraCentavos) }} de juros de atraso
+                      + {{ maskMonetaryText(moeda(parcela.cotacao.jurosMoraCentavos)) }} de juros de atraso
                     </p>
                     <p v-if="parcela.cotacao.descontoAntecipacaoCentavos">
-                      − {{ moeda(parcela.cotacao.descontoAntecipacaoCentavos) }} por antecipação
+                      − {{ maskMonetaryText(moeda(parcela.cotacao.descontoAntecipacaoCentavos)) }} por antecipação
                     </p>
                   </div>
                 </template>

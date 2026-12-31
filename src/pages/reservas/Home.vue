@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -413,7 +415,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => filters, clear: ()
     <section class="grid gap-3 sm:grid-cols-3">
       <Card><CardContent class="flex items-center gap-4 p-5"><span class="rounded-xl bg-primary/10 p-3 text-primary"><Clock3 /></span><div><p class="text-sm text-muted-foreground">Na agenda</p><p class="text-2xl font-bold">{{ mobileBookings.length }}</p></div></CardContent></Card>
       <Card><CardContent class="flex items-center gap-4 p-5"><span class="rounded-xl bg-emerald-500/10 p-3 text-emerald-600"><CircleCheck /></span><div><p class="text-sm text-muted-foreground">Confirmadas</p><p class="text-2xl font-bold">{{ confirmedToday }}</p></div></CardContent></Card>
-      <Card><CardContent class="flex items-center gap-4 p-5"><span class="rounded-xl bg-amber-500/10 p-3 text-amber-600"><WalletCards /></span><div><p class="text-sm text-muted-foreground">A receber</p><p class="text-2xl font-bold">{{ formatCurrencyBR(pendingTotal) }}</p></div></CardContent></Card>
+      <Card><CardContent class="flex items-center gap-4 p-5"><span class="rounded-xl bg-amber-500/10 p-3 text-amber-600"><WalletCards /></span><div><p class="text-sm text-muted-foreground">A receber</p><p class="text-2xl font-bold">{{ privateCurrency(pendingTotal) }}</p></div></CardContent></Card>
     </section>
 
     <div class="hidden md:block">
@@ -428,7 +430,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => filters, clear: ()
         <Card class="transition-colors hover:border-primary/50">
           <CardContent class="p-4">
             <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="truncate font-semibold"><EntityLink kind="cliente" :record-id="booking.Cliente?.id" :label="booking.nomeCliente" class="relative z-10" /></p><button type="button" class="block max-w-full truncate text-left text-sm text-muted-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-ring" @click="selectBooking(booking)">{{ booking.servicoNome }} · {{ booking.recursoNome }}</button></div><Badge :variant="statusVariant[booking.status]">{{ statusLabel[booking.status] }}</Badge></div>
-            <div class="mt-4 flex justify-between text-sm"><span>{{ dateTime(booking.inicio) }}</span><strong class="tabular-nums">{{ formatCurrencyBR(Number(booking.valorTotal)) }}</strong></div>
+            <div class="mt-4 flex justify-between text-sm"><span>{{ dateTime(booking.inicio) }}</span><strong class="tabular-nums">{{ privateCurrency(Number(booking.valorTotal)) }}</strong></div>
           </CardContent>
         </Card>
       </article>
@@ -473,7 +475,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => filters, clear: ()
       <DialogContent v-if="selected" class="max-w-2xl">
         <DialogHeader><DialogTitle>{{ selected.servicoNome }} · <EntityLink kind="cliente" :record-id="selected.Cliente?.id" :label="selected.nomeCliente" /></DialogTitle></DialogHeader>
         <div class="grid gap-3 sm:grid-cols-3"><div class="rounded-lg border p-3"><p class="text-xs text-muted-foreground">Horário</p><b>{{ dateTime(selected.inicio) }}</b></div><div class="rounded-lg border p-3"><p class="text-xs text-muted-foreground">Recurso</p><b>{{ selected.recursoNome }}</b></div><div class="rounded-lg border p-3"><p class="text-xs text-muted-foreground">Status</p><Badge :variant="statusVariant[selected.status]">{{ statusLabel[selected.status] }}</Badge></div></div>
-        <div class="rounded-lg border p-4 text-sm"><p><b>Contato:</b> {{ selected.telefoneCliente }} · {{ selected.emailCliente || 'sem e-mail' }}</p><p><b>Pagamento:</b> {{ formatCurrencyBR(Number(selected.valorPago)) }} de {{ formatCurrencyBR(Number(selected.valorTotal)) }}</p><p v-if="selected.observacoes"><b>Observações:</b> {{ selected.observacoes }}</p></div>
+        <div class="rounded-lg border p-4 text-sm"><p><b>Contato:</b> {{ selected.telefoneCliente }} · {{ selected.emailCliente || 'sem e-mail' }}</p><p><b>Pagamento:</b> {{ privateCurrency(Number(selected.valorPago)) }} de {{ privateCurrency(Number(selected.valorTotal)) }}</p><p v-if="selected.observacoes"><b>Observações:</b> {{ selected.observacoes }}</p></div>
         <div v-if="!selected.Cliente" class="rounded-lg border p-3">
           <Label>Vincular cliente cadastrado</Label>
           <div class="mt-1.5 flex flex-col gap-2 sm:flex-row">

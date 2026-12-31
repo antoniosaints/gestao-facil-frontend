@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -5,7 +6,7 @@ import type { AssinaturaPagarListItem } from '@/repositories/assinatura-pagar-re
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import { Badge } from '@/components/ui/badge'
 import { CalendarDays, Link2, ReceiptText, Repeat2, Sparkles } from 'lucide-vue-next'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatDate } from 'date-fns'
 import AssinaturasPagarActions from './AssinaturasPagarActions.vue'
 

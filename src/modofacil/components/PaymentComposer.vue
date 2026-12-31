@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FormSwitch from './FormSwitch.vue'
 import FormSelect from './FormSelect.vue'
 import { Input } from '@/components/ui/input'
@@ -38,7 +40,7 @@ const allocated = computed(() =>
           v-model="received"
           inputmode="decimal"
         /><small
-          >Troco: {{ money(Math.max(0, Number(received.replace(',', '.')) - total)) }}</small
+          >Troco: {{ maskMonetaryText(money(Math.max(0, Number(received.replace(',', '.')) - total))) }}</small
         ></label
       ></template
     ><template v-else
@@ -76,7 +78,7 @@ const allocated = computed(() =>
         Adicionar forma de pagamento
       </button>
       <p role="status">
-        Distribuído: {{ money(allocated) }} · Falta: {{ money(total - allocated) }}
+        Distribuído: {{ maskMonetaryText(money(allocated)) }} · Falta: {{ maskMonetaryText(money(total - allocated)) }}
       </p>
       <small
         >Informe o valor líquido recebido em cada forma. Nesta divisão, o sistema não calcula troco

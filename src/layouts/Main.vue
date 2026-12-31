@@ -78,6 +78,7 @@
         >
           <AlertTopbar />
           <RestaurantModeAccess />
+          <MonetaryVisibilityToggle class="ml-auto md:hidden" />
         </div>
         <div
           v-if="!store.usaCarregamentoAnimado && !store.kdsImersivo && (store.loading || progress > 0)"
@@ -115,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import ColorToggle from '@/components/layout/colorToggle.vue'
 import HeaderMenu from '@/components/layout/headerMenu.vue'
 import SiteNavigation from '@/components/layout/SiteNavigation.vue'
@@ -136,7 +138,9 @@ import TourOverlay from '@/components/onboarding/TourOverlay.vue'
 import TourPicker from '@/components/onboarding/TourPicker.vue'
 import { useTour } from '@/composables/useTour'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { pagePermission } from '@/permissions/pagePolicy'
+import { canPerform } from '@/hooks/authorize'
 import { entrarNaConta } from '@/pluguins/socket'
 import NavUserSidebar from '@/components/layout/navUserSidebar.vue'
 import { updateMetaTags } from '@/utils/theme'
@@ -146,6 +150,7 @@ import { useRestaurantPrintAgent } from '@/stores/restaurante/useRestaurantPrint
 import RestaurantModeAccess from '@/components/restaurante/RestaurantModeAccess.vue'
 const store = useUiStore()
 const route = useRoute()
+const accessRouter = useRouter()
 const printAgent = useRestaurantPrintAgent()
 const loading = ref(false)
 const sidebarMenu = computed(() => {
@@ -155,6 +160,7 @@ const sidebarMenu = computed(() => {
       store.appModules,
       store.restaurantAccess.capabilities,
       store.ouriveAccess.capabilities,
+      store.usuarioLogged,
     ),
     store.visibleMenuKeys,
     store.usuarioLogged.permissao === 'root',
@@ -272,6 +278,8 @@ async function initialize() {
 
 useSocketEvent('sessao:updated', async () => {
   await Promise.all([store.getDataUsuario(), store.getStatus()])
+  const required = pagePermission(route.path, route.meta)
+  if (required && !canPerform(store.usuarioLogged, required)) await accessRouter.replace({ name: canPerform(store.usuarioLogged, 'dashboard:visualizar') ? 'home' : 'perfil-usuario' })
 })
 
 useSocketEvent<RestaurantOrderSocketEvent>('restaurante:pedido', playNewRestaurantOrderAlert)

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, type Component } from 'vue'
 import { Inbox } from 'lucide-vue-next'
 
 import { Badge } from '@/components/ui/badge'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import type { ItensOrdensServico } from '@/types/schemas'
 
 type BadgeColor = 'cyan' | 'yellow' | 'gray' | 'violet' | 'purple' | 'green' | 'emerald' | 'orange' | 'red' | 'blue'
@@ -62,11 +64,11 @@ function buildItemKey(item: ItensOrdensServico, index: number) {
               <BadgeCell :label="badgeLabel" :color="badgeColor" :icon="icone" :capitalize="false" size="sm" />
               <p class="break-words text-sm font-medium text-foreground">{{ item.itemName }}</p>
               <p class="text-xs tabular-nums text-muted-foreground">
-                {{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}
+                {{ item.quantidade }} x {{ privateCurrency(Number(item.valor || 0)) }}
               </p>
             </div>
             <strong class="shrink-0 text-sm tabular-nums text-foreground">
-              {{ formatCurrencyBR(getItemTotal(item)) }}
+              {{ privateCurrency(getItemTotal(item)) }}
             </strong>
           </div>
         </div>
@@ -76,7 +78,7 @@ function buildItemKey(item: ItensOrdensServico, index: number) {
         <span class="font-semibold">Total em {{ titulo.toLowerCase() }}</span>
         <span class="flex items-center gap-3">
           <span class="tabular-nums text-muted-foreground">{{ quantidadeTotal }} un.</span>
-          <strong class="tabular-nums">{{ formatCurrencyBR(totalItens) }}</strong>
+          <strong class="tabular-nums">{{ privateCurrency(totalItens) }}</strong>
         </span>
       </div>
     </template>

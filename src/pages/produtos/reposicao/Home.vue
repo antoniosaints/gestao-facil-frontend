@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -18,7 +21,7 @@ import ModalReposicaoLote from '../formulario/ModalReposicaoLote.vue'
 import { ProdutoRepository } from '@/repositories/produto-repository'
 import { IaRepository, isIaQuotaError, type IaReposicaoSugestao } from '@/repositories/ia-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { useToast } from 'vue-toastification'
 import router from '@/router'
 import { ArrowDownToLine, FilterX, PackagePlus, Package, RefreshCw, Boxes, Sparkles, LoaderCircle, ClipboardList } from 'lucide-vue-next'
@@ -194,7 +197,7 @@ const filterFeedback = provideFilterFeedback({
         </div>
 
         <div v-else-if="sugestoesIa.length" class="overflow-x-auto">
-          <table class="w-full text-sm">
+          <table v-table-text-tooltips class="w-full text-sm">
             <thead>
               <tr class="border-b border-border/70 text-left text-xs uppercase text-muted-foreground">
                 <th class="py-2 pr-3 font-medium">Produto</th>
@@ -234,7 +237,7 @@ const filterFeedback = provideFilterFeedback({
             <span class="rounded-lg bg-emerald-500/10 p-2 text-emerald-600"><ArrowDownToLine class="h-5 w-5" /></span>
             <span class="text-sm text-muted-foreground">Valor reposto</span>
           </div>
-          <p class="mt-3 text-xl font-bold text-foreground">{{ formatCurrencyBR(entrada()?.valor || 0) }}</p>
+          <p class="mt-3 text-xl font-bold text-foreground">{{ privateCurrency(entrada()?.valor || 0) }}</p>
         </CardContent>
       </Card>
       <Card class="rounded-xl">

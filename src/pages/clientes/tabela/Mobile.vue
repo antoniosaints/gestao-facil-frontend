@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
 import { useFilterFeedback, useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import ListLoadingState from '@/components/feedback/ListLoadingState.vue'
 import ClienteScore from '../partials/ClienteScore.vue'
@@ -175,7 +176,7 @@ useMobileFilterFeedback(searchQuery)
 </script>
 
 <template>
-  <section aria-label="Clientes e fornecedores">
+  <section v-table-text-tooltips aria-label="Clientes e fornecedores">
     <p class="mb-2 text-xs text-muted-foreground" aria-live="polite">
       Página {{ currentPage }} de {{ totalPages }}
     </p>

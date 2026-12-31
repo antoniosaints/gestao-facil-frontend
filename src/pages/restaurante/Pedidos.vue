@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -44,7 +46,7 @@ import { useUiStore } from '@/stores/ui/uiStore'
 import { useSocketEvent } from '@/composables/useSocketEvent'
 import { useConfirm } from '@/composables/useConfirm'
 import { calculateRestaurantRoadRoute, type RoadRoute } from '@/utils/restaurantRoadRouting'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { phoneMaskOptions } from '@/lib/imaska'
 import { restaurantMapIcons } from './restaurantMapIcons'
 import {
@@ -1077,7 +1079,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 >{{ Number(item.quantidade) }}× {{ item.nomeSnapshot }}</span
               >
               <span class="shrink-0 text-muted-foreground">{{
-                formatCurrencyBR(Number(item.subtotalSnapshot))
+                privateCurrency(Number(item.subtotalSnapshot))
               }}</span>
             </div>
           </div>
@@ -1086,7 +1088,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               <span class="min-w-0 truncate text-muted-foreground">{{
                 pedido.Mesa?.nome || pedido.clienteNomeSnapshot || 'Cliente visitante'
               }}</span>
-              <strong class="shrink-0">{{ formatCurrencyBR(Number(pedido.total)) }}</strong>
+              <strong class="shrink-0">{{ privateCurrency(Number(pedido.total)) }}</strong>
             </div>
           </div>
         </CardContent>
@@ -1306,7 +1308,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 <span class="min-w-0 truncate text-muted-foreground">{{
                   pedido.Mesa?.nome || pedido.clienteNomeSnapshot || 'Cliente visitante'
                 }}</span
-                ><strong class="shrink-0">{{ formatCurrencyBR(Number(pedido.total)) }}</strong>
+                ><strong class="shrink-0">{{ privateCurrency(Number(pedido.total)) }}</strong>
               </div></CardContent
             >
           </Card>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { getValorExibidoLancamento } from './valorExibido'
 import type { LancamentoFinanceiro } from '@/types/schemas'
 import type { ParcelaListing } from '../parcelas/columns'
-import { formatCurrencyBR } from '@/utils/formatters'
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 
 const props = defineProps<{
   rows: (LancamentoFinanceiro | ParcelaListing)[]
@@ -34,32 +35,34 @@ const display = (value: number) => (props.loading || props.error ? '—' : forma
 </script>
 
 <template>
-  <div
-    class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 text-xs md:justify-end"
-    aria-label="Resumo dos valores exibidos nesta página"
-    :aria-busy="loading"
-    title="Soma dos valores exibidos nesta página"
-  >
-    <span class="text-muted-foreground">Nesta página</span>
-    <span class="whitespace-nowrap"
-      >Receitas:
-      <strong class="tabular-nums text-emerald-700 dark:text-emerald-400">{{
-        display(summary.receitas)
-      }}</strong></span
+  <AppTooltip text="Soma dos valores exibidos nesta página">
+    <div
+      class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 text-xs md:justify-end"
+      aria-label="Resumo dos valores exibidos nesta página"
+      :aria-busy="loading"
+      tabindex="0"
     >
-    <span class="whitespace-nowrap"
-      >Despesas:
-      <strong class="tabular-nums text-red-700 dark:text-red-400">{{
-        display(summary.despesas)
-      }}</strong></span
-    >
-    <span class="whitespace-nowrap"
-      >Saldo:
-      <strong
-        class="tabular-nums"
-        :class="summary.saldo < 0 ? 'text-red-700 dark:text-red-400' : 'text-primary'"
-        >{{ display(summary.saldo) }}</strong
-      ></span
-    >
-  </div>
+      <span class="text-muted-foreground">Nesta página</span>
+      <span class="whitespace-nowrap"
+        >Receitas:
+        <strong class="tabular-nums text-emerald-700 dark:text-emerald-400">{{
+          display(summary.receitas)
+        }}</strong></span
+      >
+      <span class="whitespace-nowrap"
+        >Despesas:
+        <strong class="tabular-nums text-red-700 dark:text-red-400">{{
+          display(summary.despesas)
+        }}</strong></span
+      >
+      <span class="whitespace-nowrap"
+        >Saldo:
+        <strong
+          class="tabular-nums"
+          :class="summary.saldo < 0 ? 'text-red-700 dark:text-red-400' : 'text-primary'"
+          >{{ display(summary.saldo) }}</strong
+        ></span
+      >
+    </div>
+  </AppTooltip>
 </template>

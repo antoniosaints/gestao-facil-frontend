@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -86,10 +89,10 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
           <span>{{ detalhes.resumo.totalLancamentos }} lançamento(s) · {{ detalhes.resumo.totalParcelas }} parcela(s)</span>
         </div>
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div class="rounded-lg border bg-card p-3"><p class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowDownLeft class="size-4 text-emerald-500" />Entradas recebidas</p><p class="mt-2 text-lg font-semibold tabular-nums">{{ money(detalhes.resumo.entradas) }}</p></div>
-          <div class="rounded-lg border bg-card p-3"><p class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowUpRight class="size-4 text-orange-500" />Saídas pagas</p><p class="mt-2 text-lg font-semibold tabular-nums">{{ money(detalhes.resumo.saidas) }}</p></div>
-          <div class="rounded-lg border bg-card p-3"><p class="text-xs text-muted-foreground">Resultado do período</p><p class="mt-2 text-lg font-semibold tabular-nums" :class="detalhes.resumo.resultado < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'">{{ money(detalhes.resumo.resultado) }}</p></div>
-          <div class="rounded-lg border bg-card p-3"><p class="text-xs text-muted-foreground">Resultado previsto</p><p class="mt-2 text-lg font-semibold tabular-nums">{{ money(detalhes.resumo.resultadoPrevisto) }}</p><p class="mt-1 text-xs text-muted-foreground">Resultado + a receber − a pagar</p></div>
+          <div class="rounded-lg border bg-card p-3"><p class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowDownLeft class="size-4 text-emerald-500" />Entradas recebidas</p><p class="mt-2 text-lg font-semibold tabular-nums">{{ privateCurrency(detalhes.resumo.entradas) }}</p></div>
+          <div class="rounded-lg border bg-card p-3"><p class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowUpRight class="size-4 text-orange-500" />Saídas pagas</p><p class="mt-2 text-lg font-semibold tabular-nums">{{ privateCurrency(detalhes.resumo.saidas) }}</p></div>
+          <div class="rounded-lg border bg-card p-3"><p class="text-xs text-muted-foreground">Resultado do período</p><p class="mt-2 text-lg font-semibold tabular-nums" :class="detalhes.resumo.resultado < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'">{{ privateCurrency(detalhes.resumo.resultado) }}</p></div>
+          <div class="rounded-lg border bg-card p-3"><p class="text-xs text-muted-foreground">Resultado previsto</p><p class="mt-2 text-lg font-semibold tabular-nums">{{ privateCurrency(detalhes.resumo.resultadoPrevisto) }}</p><p class="mt-1 text-xs text-muted-foreground">Resultado + a receber − a pagar</p></div>
         </div>
         <section class="space-y-3 rounded-lg border p-4" aria-label="Evolução mensal da categoria">
           <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold">Entradas e saídas por mês</h3>
@@ -99,33 +102,33 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
           <div class="h-64 min-w-0 sm:h-72" role="img" :aria-label="`Gráfico de entradas recebidas e saídas pagas em ${detalhes.ano}. Valores detalhados na tabela mensal.`"><BarChart :data="chartData" :options="chartOptions" /></div>
         </section>
         <div class="grid gap-3 sm:grid-cols-2">
-          <div class="rounded-lg border p-4"><p class="text-sm font-medium">A receber no ano</p><p class="mt-1 text-xl font-semibold tabular-nums">{{ money(detalhes.resumo.receber) }}</p><p class="mt-1 text-xs text-muted-foreground">{{ money(detalhes.resumo.atrasadoReceber) }} em atraso</p></div>
-          <div class="rounded-lg border p-4"><p class="text-sm font-medium">A pagar no ano</p><p class="mt-1 text-xl font-semibold tabular-nums">{{ money(detalhes.resumo.pagar) }}</p><p class="mt-1 text-xs text-muted-foreground">{{ money(detalhes.resumo.atrasadoPagar) }} em atraso</p></div>
+          <div class="rounded-lg border p-4"><p class="text-sm font-medium">A receber no ano</p><p class="mt-1 text-xl font-semibold tabular-nums">{{ privateCurrency(detalhes.resumo.receber) }}</p><p class="mt-1 text-xs text-muted-foreground">{{ privateCurrency(detalhes.resumo.atrasadoReceber) }} em atraso</p></div>
+          <div class="rounded-lg border p-4"><p class="text-sm font-medium">A pagar no ano</p><p class="mt-1 text-xl font-semibold tabular-nums">{{ privateCurrency(detalhes.resumo.pagar) }}</p><p class="mt-1 text-xs text-muted-foreground">{{ privateCurrency(detalhes.resumo.atrasadoPagar) }} em atraso</p></div>
         </div>
         <section class="space-y-3 rounded-lg border p-4" aria-label="Participação no financeiro geral">
           <h3 class="text-sm font-semibold">Participação no financeiro geral · {{ detalhes.ano }}</h3>
           <div class="grid gap-4 sm:grid-cols-2">
             <div><div class="flex justify-between gap-2 text-sm"><span>Entradas recebidas</span><strong>{{ detalhes.geral.participacaoEntradas.toLocaleString('pt-BR') }}%</strong></div>
               <div class="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div class="h-full bg-emerald-500" :style="{ width: `${detalhes.geral.participacaoEntradas}%` }" /></div>
-              <p class="mt-2 text-xs text-muted-foreground">{{ money(detalhes.resumo.entradas) }} da categoria / {{ money(detalhes.geral.entradas) }} no geral</p>
+              <p class="mt-2 text-xs text-muted-foreground">{{ privateCurrency(detalhes.resumo.entradas) }} da categoria / {{ privateCurrency(detalhes.geral.entradas) }} no geral</p>
             </div>
             <div><div class="flex justify-between gap-2 text-sm"><span>Saídas pagas</span><strong>{{ detalhes.geral.participacaoSaidas.toLocaleString('pt-BR') }}%</strong></div>
               <div class="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div class="h-full bg-orange-500" :style="{ width: `${detalhes.geral.participacaoSaidas}%` }" /></div>
-              <p class="mt-2 text-xs text-muted-foreground">{{ money(detalhes.resumo.saidas) }} da categoria / {{ money(detalhes.geral.saidas) }} no geral</p>
+              <p class="mt-2 text-xs text-muted-foreground">{{ privateCurrency(detalhes.resumo.saidas) }} da categoria / {{ privateCurrency(detalhes.geral.saidas) }} no geral</p>
             </div>
           </div>
           <div class="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
-            <span>Resultado geral: {{ money(detalhes.geral.resultado) }}</span>
-            <span>A receber no geral: {{ money(detalhes.geral.receber) }}</span>
-            <span>A pagar no geral: {{ money(detalhes.geral.pagar) }}</span>
+            <span>Resultado geral: {{ privateCurrency(detalhes.geral.resultado) }}</span>
+            <span>A receber no geral: {{ privateCurrency(detalhes.geral.receber) }}</span>
+            <span>A pagar no geral: {{ privateCurrency(detalhes.geral.pagar) }}</span>
           </div>
         </section>
         <section class="min-w-0 space-y-2"><h3 class="text-sm font-semibold">Resumo mensal</h3>
-          <div class="overflow-x-auto rounded-lg border"><table class="w-full min-w-[600px] text-sm">
+          <div class="overflow-x-auto rounded-lg border"><table v-table-text-tooltips class="w-full min-w-[600px] text-sm">
             <caption class="sr-only">Valores mensais da categoria em reais</caption>
             <thead class="bg-muted/30 text-xs text-muted-foreground"><tr><th class="p-3 text-left">Mês</th><th class="p-3 text-right">Recebido</th><th class="p-3 text-right">Pago</th><th class="p-3 text-right">Resultado</th><th class="p-3 text-right">A receber</th><th class="p-3 text-right">A pagar</th></tr></thead>
-            <tbody><tr v-for="mes in detalhes.meses" :key="mes.mes" class="border-t tabular-nums"><th scope="row" class="px-3 py-2 text-left font-medium capitalize">{{ monthLabel(mes.mes) }}</th><td class="px-3 py-2 text-right">{{ money(mes.entradas) }}</td><td class="px-3 py-2 text-right">{{ money(mes.saidas) }}</td><td class="px-3 py-2 text-right" :class="mes.resultado < 0 ? 'text-red-600 dark:text-red-400' : ''">{{ money(mes.resultado) }}</td><td class="px-3 py-2 text-right">{{ money(mes.receber) }}</td><td class="px-3 py-2 text-right">{{ money(mes.pagar) }}</td></tr></tbody>
-            <tfoot class="border-t bg-muted/30 font-semibold tabular-nums"><tr><th scope="row" class="p-3 text-left">Total</th><td class="p-3 text-right">{{ money(detalhes.resumo.entradas) }}</td><td class="p-3 text-right">{{ money(detalhes.resumo.saidas) }}</td><td class="p-3 text-right">{{ money(detalhes.resumo.resultado) }}</td><td class="p-3 text-right">{{ money(detalhes.resumo.receber) }}</td><td class="p-3 text-right">{{ money(detalhes.resumo.pagar) }}</td></tr></tfoot>
+            <tbody><tr v-for="mes in detalhes.meses" :key="mes.mes" class="border-t tabular-nums"><th scope="row" class="px-3 py-2 text-left font-medium capitalize">{{ monthLabel(mes.mes) }}</th><td class="px-3 py-2 text-right">{{ privateCurrency(mes.entradas) }}</td><td class="px-3 py-2 text-right">{{ privateCurrency(mes.saidas) }}</td><td class="px-3 py-2 text-right" :class="mes.resultado < 0 ? 'text-red-600 dark:text-red-400' : ''">{{ privateCurrency(mes.resultado) }}</td><td class="px-3 py-2 text-right">{{ privateCurrency(mes.receber) }}</td><td class="px-3 py-2 text-right">{{ privateCurrency(mes.pagar) }}</td></tr></tbody>
+            <tfoot class="border-t bg-muted/30 font-semibold tabular-nums"><tr><th scope="row" class="p-3 text-left">Total</th><td class="p-3 text-right">{{ privateCurrency(detalhes.resumo.entradas) }}</td><td class="p-3 text-right">{{ privateCurrency(detalhes.resumo.saidas) }}</td><td class="p-3 text-right">{{ privateCurrency(detalhes.resumo.resultado) }}</td><td class="p-3 text-right">{{ privateCurrency(detalhes.resumo.receber) }}</td><td class="p-3 text-right">{{ privateCurrency(detalhes.resumo.pagar) }}</td></tr></tfoot>
           </table></div>
         </section>
         <p class="text-xs leading-relaxed text-muted-foreground">Recebimentos e pagamentos usam a data de pagamento; valores em aberto usam o vencimento no ano selecionado e descontam pagamentos parciais. Registros ignorados e contas de controle não entram nos totais nem no comparativo geral. O resultado representa a movimentação da categoria, sem saldo inicial de contas.</p>

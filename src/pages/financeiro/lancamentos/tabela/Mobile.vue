@@ -1,5 +1,5 @@
 <template>
-  <div class="operations-workspace">
+  <div v-table-text-tooltips class="operations-workspace">
     <div class="mt-2 flex operation-mobile  flex-col gap-2 md:pb-0">
       <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="renderListaVendas(requestedPage)" />
     <ListLoadingState v-if="loading && !hasLoaded" />
@@ -200,6 +200,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useListingContext } from '@/composables/useListingContext'
 import VinculoCartaoLancamento from '@/components/financeiro/VinculoCartaoLancamento.vue'

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -36,7 +38,7 @@ import {
   type RestauranteGrupoPayload,
   type RestauranteProdutoDisponivel,
 } from '@/repositories/restaurante-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { BadgePlusIcon, Eye, EyeOff, Layers3, LoaderCircle, PackagePlus, PackageSearch, Pencil, Plus, Search, Trash2, UtensilsCrossed } from 'lucide-vue-next'
 
 const toast = useToast()
@@ -608,7 +610,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 />
                 <div v-else class="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><UtensilsCrossed class="h-5 w-5" /></div>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-start justify-between gap-2"><div class="min-w-0"><CardTitle class="truncate text-sm">{{ item.nomePublico || (item.Produto ? productLabel(item.Produto) : 'Item do cardápio') }}</CardTitle><p class="mt-0.5 text-lg font-medium text-green-600 dark:text-green-500">{{ formatCurrencyBR(Number(item.Produto?.preco || item.preco)) }}</p></div><div class="flex shrink-0 items-center gap-1"><label class="flex h-7 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted" :class="{ 'cursor-not-allowed opacity-60': updatingHighlightItemId === item.id }"  @click.prevent="toggleItemHighlight(item, !item.maisPedido)"><span>Destacar</span><AppTooltip text="Destacar em Mais pedidos no cardápio online"><Switch :model-value="item.maisPedido" :disabled="updatingHighlightItemId === item.id" aria-label="Destacar em Mais pedidos" @click.stop @update:model-value="toggleItemHighlight(item, $event)" /></AppTooltip><LoaderCircle v-if="updatingHighlightItemId === item.id" class="h-3.5 w-3.5 animate-spin" /></label><AppTooltip :text="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'">
+                  <div class="flex items-start justify-between gap-2"><div class="min-w-0"><CardTitle class="truncate text-sm">{{ item.nomePublico || (item.Produto ? productLabel(item.Produto) : 'Item do cardápio') }}</CardTitle><p class="mt-0.5 text-lg font-medium text-green-600 dark:text-green-500">{{ privateCurrency(Number(item.Produto?.preco || item.preco)) }}</p></div><div class="flex shrink-0 items-center gap-1"><label class="flex h-7 cursor-pointer items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted" :class="{ 'cursor-not-allowed opacity-60': updatingHighlightItemId === item.id }"  @click.prevent="toggleItemHighlight(item, !item.maisPedido)"><span>Destacar</span><AppTooltip text="Destacar em Mais pedidos no cardápio online"><Switch :model-value="item.maisPedido" :disabled="updatingHighlightItemId === item.id" aria-label="Destacar em Mais pedidos" @click.stop @update:model-value="toggleItemHighlight(item, $event)" /></AppTooltip><LoaderCircle v-if="updatingHighlightItemId === item.id" class="h-3.5 w-3.5 animate-spin" /></label><AppTooltip :text="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'">
                     <Button type="button" size="icon" variant="outline" class="h-7 w-7 shrink-0" :disabled="updatingAvailabilityItemId === item.id"  :aria-label="item.disponivel ? 'Ocultar do cardápio' : 'Mostrar no cardápio'" @click="toggleItemAvailability(item)"><LoaderCircle v-if="updatingAvailabilityItemId === item.id" class="h-4 w-4 animate-spin" /><component :is="item.disponivel ? Eye : EyeOff" v-else class="h-4 w-4" :class="item.disponivel ? 'text-emerald-600' : 'text-muted-foreground'" /></Button>
                   </AppTooltip></div></div>
                   <Badge variant="outline" class="mt-1.5 max-w-full gap-1 truncate text-xs"><PackageSearch class="h-3 w-3 shrink-0" />{{ itemCategoryLabel(item) }}</Badge>
@@ -657,7 +659,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               <div v-for="option in group.opcoes.slice(0, 4)" :key="option.id || option.nome" class="flex justify-between gap-3">
                 <span :class="{ 'text-muted-foreground line-through': !option.ativo }">{{ option.nome }}</span>
                 <span v-if="Number(option.precoAdicional) > 0" class="text-muted-foreground">
-                  +{{ formatCurrencyBR(Number(option.precoAdicional)) }}
+                  +{{ privateCurrency(Number(option.precoAdicional)) }}
                 </span>
               </div>
               <p v-if="group.opcoes.length > 4" class="text-xs text-muted-foreground">+ {{ group.opcoes.length - 4 }} opção(ões)</p>
@@ -722,7 +724,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             </div>
             <Select :model-value="itemForm.produtoId ? String(itemForm.produtoId) : undefined" @update:model-value="selectLinkedProduct($event)">
               <SelectTrigger><SelectValue placeholder="Selecione um produto" /></SelectTrigger>
-              <SelectContent><SelectItem v-for="product in products" :key="product.id" :value="String(product.id)">{{ productLabel(product) }} · {{ formatCurrencyBR(Number(product.preco)) }}</SelectItem></SelectContent>
+              <SelectContent><SelectItem v-for="product in products" :key="product.id" :value="String(product.id)">{{ productLabel(product) }} · {{ privateCurrency(Number(product.preco)) }}</SelectItem></SelectContent>
             </Select>
             <p v-if="linkedProductCategory" class="text-xs text-muted-foreground">Categoria: <strong class="font-medium text-foreground">{{ linkedProductCategory }}</strong></p>
           </div>

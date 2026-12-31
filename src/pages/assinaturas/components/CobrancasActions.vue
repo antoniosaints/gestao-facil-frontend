@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref } from 'vue'
 import {
   Ban,
@@ -32,7 +34,7 @@ import {
   type AssinaturaDetalheResponse,
 } from '@/repositories/assinatura-repository'
 import { useAssinaturasStore } from '@/stores/assinaturas/useAssinaturas'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 
 type CicloAssinatura = AssinaturaCicloListItem | AssinaturaDetalheResponse['data']['ciclos'][number]
 
@@ -255,7 +257,7 @@ async function confirmarReajuste() {
           <Label for="valorReajusteCobranca">Novo valor</Label>
           <Input id="valorReajusteCobranca" v-model="valorReajuste" v-maska="moneyMaskOptions" type="text" inputmode="decimal" placeholder="0,00" />
           <p class="text-xs text-muted-foreground">
-            Valor atual: {{ formatCurrencyBR(props.data.valorCobrado) }}
+            Valor atual: {{ privateCurrency(props.data.valorCobrado) }}
           </p>
         </div>
 

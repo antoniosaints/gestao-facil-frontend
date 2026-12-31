@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FormSelect from '../components/FormSelect.vue'
 import FormResultLink from '../components/FormResultLink.vue'
 import FormBack from '../components/FormBack.vue'
@@ -317,11 +319,11 @@ async function save() {
               <strong>{{ form.nome }}</strong> · {{ form.unidade }}
             </p>
             <p>
-              Venda: {{ money(Number(form.preco.replace(',', '.'))) }} · Custo:
+              Venda: {{ maskMonetaryText(money(Number(form.preco.replace(',', '.')))) }} · Custo:
               {{
-                form.precoCompra === ''
+                maskMonetaryText(form.precoCompra === ''
                   ? 'Não informado'
-                  : money(Number(form.precoCompra.replace(',', '.')))
+                  : money(Number(form.precoCompra.replace(',', '.'))))
               }}
             </p>
             <p>Estoque: {{ form.estoque }} · Mínimo: {{ form.minimo }}</p>

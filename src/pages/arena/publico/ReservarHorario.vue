@@ -474,7 +474,7 @@ const novaReserva = () => {
           <div class="grid grid-cols-1 gap-3">
             <div v-for="quadra in quadrasFiltered" :key="quadra.id" @click="getHorariosDisponiveis(quadra)"
               class="p-4 rounded-lg border-2 cursor-pointer transition-all"
-              :class="selectedQuadra?.id === quadra.id ? 'border-primary dark:border-blue-400 bg-primary/10' : ''">
+              :class="selectedQuadra?.id === quadra.id ? 'border-primary bg-primary/10' : ''">
               <div class="flex justify-between items-center">
                 <div>
                   <h3 class="text-lg">{{ quadra.name }}</h3>

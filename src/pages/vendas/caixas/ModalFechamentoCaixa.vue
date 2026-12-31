@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { Coins, Lock } from 'lucide-vue-next'
@@ -9,7 +11,7 @@ import { moneyMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 import type { MetodoContado } from '@/repositories/caixa-repository'
 import type { CaixaSessao } from '@/types/schemas'
-import { formatCurrencyBR, formatPaymentMethodLabel, formatToNumberValue } from '@/utils/formatters'
+import { formatPaymentMethodLabel, formatToNumberValue } from '@/utils/formatters'
 
 const props = withDefaults(defineProps<{
   caixa: CaixaSessao | null
@@ -125,7 +127,7 @@ function submit() {
                 <span class="text-sm font-medium">Dinheiro</span>
                 <span class="text-[11px] text-amber-600">Conferir em espécie</span>
               </div>
-              <strong class="text-sm">{{ formatCurrencyBR(saldoEsperado) }}</strong>
+              <strong class="text-sm">{{ privateCurrency(saldoEsperado) }}</strong>
             </div>
             <div class="mt-2">
               <Input v-model="valorFechamento" v-maska="moneyMaskOptions" type="text" inputmode="decimal" class="h-9"
@@ -145,7 +147,7 @@ function submit() {
                 </span>
               </div>
               <div class="flex shrink-0 items-center gap-2">
-                <span class="text-sm">{{ formatCurrencyBR(metodo.valor) }}</span>
+                <span class="text-sm">{{ privateCurrency(metodo.valor) }}</span>
                 <AppTooltip :text="`Informar valor contado em ${metodo.label}`">
                   <button :aria-label="`Informar valor contado em ${metodo.label}`" type="button"
                     :aria-pressed="Boolean(contagemMetodos[metodo.metodo]?.habilitado)"

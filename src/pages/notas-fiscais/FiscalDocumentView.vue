@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText, formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
 import { computed } from 'vue'
 import { Building2, CircleDollarSign, Copy, Landmark, Package, User } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { Button } from '@/components/ui/button'
 import type { FiscalDocument, FiscalParty } from '@/repositories/notas-fiscais-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { partyDocument } from './fiscalDetailPresentation'
 import { formatFiscalDate, typeLabels } from './fiscalPresentation'
 const props = defineProps<{ document: FiscalDocument }>()
@@ -44,7 +47,7 @@ async function copyKey() {
       <div class="rounded-lg border bg-card p-4">
         <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Valor total</p>
         <p class="mt-2 text-xl font-semibold">
-          {{ currency(document.totais?.valorNota ?? document.valorTotal) }}
+          {{ maskMonetaryText(currency(document.totais?.valorNota ?? document.valorTotal)) }}
         </p>
       </div>
       <div class="rounded-lg border bg-card p-4">
@@ -121,7 +124,7 @@ async function copyKey() {
         >
       </div>
       <div v-if="document.itens?.length" class="overflow-x-auto">
-        <table class="w-full text-left">
+        <table v-table-text-tooltips class="w-full text-left">
           <thead class="bg-muted/30 text-xs uppercase text-muted-foreground">
             <tr>
               <th class="px-4 py-3 font-medium">Produto</th>
@@ -134,7 +137,7 @@ async function copyKey() {
           <tbody class="divide-y">
             <tr v-for="item in document.itens" :key="item.id" class="hover:bg-muted/20">
               <td class="min-w-44 px-4 py-4">
-                <p class="font-medium">{{ item.descricao }}</p>
+                <p class="font-medium">{{ maskMonetaryText(item.descricao) }}</p>
                 <p v-if="item.produtoId" class="mt-0.5 text-xs text-muted-foreground">
                   Código: {{ item.produtoId }}
                 </p>
@@ -146,10 +149,10 @@ async function copyKey() {
                 {{ item.quantidade }} {{ item.unidade }}
               </td>
               <td class="whitespace-nowrap px-4 py-4 text-right text-muted-foreground">
-                {{ currency(item.valorUnitario) }}
+                {{ maskMonetaryText(currency(item.valorUnitario)) }}
               </td>
               <td class="whitespace-nowrap px-4 py-4 text-right font-medium">
-                {{ currency(item.valorTotal) }}
+                {{ maskMonetaryText(currency(item.valorTotal)) }}
               </td>
             </tr>
           </tbody>
@@ -171,7 +174,7 @@ async function copyKey() {
         <dl v-if="document.tributos?.length" class="space-y-3 p-4">
           <div v-for="tax in document.tributos" :key="tax.label" class="flex justify-between gap-3">
             <dt class="text-muted-foreground">{{ tax.label }}</dt>
-            <dd class="font-medium">{{ currency(tax.valor) }}</dd>
+            <dd class="font-medium">{{ maskMonetaryText(currency(tax.valor)) }}</dd>
           </div>
         </dl>
         <p
@@ -191,20 +194,20 @@ async function copyKey() {
             <dt class="text-muted-foreground">
               {{ document.tipo === 'NFSE' ? 'Serviços' : 'Produtos' }}
             </dt>
-            <dd class="font-medium">{{ currency(document.totais?.produtos) }}</dd>
+            <dd class="font-medium">{{ maskMonetaryText(currency(document.totais?.produtos)) }}</dd>
           </div>
           <div v-if="document.tipo !== 'NFSE'" class="flex justify-between gap-3">
             <dt class="text-muted-foreground">Frete</dt>
-            <dd class="font-medium">{{ currency(document.totais?.frete) }}</dd>
+            <dd class="font-medium">{{ maskMonetaryText(currency(document.totais?.frete)) }}</dd>
           </div>
           <div class="flex justify-between gap-3">
             <dt class="text-muted-foreground">Desconto</dt>
-            <dd class="font-medium">{{ currency(document.totais?.desconto) }}</dd>
+            <dd class="font-medium">{{ maskMonetaryText(currency(document.totais?.desconto)) }}</dd>
           </div>
           <div class="flex items-center justify-between gap-3 border-t pt-3">
             <dt class="font-medium">Total da nota</dt>
             <dd class="text-xl font-semibold">
-              {{ currency(document.totais?.valorNota ?? document.valorTotal) }}
+              {{ maskMonetaryText(currency(document.totais?.valorNota ?? document.valorTotal)) }}
             </dd>
           </div>
         </dl>

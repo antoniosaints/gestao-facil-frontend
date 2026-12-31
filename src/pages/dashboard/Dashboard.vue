@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -56,6 +60,8 @@ import AutoGrid from '@/components/layout/AutoGrid.vue'
 import AjudaIndicador from '@/components/dashboard/AjudaIndicador.vue'
 import { intervaloDoPreset, PERIODO_PRESETS, type PeriodoPresetKey } from '@/components/layout/periodoPresets'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import MetaValueVisibilityToggle from '@/components/metas/MetaValueVisibilityToggle.vue'
+import { useMetaValueVisibility } from '@/composables/useMetaValueVisibility'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -74,7 +80,7 @@ import { WhatsAppRepository, type PainelAtendimento } from '@/repositories/whats
 import { useDashboardStore } from '@/stores/dashboard/useDashboardStore'
 import { DashboardRepository } from '@/repositories/dashboard-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR, formatDuracaoMs, formatToCapitalize, formatToNumberValue } from '@/utils/formatters'
+import { formatDuracaoMs, formatToCapitalize, formatToNumberValue } from '@/utils/formatters'
 import { resolveFileUrl } from '@/utils/fileUrl'
 import { IaRepository, isIaQuotaError } from '@/repositories/ia-repository'
 import { renderMarkdown } from '@/utils/simpleMarkdown'
@@ -1016,9 +1022,7 @@ function getAlertClasses(tone: AlertCard['tone']) {
   }
 }
 
-function formatMetaValue(meta: Pick<MetaResumo, 'metrica'>, value: number) {
-  return meta.metrica === 'QUANTIDADE' ? String(Math.round(value || 0)) : formatCurrencyBR(value || 0)
-}
+const { formatMetaValue } = useMetaValueVisibility()
 
 function getMetaTipoLabel(meta: MetaResumo) {
   if (meta.tipo === 'SERVICOS') return 'Serviços'
@@ -1089,6 +1093,7 @@ const filterFeedback = provideFilterFeedback({
           <Sparkles v-else class="h-4 w-4" />
           Analisar com IA
         </Button>
+        <MonetaryVisibilityToggle />
         <Button variant="outline" size="icon" aria-label="Atualizar dashboard" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="getDataDashboard(true)">
           <RotateCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
@@ -1134,17 +1139,22 @@ const filterFeedback = provideFilterFeedback({
         </RouterLink>
       </div>
       <div class="flex gap-3 overflow-x-auto pb-1">
-        <RouterLink v-for="meta in metasSlider" :key="meta.id" to="/metas"
-          class="min-w-[240px] flex-1 rounded-xl border bg-background/60 p-3 transition hover:border-primary/40">
-          <div class="flex items-start justify-between gap-2">
+        <div v-for="meta in metasSlider" :key="meta.id"
+          class="relative min-w-[240px] flex-1 rounded-xl border bg-background/60 p-3 transition hover:border-primary/40">
+          <RouterLink to="/metas" :aria-label="`Ver meta ${meta.nome}`" class="absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="truncate text-sm font-medium text-foreground">{{ meta.nome }}</p>
               <p class="text-xs text-muted-foreground">{{ getMetaTipoLabel(meta) }} • {{ meta.periodoAtual.label }}</p>
             </div>
-            <Badge class="px-2 rounded-sm" :class="meta.atingida ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
-              : 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'">
-              {{ meta.atingida ? '100%' : `${meta.percentual}%` }}
-            </Badge>
+            <div class="flex shrink-0 items-center gap-1">
+              <Badge class="gap-2 whitespace-nowrap px-2 rounded-sm" :class="meta.atingida ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
+                : 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'">
+                <span v-if="meta.atingida">Meta batida</span>
+                <span>{{ meta.percentual }}%</span>
+              </Badge>
+              <MetaValueVisibilityToggle v-if="meta.metrica === 'VALOR'" :meta-id="meta.id" :meta-name="meta.nome" />
+            </div>
           </div>
           <div class="mt-1 h-2 rounded-full bg-muted">
             <div class="h-2 rounded-full" :class="meta.atingida ? 'bg-emerald-500' : 'bg-primary'"
@@ -1153,7 +1163,7 @@ const filterFeedback = provideFilterFeedback({
           <p class="mt-2 text-xs text-muted-foreground">
             {{ formatMetaValue(meta, meta.valorAtual) }} de {{ formatMetaValue(meta, meta.valorAlvo) }}
           </p>
-        </RouterLink>
+        </div>
       </div>
     </section>
 
@@ -1229,10 +1239,10 @@ const filterFeedback = provideFilterFeedback({
             <CardContent class="space-y-1 pb-3">
               <p class="text-lg font-semibold text-foreground md:text-xl">
                 <component v-if="(typeof widget.item.valor !== 'string')" :is="widget.item.valor" class="h-5 w-5 my-1.5" />
-                <span v-else>{{ widget.item.valor }}</span>
+                <span v-else>{{ maskMonetaryText(widget.item.valor) }}</span>
               </p>
-              <p class="text-xs leading-relaxed text-muted-foreground">{{ widget.item.detalhe }}</p>
-              <p v-if="widget.item.previsao" class="border-t border-border/60 pt-2 text-xs text-muted-foreground">{{ widget.item.previsao }}</p>
+              <p class="text-xs leading-relaxed text-muted-foreground">{{ maskMonetaryText(widget.item.detalhe) }}</p>
+              <p v-if="widget.item.previsao" class="border-t border-border/60 pt-2 text-xs text-muted-foreground">{{ maskMonetaryText(widget.item.previsao) }}</p>
             </CardContent>
           </Card>
         </RouterLink>
@@ -1246,21 +1256,28 @@ const filterFeedback = provideFilterFeedback({
             <RouterLink to="/metas"><Button variant="outline" size="sm" class="gap-1">Ver metas <ChevronRight class="h-4 w-4" /></Button></RouterLink>
           </div>
           <div v-if="metasSlider.length" class="flex gap-3 overflow-x-auto pb-1">
-            <RouterLink v-for="meta in metasSlider" :key="meta.id" to="/metas" class="min-w-[240px] flex-1 rounded-xl border bg-background/60 p-3 transition hover:border-primary/40">
-              <div class="flex items-start justify-between gap-2">
+            <div v-for="meta in metasSlider" :key="meta.id" class="relative min-w-[240px] flex-1 rounded-xl border bg-background/60 p-3 transition hover:border-primary/40">
+              <RouterLink to="/metas" :aria-label="`Ver meta ${meta.nome}`" class="absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0"><p class="truncate text-sm font-medium text-foreground">{{ meta.nome }}</p><p class="text-xs text-muted-foreground">{{ getMetaTipoLabel(meta) }} • {{ meta.periodoAtual.label }}</p></div>
-                <Badge class="rounded-sm px-2" :class="meta.atingida ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'">{{ meta.atingida ? '100%' : `${meta.percentual}%` }}</Badge>
+                <div class="flex shrink-0 items-center gap-1">
+                  <Badge class="gap-2 whitespace-nowrap rounded-sm px-2" :class="meta.atingida ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'">
+                    <span v-if="meta.atingida">Meta batida</span>
+                    <span>{{ meta.percentual }}%</span>
+                  </Badge>
+                  <MetaValueVisibilityToggle v-if="meta.metrica === 'VALOR'" :meta-id="meta.id" :meta-name="meta.nome" />
+                </div>
               </div>
               <div class="mt-1 h-2 rounded-full bg-muted"><div class="h-2 rounded-full" :class="meta.atingida ? 'bg-emerald-500' : 'bg-primary'" :style="{ width: `${Math.min(meta.percentual, 100)}%` }" /></div>
               <p class="mt-2 text-xs text-muted-foreground">{{ formatMetaValue(meta, meta.valorAtual) }} de {{ formatMetaValue(meta, meta.valorAlvo) }}</p>
-            </RouterLink>
+            </div>
           </div>
           <p v-else class="py-6 text-center text-sm text-muted-foreground">Nenhuma meta em andamento no momento.</p>
         </section>
 
         <Card v-else-if="widget.kind === 'alerts'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><AlertTriangle class="h-5 w-5 text-amber-600" />Centro de alertas</CardTitle><CardDescription>Prioridades operacionais para revisão rápida.</CardDescription></CardHeader>
-          <CardContent><AutoGrid :items="alerts" :max="2" :min="260" :gap="12" v-slot="{ item: alert }"><div class="h-full rounded-xl border px-4 py-2" :class="getAlertClasses(alert.tone)"><div class="flex items-start justify-between gap-3"><div><p class="font-medium text-foreground">{{ alert.titulo }}</p><p class="mt-1 text-sm text-muted-foreground">{{ alert.descricao }}</p></div><AlertTriangle class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /></div><RouterLink v-if="alert.link" :to="alert.link" class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary dark:text-blue-500">{{ alert.cta || 'Abrir' }}<ChevronRight class="h-4 w-4" /></RouterLink></div></AutoGrid></CardContent>
+          <CardContent><AutoGrid :items="alerts" :max="2" :min="260" :gap="12" v-slot="{ item: alert }"><div class="h-full rounded-xl border px-4 py-2" :class="getAlertClasses(alert.tone)"><div class="flex items-start justify-between gap-3"><div><p class="font-medium text-foreground">{{ alert.titulo }}</p><p class="mt-1 text-sm text-muted-foreground">{{ maskMonetaryText(alert.descricao) }}</p></div><AlertTriangle class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /></div><RouterLink v-if="alert.link" :to="alert.link" class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary dark:text-blue-500">{{ alert.cta || 'Abrir' }}<ChevronRight class="h-4 w-4" /></RouterLink></div></AutoGrid></CardContent>
         </Card>
 
         <Card v-else-if="widget.kind === 'trend'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
@@ -1326,19 +1343,19 @@ const filterFeedback = provideFilterFeedback({
           <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-base"><Wrench class="size-5 text-primary" />Serviços</CardTitle><CardDescription>Resumo das ordens de serviço.</CardDescription></CardHeader>
           <CardContent>
             <div class="flex items-baseline justify-between gap-3 border-b border-border/60 pb-3"><p class="text-sm text-muted-foreground">Serviços em aberto</p><p class="text-2xl font-semibold tabular-nums" data-services-open>{{ servicosEmAberto }}</p></div>
-            <dl class="grid grid-cols-3 gap-3 py-3"><div v-for="metric in widget.item.metrics" :key="metric.label" class="min-w-0"><dt class="text-xs text-muted-foreground">{{ metric.label }}</dt><dd class="mt-1 text-lg font-semibold tabular-nums">{{ metric.value }}</dd></div></dl>
+            <dl class="grid grid-cols-3 gap-3 py-3"><div v-for="metric in widget.item.metrics" :key="metric.label" class="min-w-0"><dt class="text-xs text-muted-foreground">{{ metric.label }}</dt><dd class="mt-1 text-lg font-semibold tabular-nums">{{ maskMonetaryText(String(metric.value)) }}</dd></div></dl>
             <RouterLink :to="widget.item.link"><Button variant="outline" class="w-full">Ver ordens de serviço</Button></RouterLink>
           </CardContent>
         </Card>
 
         <Card v-else-if="widget.kind === 'summary'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
-          <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-base"><component :is="widget.item.icone" class="h-5 w-5 text-primary" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ widget.item.descricao }}</CardDescription></CardHeader>
-          <CardContent class="space-y-3"><div v-for="metric in widget.item.metrics" :key="metric.label" class="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/10 px-3 py-2 text-sm"><span class="text-muted-foreground">{{ metric.label }}</span><component v-if="typeof metric.value !== 'string'" :is="metric.value" class="h-5 w-5" /><span v-else class="font-medium text-foreground">{{ metric.value }}</span></div><RouterLink :to="widget.item.link"><Button variant="outline" class="mt-1 w-full">Ver mais</Button></RouterLink></CardContent>
+          <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-base"><component :is="widget.item.icone" class="h-5 w-5 text-primary" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ maskMonetaryText(widget.item.descricao) }}</CardDescription></CardHeader>
+          <CardContent class="space-y-3"><div v-for="metric in widget.item.metrics" :key="metric.label" class="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/10 px-3 py-2 text-sm"><span class="text-muted-foreground">{{ metric.label }}</span><component v-if="typeof metric.value !== 'string'" :is="metric.value" class="h-5 w-5" /><span v-else class="font-medium text-foreground">{{ maskMonetaryText(String(metric.value)) }}</span></div><RouterLink :to="widget.item.link"><Button variant="outline" class="mt-1 w-full">Ver mais</Button></RouterLink></CardContent>
         </Card>
 
         <Card v-else-if="widget.kind === 'chart'" class="operation-surface h-full border-border/70 bg-card shadow-sm">
-          <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><component :is="widget.item.icone" class="h-5 w-5" :class="widget.item.iconClass" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ widget.item.descricao }}</CardDescription></CardHeader>
-          <CardContent><div v-if="widget.item.tipo === 'ranking'"><div v-if="!widget.item.data.length" class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem itens vendidos no período.</div><ul v-else class="space-y-3"><li v-for="(item, i) in widget.item.data" :key="i" class="space-y-1"><div class="flex items-center justify-between gap-2 text-sm"><span class="flex min-w-0 items-center gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">{{ mapperIndex(i) }}</span><span class="truncate font-medium" :title="item.nome">{{ item.nome }}</span></span><span class="shrink-0 text-xs text-muted-foreground">{{ item.qtd }} un</span></div><div class="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary" :style="{ width: `${item.pct}%` }" /></div></li></ul></div><div v-else class="h-72"><LineChart v-if="widget.item.tipo === 'line'" :data="widget.item.data" :options="widget.item.options" /><BarChart v-else :data="widget.item.data" :options="widget.item.options" /></div></CardContent>
+          <CardHeader class="pr-14"><CardTitle class="flex items-center gap-2 text-lg"><component :is="widget.item.icone" class="h-5 w-5" :class="widget.item.iconClass" />{{ widget.item.titulo }}</CardTitle><CardDescription>{{ maskMonetaryText(widget.item.descricao) }}</CardDescription></CardHeader>
+          <CardContent><div v-if="widget.item.tipo === 'ranking'"><div v-if="!widget.item.data.length" class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem itens vendidos no período.</div><ul v-else class="space-y-3"><li v-for="(item, i) in widget.item.data" :key="i" class="space-y-1"><div class="flex items-center justify-between gap-2 text-sm"><span class="flex min-w-0 items-center gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">{{ mapperIndex(i) }}</span><span class="truncate font-medium" :title="item.nome">{{ item.nome }}</span></span><span class="shrink-0 text-xs text-muted-foreground">{{ item.qtd }} un</span></div><div class="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary" :style="{ width: `${item.pct}%` }" /></div></li></ul></div><div v-else class="h-72"><LineChart :monetary="widget.item.id === 'vendas-mensais' ? ['y1'] : true" v-if="widget.item.tipo === 'line'" :data="widget.item.data" :options="widget.item.options" /><BarChart :monetary="widget.item.id === 'vendas-mensais' ? ['y1'] : true" v-else :data="widget.item.data" :options="widget.item.options" /></div></CardContent>
         </Card>
         </div>
         </div>
@@ -1385,7 +1402,7 @@ const filterFeedback = provideFilterFeedback({
               <div class="flex items-start justify-between gap-3">
                 <div>
                   <p class="font-medium text-foreground">{{ alert.titulo }}</p>
-                  <p class="mt-1 text-sm text-muted-foreground">{{ alert.descricao }}</p>
+                  <p class="mt-1 text-sm text-muted-foreground">{{ maskMonetaryText(alert.descricao) }}</p>
                 </div>
                 <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               </div>
@@ -1460,7 +1477,7 @@ const filterFeedback = provideFilterFeedback({
             class="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/10 px-3 py-2 text-sm">
             <span class="text-muted-foreground">{{ metric.label }}</span>
             <component v-if="(typeof metric.value !== 'string')" :is="metric.value" class="h-5 w-5" />
-            <span v-else class="font-medium text-foreground">{{ metric.value }}</span>
+            <span v-else class="font-medium text-foreground">{{ maskMonetaryText(String(metric.value)) }}</span>
           </div>
           <RouterLink :to="block.link">
             <Button variant="outline" class="mt-1 w-full">Ver mais</Button>
@@ -1510,8 +1527,8 @@ const filterFeedback = provideFilterFeedback({
             </ul>
           </div>
           <div v-else class="h-72">
-            <LineChart v-if="chart.tipo === 'line'" :data="chart.data" :options="chart.options" />
-            <BarChart v-else :data="chart.data" :options="chart.options" />
+            <LineChart :monetary="chart.id === 'vendas-mensais' ? ['y1'] : true" v-if="chart.tipo === 'line'" :data="chart.data" :options="chart.options" />
+            <BarChart :monetary="chart.id === 'vendas-mensais' ? ['y1'] : true" v-else :data="chart.data" :options="chart.options" />
           </div>
         </CardContent>
       </Card>

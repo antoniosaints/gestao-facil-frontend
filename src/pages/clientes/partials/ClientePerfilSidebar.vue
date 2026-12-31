@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed } from 'vue'
 import type { ClientesFornecedores } from '@/types/schemas'
 import type { ClienteFinanceiro } from '@/types/clienteFinanceiro'
@@ -19,7 +21,7 @@ import {
   UserRound,
   Wrench,
 } from 'lucide-vue-next'
-import { formatCurrencyBR as currency } from '@/utils/formatters'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 
 const props = defineProps<{
@@ -165,10 +167,10 @@ const movements = computed(() => [
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 text-sm">
                 <dt class="font-medium">{{ item.label }}</dt>
-                <dd class="font-semibold tabular-nums">{{ currency(item.value ?? 0) }}</dd>
+                <dd class="font-semibold tabular-nums">{{ privateCurrency(item.value ?? 0) }}</dd>
               </div>
               <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-                {{ item.description }}
+                {{ maskMonetaryText(item.description) }}
               </p>
             </div>
           </div>
@@ -176,7 +178,7 @@ const movements = computed(() => [
         <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
           <span class="text-muted-foreground">Saldo pendente</span
           ><strong class="tabular-nums">{{
-            currency((financeiro?.pendenteReceber ?? 0) - (financeiro?.pendentePagar ?? 0))
+            privateCurrency((financeiro?.pendenteReceber ?? 0) - (financeiro?.pendentePagar ?? 0))
           }}</strong>
         </div>
       </CardContent>

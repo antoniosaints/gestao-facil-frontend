@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -27,7 +31,7 @@ import { VendaRepository } from "@/repositories/venda-repository"
 import { useUiStore } from "@/stores/ui/uiStore"
 import { colorTheme } from "@/utils/theme"
 import { goBack, goTo } from "@/hooks/links"
-import { formatCurrencyBR } from "@/utils/formatters"
+
 import {
   ArrowDownRight, ArrowUpRight, BadgePercent, CalendarRange, CircleDollarSign, Clock3,
   CreditCard, Crown, Download, FileText, Filter, Minus, Package, ReceiptText, RefreshCw,
@@ -317,6 +321,7 @@ const filterFeedback = provideFilterFeedback({
         <Button variant="outline" size="sm" @click="exportarPdf">
           <Download class="h-4 w-4" /> PDF
         </Button>
+        <MonetaryVisibilityToggle />
         <Button variant="outline" size="icon" aria-label="Atualizar painel" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading" @click="carregar">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
@@ -340,14 +345,14 @@ const filterFeedback = provideFilterFeedback({
             <AjudaIndicador :titulo="kpi.titulo" :texto="kpi.ajuda" class="-my-1 -mr-2" />
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ kpi.titulo }}</p>
-          <p class="break-words text-lg tabular-nums font-bold sm:text-2xl tracking-tight text-foreground">{{ kpi.valor }}</p>
+          <p class="break-words text-lg tabular-nums font-bold sm:text-2xl tracking-tight text-foreground">{{ maskMonetaryText(kpi.valor) }}</p>
           <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span v-if="kpi.comparar" class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
               :class="deltaInfo(kpi.delta).cls">
               <component :is="deltaInfo(kpi.delta).icon" class="h-3 w-3" />
               {{ deltaInfo(kpi.delta).label }}
             </span>
-            <p class="text-xs text-muted-foreground">{{ kpi.detalhe }}</p>
+            <p class="text-xs text-muted-foreground">{{ maskMonetaryText(kpi.detalhe) }}</p>
           </div>
         </CardContent>
       </Card>
@@ -393,13 +398,13 @@ const filterFeedback = provideFilterFeedback({
         <CabecalhoCartaoPainel titulo="Curva de faturamento" :icone="TrendingUp"
           texto="Soma dos valores das vendas faturadas ou finalizadas ao longo do período. Em intervalos de até 92 dias, o gráfico agrupa por dia. Acima disso, agrupa por mês." />
         <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
-        <div v-else class="h-72"><LineChart :data="serieChart" :options="lineOptions" /></div>
+        <div v-else class="h-72"><LineChart monetary :data="serieChart" :options="lineOptions" /></div>
       </div>
       <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Formas de pagamento" :icone="CreditCard"
           texto="Distribuição dos valores de pagamentos efetivados nas vendas do período. Quando há mais de uma forma de pagamento na venda, cada parte aparece na forma correspondente." />
         <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
-        <div v-else-if="temPagamento" class="h-56"><PieChart :data="pagamentoChart" :options="doughnutOptions" /></div>
+        <div v-else-if="temPagamento" class="h-56"><PieChart monetary :data="pagamentoChart" :options="doughnutOptions" /></div>
         <div v-else class="flex h-56 items-center justify-center text-sm text-muted-foreground">Sem pagamentos no período</div>
         <div v-if="painel && temPagamento" class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           <span v-for="(label, i) in pagamentoChart.labels" :key="label" class="flex items-center gap-1.5 text-xs">
@@ -416,13 +421,13 @@ const filterFeedback = provideFilterFeedback({
         <CabecalhoCartaoPainel titulo="Por dia da semana" :icone="CalendarRange"
           texto="Soma dos valores das vendas faturadas ou finalizadas no período, agrupadas pelo dia da semana em que a venda foi registrada." />
         <Skeleton style="animation: none" v-if="initialLoading" class="h-60 w-full rounded-lg" />
-        <div v-else class="h-60"><BarChart :data="semanaChart" :options="barOptions" /></div>
+        <div v-else class="h-60"><BarChart monetary :data="semanaChart" :options="barOptions" /></div>
       </div>
       <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Por horário" :icone="Clock3"
           texto="Soma dos valores das vendas faturadas ou finalizadas no período, agrupadas pela hora em que a venda foi registrada." />
         <Skeleton style="animation: none" v-if="initialLoading" class="h-60 w-full rounded-lg" />
-        <div v-else class="h-60"><BarChart :data="horaChart" :options="barOptions" /></div>
+        <div v-else class="h-60"><BarChart monetary :data="horaChart" :options="barOptions" /></div>
       </div>
       <div class="operation-surface rounded-xl border border-border bg-card p-4">
         <CabecalhoCartaoPainel titulo="Vendas por status" :icone="FileText"

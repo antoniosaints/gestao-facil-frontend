@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -235,7 +236,7 @@ const filterFeedback = provideFilterFeedback({
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[640px] text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[640px] text-sm">
             <thead>
               <tr class="border-b border-border text-xs text-muted-foreground">
                 <th class="py-2 text-left font-medium">Atendente</th>

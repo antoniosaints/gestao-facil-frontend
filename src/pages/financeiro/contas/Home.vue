@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
 import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
 import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
@@ -321,7 +323,7 @@ const filterFeedback = provideFilterFeedback({
                 </div>
                 <div class="text-sm font-medium text-foreground">{{ item.nome }}</div>
                 <div class="text-xs text-muted-foreground">
-                  Saldo inicial: {{ formatCurrencyBR(Number(item.saldoInicial || 0)) }}
+                  Saldo inicial: {{ privateCurrency(Number(item.saldoInicial || 0)) }}
                 </div>
               </div>
             </div>
@@ -333,11 +335,11 @@ const filterFeedback = provideFilterFeedback({
             class="mt-3 text-sm font-semibold"
             :class="Number(item.saldoAtual || 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'"
           >
-            Saldo atual: {{ formatCurrencyBR(Number(item.saldoAtual || 0)) }}
+            Saldo atual: {{ privateCurrency(Number(item.saldoAtual || 0)) }}
           </div>
           <div class="text-xs text-muted-foreground">
-            <span class="font-medium text-foreground">Saldo previsto: {{ item.previsaoMes === store.filters.previsaoMes && item.saldoPrevisto != null ? formatCurrencyBR(Number(item.saldoPrevisto)) : '—' }}</span>
-            <span class="block">A receber no mês: {{ item.previsaoMes === store.filters.previsaoMes ? formatCurrencyBR(Number(item.entradasPendentesMes ?? 0)) : '—' }} · A pagar: {{ item.previsaoMes === store.filters.previsaoMes ? formatCurrencyBR(Number(item.saidasPendentesMes ?? 0)) : '—' }}</span>
+            <span class="font-medium text-foreground">Saldo previsto: {{ item.previsaoMes === store.filters.previsaoMes && item.saldoPrevisto != null ? privateCurrency(Number(item.saldoPrevisto)) : '—' }}</span>
+            <span class="block">A receber no mês: {{ item.previsaoMes === store.filters.previsaoMes ? privateCurrency(Number(item.entradasPendentesMes ?? 0)) : '—' }} · A pagar: {{ item.previsaoMes === store.filters.previsaoMes ? privateCurrency(Number(item.saidasPendentesMes ?? 0)) : '—' }}</span>
           </div>
           <div class="text-xs text-muted-foreground">
             Use os detalhes para acompanhar entradas, saídas e pendências da conta.

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -31,7 +35,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { OuriveRepository } from '@/repositories/ourive-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { colorTheme } from '@/utils/theme'
 
 type Metrica = { atual: number; anterior: number; delta: number }
@@ -337,7 +341,8 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
 <Button class="relative overflow-visible" variant="outline" size="sm" @click="openPeriod = true"
   ><CalendarRange class="h-4 w-4" />Período
   <FilterCount :count="filterFeedback.count.value" />
-</Button><Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="load"
+</Button><MonetaryVisibilityToggle />
+        <Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" :disabled="loading" @click="load"
           ><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }"
         /></Button>
       </div>
@@ -366,7 +371,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
             >
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ card.title }}</p>
-          <p class="text-2xl font-bold tracking-tight text-foreground">{{ card.value }}</p>
+          <p class="text-2xl font-bold tracking-tight text-foreground">{{ maskMonetaryText(card.value) }}</p>
           <p class="mt-0.5 truncate text-xs text-muted-foreground">
             {{ card.detail }}
           </p></CardContent
@@ -428,7 +433,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
           <h3 class="font-semibold">Receita aprovada</h3>
         </div>
         <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
-        <div v-else class="h-72"><LineChart :data="revenueChart" :options="lineOptions" /></div>
+        <div v-else class="h-72"><LineChart monetary :data="revenueChart" :options="lineOptions" /></div>
       </div>
       <div class="rounded-xl border border-border bg-card p-4">
         <div class="mb-4 flex items-center gap-2">

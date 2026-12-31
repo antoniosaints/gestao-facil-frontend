@@ -12,7 +12,7 @@ export interface FormEntry {
   origin: string
   guards: Set<CloseGuard>
 }
-export function createModalWorkspace(canOpen: (level: number) => boolean) {
+export function createModalWorkspace(canOpen: (level: number, target: FormTarget) => boolean) {
   const entries = shallowRef<FormEntry[]>([])
   const error = shallowRef('')
   let version = 0,
@@ -42,7 +42,7 @@ export function createModalWorkspace(canOpen: (level: number) => boolean) {
     canLeave,
     open(target: FormTarget, origin: string) {
       error.value = ''
-      if (!canOpen(forms[target.form].level)) {
+      if (!canOpen(forms[target.form].level, target)) {
         error.value = 'Você não tem permissão para esta operação.'
         return false
       }

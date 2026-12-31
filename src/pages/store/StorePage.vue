@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -8,6 +10,7 @@ import { includesSearchText } from '@/utils/searchText'
 
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { appConfigurationPermission } from '@/permissions/appPolicy'
 import { hasPermission } from '@/hooks/authorize'
 import { appAccessCatalog, appConfigurationLocation, isAppAvailable, safeAppReturnPath } from '@/utils/appAccess'
 import { useToast } from 'vue-toastification'
@@ -73,13 +76,15 @@ const confirm = useConfirm()
 const route = useRoute()
 const router = useRouter()
 const storeUi = useUiStore()
+const canManageApps = computed(() => storeUi.can?.('configuracoes:gerenciar_apps') ?? hasPermission(storeUi.usuarioLogged, 4))
+const canManageIntegrations = computed(() => storeUi.can?.('configuracoes:gerenciar_integracoes') ?? hasPermission(storeUi.usuarioLogged, 4))
 const returnTo = computed(() => safeAppReturnPath(route.query.retorno))
 const selectedAccess = computed(() => moduloSelecionado.value ? appAccessCatalog[moduloSelecionado.value.codigo] : undefined)
 const canConfigureSelected = computed(() => {
   if (!selectedAccess.value?.configuration) return false
   if (moduloSelecionado.value?.codigo === 'ourives') return storeUi.hasOuriveCapability('CONFIGURAR')
   if (moduloSelecionado.value?.codigo === 'restaurante-delivery') return storeUi.hasRestaurantCapability('CONFIGURACOES_GERENCIAR')
-  return !selectedAccess.value.permission || hasPermission(storeUi.usuarioLogged, selectedAccess.value.permission)
+  return !selectedAccess.value.permission || hasPermission(storeUi.usuarioLogged, selectedAccess.value.permission, appConfigurationPermission(moduloSelecionado.value!.codigo))
 })
 
 const CONFIG_APP_CODES = ['mercado-pago', 'abacatepay'] as const
@@ -490,6 +495,7 @@ async function carregarModulos() {
 }
 
 async function adicionarAoPlano(modulo: StoreModule) {
+  if (!canManageApps.value) return
   if (isComingSoon(modulo)) {
     toast.info('O app de Notas Fiscais estará disponível em breve.')
     return
@@ -543,6 +549,7 @@ async function adicionarAoPlano(modulo: StoreModule) {
 }
 
 async function cancelarModulo(modulo: StoreModule) {
+  if (!canManageApps.value) return
   const valorAtual = resumo.value?.mensalidadeAtual || 0
   const proximoValor = getMonthlyValueAfterAction(modulo)
   const isPending = modulo.pendenteAtivacao
@@ -586,6 +593,7 @@ async function cancelarModulo(modulo: StoreModule) {
 }
 
 async function salvarConfiguracaoIntegracao(modulo: StoreModule) {
+  if (!canManageIntegrations.value) return
   if (!isConfigApp(modulo.codigo) || !modulo.ativo) return
 
   const payload = modulo.codigo === 'mercado-pago' ? formMercadoPago : formAbacatePay
@@ -621,6 +629,7 @@ async function salvarConfiguracaoIntegracao(modulo: StoreModule) {
 }
 
 async function conectarMercadoPago() {
+  if (!canManageIntegrations.value) return
   try {
     mercadoPagoLoading.value = true
     const { url } = await ContaRepository.conectarMercadoPago()
@@ -633,6 +642,7 @@ async function conectarMercadoPago() {
 }
 
 async function desconectarMercadoPago() {
+  if (!canManageIntegrations.value) return
   const confirmed = await confirm.confirm({
     title: 'Desconectar Mercado Pago',
     message:
@@ -765,7 +775,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             Plano base
           </div>
           <div class="text-lg font-semibold text-foreground">
-            {{ formatCurrencyBR(resumo?.valorBasePlano || 0) }}
+            {{ privateCurrency(resumo?.valorBasePlano || 0) }}
           </div>
         </div>
 
@@ -774,10 +784,10 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             Próxima mensalidade
           </div>
           <div class="text-lg font-semibold text-foreground">
-            {{ formatCurrencyBR(resumo?.mensalidadeAtual || 0) }}
+            {{ privateCurrency(resumo?.mensalidadeAtual || 0) }}
           </div>
           <div class="text-xs text-muted-foreground">
-            Apps no próximo ciclo: {{ formatCurrencyBR(valorAppsProximoCiclo) }}
+            Apps no próximo ciclo: {{ privateCurrency(valorAppsProximoCiclo) }}
           </div>
         </div>
 
@@ -1029,7 +1039,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
 
                     <Button
                       variant="outline"
-                      :disabled="mercadoPagoLoading"
+                      :disabled="mercadoPagoLoading || !canManageIntegrations"
                       @click="desconectarMercadoPago"
                     >
                       <LoaderCircle v-if="mercadoPagoLoading" class="mr-2 h-4 w-4 animate-spin" />
@@ -1066,7 +1076,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                     </p>
                   </div>
 
-                  <Button class="gap-2" :disabled="mercadoPagoLoading" @click="conectarMercadoPago">
+                  <Button class="gap-2" :disabled="mercadoPagoLoading || !canManageIntegrations" @click="conectarMercadoPago">
                     <LoaderCircle v-if="mercadoPagoLoading" class="h-4 w-4 animate-spin" />
                     <ExternalLink v-else class="h-4 w-4" />
                     Conectar com Mercado Pago
@@ -1193,7 +1203,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 <div class="space-y-1">
                   <div class="font-medium">Proporcional até o vencimento</div>
                   <div class="text-sm text-muted-foreground">
-                    {{ formatCurrencyBR(moduloSelecionado.valorCobrancaProporcional) }} para usar o
+                    {{ privateCurrency(moduloSelecionado.valorCobrancaProporcional) }} para usar o
                     app neste ciclo.
                   </div>
                 </div>
@@ -1206,7 +1216,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 <div class="space-y-1">
                   <div class="font-medium">Primeira mensalidade completa</div>
                   <div class="text-sm text-muted-foreground">
-                    {{ formatCurrencyBR(moduloSelecionado.valorCobrancaMensal) }} para liberar o app
+                    {{ privateCurrency(moduloSelecionado.valorCobrancaMensal) }} para liberar o app
                     neste ciclo.
                   </div>
                 </div>
@@ -1218,7 +1228,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             <div class="flex items-center justify-between gap-3">
               <span>Próxima mensalidade atual</span>
               <span class="font-semibold text-foreground">
-                {{ formatCurrencyBR(resumo?.mensalidadeAtual || 0) }}
+                {{ privateCurrency(resumo?.mensalidadeAtual || 0) }}
               </span>
             </div>
             <div class="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
@@ -1232,7 +1242,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 }}
               </span>
               <span class="font-semibold text-foreground">
-                {{ formatCurrencyBR(getMonthlyValueAfterAction(moduloSelecionado)) }}
+                {{ privateCurrency(getMonthlyValueAfterAction(moduloSelecionado)) }}
               </span>
             </div>
             <div
@@ -1241,7 +1251,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             >
               <span>Liberação neste ciclo</span>
               <span class="font-semibold text-foreground">
-                {{ formatCurrencyBR(getImmediateChargeValue(moduloSelecionado)) }}
+                {{ privateCurrency(getImmediateChargeValue(moduloSelecionado)) }}
               </span>
             </div>
           </div>
@@ -1262,7 +1272,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                       ? 'Primeira mensalidade completa'
                       : 'Valor proporcional'
                   }}
-                  de {{ formatCurrencyBR(moduloSelecionado.cobrancaAtual?.valor || 0) }} com
+                  de {{ privateCurrency(moduloSelecionado.cobrancaAtual?.valor || 0) }} com
                   vencimento em {{ getDataFormatada(moduloSelecionado.cobrancaAtual?.vencimento) }}.
                 </p>
               </div>
@@ -1289,7 +1299,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 (moduloSelecionado.codigo !== 'mercado-pago' || mostrarChaveManualMp)
               "
               class="gap-2 px-8 dark:text-white"
-              :disabled="configSavingCode === moduloSelecionado.codigo"
+              :disabled="configSavingCode === moduloSelecionado.codigo || !canManageIntegrations"
               @click="salvarConfiguracaoIntegracao(moduloSelecionado)"
             >
               <LoaderCircle
@@ -1303,7 +1313,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             <Button
               v-if="!moduloSelecionado.ativo"
               class="gap-2 px-8 dark:text-white"
-              :disabled="actionLoadingId === moduloSelecionado.id"
+              :disabled="actionLoadingId === moduloSelecionado.id || !canManageApps"
               @click="adicionarAoPlano(moduloSelecionado)"
             >
               <LoaderCircle
@@ -1318,7 +1328,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               v-else
               variant="destructive"
               class="gap-2 px-8"
-              :disabled="actionLoadingId === moduloSelecionado.id"
+              :disabled="actionLoadingId === moduloSelecionado.id || !canManageApps"
               @click="cancelarModulo(moduloSelecionado)"
             >
               <LoaderCircle
@@ -1357,7 +1367,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
             <Button
               v-else-if="!moduloSelecionado.ativo && !moduloSelecionado.pendenteAtivacao"
               class="gap-2 px-8 dark:text-white"
-              :disabled="actionLoadingId === moduloSelecionado.id"
+              :disabled="actionLoadingId === moduloSelecionado.id || !canManageApps"
               @click="adicionarAoPlano(moduloSelecionado)"
             >
               <LoaderCircle
@@ -1378,7 +1388,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               v-else-if="moduloSelecionado.pendenteAtivacao"
               variant="destructive"
               class="gap-2 px-8"
-              :disabled="actionLoadingId === moduloSelecionado.id"
+              :disabled="actionLoadingId === moduloSelecionado.id || !canManageApps"
               @click="cancelarModulo(moduloSelecionado)"
             >
               <LoaderCircle
@@ -1393,7 +1403,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               v-else-if="!moduloSelecionado.cancelamentoAgendado"
               variant="destructive"
               class="gap-2 px-8"
-              :disabled="actionLoadingId === moduloSelecionado.id"
+              :disabled="actionLoadingId === moduloSelecionado.id || !canManageApps"
               @click="cancelarModulo(moduloSelecionado)"
             >
               <LoaderCircle

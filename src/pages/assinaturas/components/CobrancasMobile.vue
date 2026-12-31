@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { shallowRef } from 'vue'
@@ -11,7 +14,7 @@ import { CalendarClock, ExternalLink, RefreshCcw, Search } from 'lucide-vue-next
 import http from '@/utils/axios'
 import { useToast } from 'vue-toastification'
 import type { AssinaturaCicloListItem } from '@/repositories/assinatura-repository'
-import { formatCurrencyBR, formatDateToPtBR } from '@/utils/formatters'
+import { formatDateToPtBR } from '@/utils/formatters'
 import { getStatusCicloMeta } from '../shared'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
@@ -72,7 +75,7 @@ useMobileFilterFeedback(searchQuery)
 </script>
 
 <template>
-  <div class="mt-2 flex operation-mobile flex-col gap-2 md:pb-0">
+  <div v-table-text-tooltips class="mt-2 flex operation-mobile flex-col gap-2 md:pb-0">
     <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="loadMobile(requestedPage)" />
     <ListLoadingState v-if="loading && !hasLoaded" />
 
@@ -103,7 +106,7 @@ useMobileFilterFeedback(searchQuery)
         </div>
 
         <div class="mt-2 text-sm text-gray-700 dark:text-gray-200">
-          {{ formatCurrencyBR(row.valorCobrado) }} • {{ formatDateToPtBR(row.inicioPeriodo) }} → {{ formatDateToPtBR(row.fimPeriodo) }}
+          {{ privateCurrency(row.valorCobrado) }} • {{ formatDateToPtBR(row.inicioPeriodo) }} → {{ formatDateToPtBR(row.fimPeriodo) }}
         </div>
         <div class="text-xs text-gray-500 dark:text-gray-400">
           Criada em {{ formatDateToPtBR(row.createdAt, true) }}

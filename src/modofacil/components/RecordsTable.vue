@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
 import {
   Table,
   TableBody,
@@ -76,6 +77,7 @@ withDefaults(
       </Table>
     </div>
     <ul
+      v-table-text-tooltips
       v-if="mobileLayout === 'cards'"
       v-show="rows.length"
       class="grid list-none gap-2 md:hidden"

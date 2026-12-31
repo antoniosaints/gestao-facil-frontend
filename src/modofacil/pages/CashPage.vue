@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -305,7 +307,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: movementT
             </div>
             <div>
               <dt>Saldo inicial</dt>
-              <dd>{{ money(summary?.resumo?.saldoInicial ?? activeCash.saldoInicial) }}</dd>
+              <dd>{{ maskMonetaryText(money(summary?.resumo?.saldoInicial ?? activeCash.saldoInicial)) }}</dd>
             </div>
           </dl>
         </section>
@@ -425,7 +427,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: movementT
               ><template #value="{ row }"
                 ><strong
                   :class="row.tipo === 'SANGRIA' ? 'text-orange-700 dark:text-orange-300' : ''"
-                  >{{ money(row.valor) }}</strong
+                  >{{ maskMonetaryText(money(row.valor)) }}</strong
                 ></template
               ></RecordsTable
             >
@@ -457,7 +459,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: movementT
                   row.method === 'CREDIARIO' ? 'A prazo / crediário' : paymentLabel(row.method)
                 }}</template
                 ><template #amount="{ row }"
-                  ><strong>{{ money(row.amount) }}</strong></template
+                  ><strong>{{ maskMonetaryText(money(row.amount)) }}</strong></template
                 ></RecordsTable
               >
               <p v-else class="!mb-0 text-xs text-muted-foreground">
@@ -606,7 +608,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: movementT
               <div class="flex flex-wrap justify-between gap-2 text-sm">
                 <span class="text-muted-foreground">Saldo esperado</span
                 ><strong>{{
-                  money(summary?.resumo?.saldoEsperado ?? activeCash.saldoEsperado)
+                  maskMonetaryText(money(summary?.resumo?.saldoEsperado ?? activeCash.saldoEsperado))
                 }}</strong>
               </div>
               <div
@@ -620,7 +622,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ tipo: movementT
                       ? 'text-emerald-700 dark:text-emerald-300'
                       : 'text-orange-700 dark:text-orange-300'
                   "
-                  >{{ money(difference) }}</strong
+                  >{{ maskMonetaryText(money(difference)) }}</strong
                 >
               </div>
               <small>Confira o valor contado antes de encerrar o turno.</small>

@@ -3,12 +3,12 @@
         <HeaderMenu />
         <!-- Botão de abrir menu (mobile) -->
         <button type="button" aria-label="Abrir menu de navegação" :aria-expanded="store.openSidebar" @click="store.toggleSidebar"
-            class="mobile-navigation-launcher md:hidden fixed flex items-center right-0 w-10 h-14 pl-3 pr-0 z-30 bg-primary/70 text-gray-200 dark:text-gray-300 px-2 py-3 rounded-l-full shadow-lg">
+            class="mobile-navigation-launcher md:hidden fixed flex items-center right-0 w-10 h-14 pl-3 pr-0 z-30 bg-primary text-primary-foreground px-2 py-3 rounded-l-full shadow-lg">
             <PanelRightClose />
         </button>
         <!-- Sidebar -->
         <aside id="sidebar-content-sistema"
-            class="fixed overflow-auto top-0 flex flex-col justify-between hidden_scrollbar left-0 h-full w-full border-r md:w-64 bg-teal-800 dark:bg-teal-950 p-4 space-y-2 transform transition-transform duration-300 ease-in-out z-40"
+            class="fixed overflow-auto top-0 flex flex-col justify-between hidden_scrollbar left-0 h-full w-full border-r md:w-64 bg-sidebar text-sidebar-foreground p-4 space-y-2 transform transition-transform duration-300 ease-in-out z-40"
             :class="{ '-translate-x-full': !store.openSidebar }">
 
             <!-- <TopMenu /> -->
@@ -38,6 +38,7 @@
                     <SupportBadge />
                 </div>
                 <AlertTopbar />
+        <div class="mb-2 flex justify-end md:hidden"><MonetaryVisibilityToggle /></div>
                 <div v-if="!store.usaCarregamentoAnimado && (store.loading || progress > 0)"
                     class="absolute hidden md:block top-14 h-2 transition-all duration-100 ease-linear"
                     :style="{ width: progress + '%' }" :class="{
@@ -62,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import ColorToggle from '@/components/layout/colorToggle.vue'
 import HeaderMenu from '@/components/layout/headerMenu.vue'
 import LogoutButton from '@/components/layout/logoutButton.vue'

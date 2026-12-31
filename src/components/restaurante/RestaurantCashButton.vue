@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPrivateCurrency } from '@/utils/monetaryVisibility'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, ref, watch } from 'vue'
 import { LoaderCircle, Plus, Wallet } from 'lucide-vue-next'
@@ -255,8 +256,8 @@ watch(
           <span class="text-muted-foreground">Numerário esperado</span
           ><strong class="mt-1 block">{{
             caixa
-              ? caixa.saldoEsperado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-              : 'R$ 0,00'
+              ? formatPrivateCurrency(caixa.saldoEsperado)
+              : formatPrivateCurrency(0)
           }}</strong>
         </div>
         <label class="grid gap-1.5 text-sm font-medium"

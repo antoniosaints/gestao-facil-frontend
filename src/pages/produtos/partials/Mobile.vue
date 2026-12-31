@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
@@ -9,7 +12,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { ProdutoRepository, ProdutoVarianteRepository } from '@/repositories/produto-repository'
 import { useProdutoStore } from '@/stores/produtos/useProduto'
 import type { ProdutoBase, ProdutoVariante } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -248,7 +251,7 @@ useMobileFilterFeedback(searchQuery)
 </script>
 
 <template>
-  <div class="mt-2 flex flex-col gap-2">
+  <div v-table-text-tooltips class="mt-2 flex flex-col gap-2">
     <div class="flex min-h-7 items-center gap-2 text-xs text-muted-foreground" role="status" aria-live="polite" aria-atomic="true">
       <template v-if="loading"><RefreshCw class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />{{ dataMobile.length ? 'Atualizando produtos…' : 'Carregando produtos…' }}</template>
       <span v-else-if="!error">Página {{ currentPage }} de {{ Math.max(1, totalPages) }}</span>
@@ -285,7 +288,7 @@ useMobileFilterFeedback(searchQuery)
           <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
             <div class="min-w-0 truncate text-sm font-semibold dark:text-white">{{ row.Uid || `#${row.id}` }}</div>
             <div class="shrink-0 whitespace-nowrap text-sm text-green-700 dark:text-green-400">
-              {{ formatCurrencyBR(Number((row as ProdutoBase).preco || 0)) }}
+              {{ privateCurrency(Number((row as ProdutoBase).preco || 0)) }}
             </div>
           </div>
 
@@ -358,7 +361,7 @@ useMobileFilterFeedback(searchQuery)
           <div class="flex justify-between gap-3">
             <div class="text-sm font-semibold dark:text-white">{{ row.Uid || `#${row.id}` }}</div>
             <div class="text-sm text-green-700 dark:text-green-400">
-              {{ formatCurrencyBR(Number((row as ProdutoVariante).preco || 0)) }}
+              {{ privateCurrency(Number((row as ProdutoVariante).preco || 0)) }}
             </div>
           </div>
 

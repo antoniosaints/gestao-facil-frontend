@@ -180,6 +180,10 @@ export interface Contas {
 }
 
 export interface Usuarios {
+  perfilAcessoId?: number | null
+  PerfilAcesso?: { id: number; nome: string; codigoPadrao?: PermissaoUsuario | null; ativo: boolean; versao?: number } | null
+  perfilPersonalizado?: boolean
+  permissoesEfetivas?: string[]
   id?: number
   nome: string
   email: string

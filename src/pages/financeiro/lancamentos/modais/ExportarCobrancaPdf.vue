@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 
 import { computed, ref, watch } from 'vue'
@@ -12,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ContaRepository } from '@/repositories/conta-repository'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import type { LancamentoFinanceiro, ParcelaFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR, formatParcelaLabel } from '@/utils/formatters'
+import { formatParcelaLabel } from '@/utils/formatters'
 import { useToast } from 'vue-toastification'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -164,7 +166,7 @@ async function exportar() {
               <span class="block truncate text-sm font-medium">{{ parcela.descricao || formatParcelaLabel(parcela.numero, lancamento.parcelas?.length, 'numero') }}</span>
               <span class="text-xs text-muted-foreground">Vencimento: {{ formatFinancialDate(parcela.vencimento) }}</span>
             </span>
-            <span class="text-sm font-semibold">{{ formatCurrencyBR(Number(parcela.valor || 0)) }}</span>
+            <span class="text-sm font-semibold">{{ privateCurrency(Number(parcela.valor || 0)) }}</span>
           </label>
           <p v-if="!parcelas.length" class="px-3 py-6 text-center text-sm text-muted-foreground">
             Este lançamento não possui parcelas para exportar.
@@ -172,8 +174,8 @@ async function exportar() {
         </div>
 
         <div class="rounded-md bg-muted px-3 py-2 text-sm">
-          <div class="flex justify-between gap-3"><span>Total selecionado</span><strong>{{ formatCurrencyBR(totalSelecionado) }}</strong></div>
-          <div v-if="parcelaIds.length !== parcelas.length" class="mt-1 flex justify-between gap-3 text-xs text-muted-foreground"><span>Total de todas as parcelas</span><span>{{ formatCurrencyBR(totalLancamento) }}</span></div>
+          <div class="flex justify-between gap-3"><span>Total selecionado</span><strong>{{ privateCurrency(totalSelecionado) }}</strong></div>
+          <div v-if="parcelaIds.length !== parcelas.length" class="mt-1 flex justify-between gap-3 text-xs text-muted-foreground"><span>Total de todas as parcelas</span><span>{{ privateCurrency(totalLancamento) }}</span></div>
         </div>
       </section>
 

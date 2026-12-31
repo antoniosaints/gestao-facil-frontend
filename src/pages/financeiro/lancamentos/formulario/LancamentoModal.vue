@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
 import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
 
@@ -26,7 +28,7 @@ import { moneyMaskOptions } from '@/lib/imaska'
 import type { ClientesFornecedores, FormularioLancamento } from '@/types/schemas'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { POSITION, useToast } from 'vue-toastification'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 import { useClientesStore } from '@/stores/clientes/useClientes'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { IaRepository, isIaQuotaError } from '@/repositories/ia-repository'
@@ -484,7 +486,7 @@ watch(
         for="ignorarLancamentoCalculos"
         class="flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium dark:bg-card-dark"
       >
-        <Switch id="ignorarLancamentoCalculos" v-model="store.form.ignorado" :disabled="salvando || Boolean(cartaoCreditoId)" aria-label="Ignorar nos cálculos" />
+        <Switch id="ignorarLancamentoCalculos" v-model="store.form.ignorado" :disabled="salvando || Boolean(cartaoCreditoId) || (storeUi.can?.('financeiro:ignorar_financeiro') === false)" aria-label="Ignorar nos cálculos" />
         <span class="whitespace-nowrap sm:hidden">Ignorar</span>
         <span class="hidden whitespace-nowrap sm:inline">Ignorar nos cálculos</span>
       </label>
@@ -767,7 +769,7 @@ watch(
                 >
                   <div class="flex items-center">
                     <label class="relative inline-flex cursor-pointer items-center">
-                      <Switch id="lancamentoEfetivadoTotal" v-model="params.lancamentoEfetivado" :disabled="Boolean(cartaoCreditoId)" />
+                      <Switch id="lancamentoEfetivadoTotal" v-model="params.lancamentoEfetivado" :disabled="Boolean(cartaoCreditoId) || (storeUi.can?.('financeiro:efetivar_financeiro') === false)" />
                       <span class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300"
                         >{{ criarContrapartida ? 'Efetivar ambos' : 'Efetivado' }}</span
                       >
@@ -786,7 +788,7 @@ watch(
                 >
                   <div class="flex items-center">
                     <label class="relative inline-flex cursor-pointer items-center">
-                      <Switch id="temEntradaLancamento" v-model="params.hasEntrada" :disabled="Boolean(cartaoCreditoId)" />
+                      <Switch id="temEntradaLancamento" v-model="params.hasEntrada" :disabled="Boolean(cartaoCreditoId) || (storeUi.can?.('financeiro:efetivar_financeiro') === false)" />
                       <span class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">
                         {{ params.hasEntrada ? 'Sim' : 'Não' }}
                       </span>
@@ -1072,19 +1074,19 @@ watch(
           <div class="flex flex-col rounded-md border bg-gray-50 px-4 py-2 dark:bg-gray-900">
             <span class="text-muted-foreground">{{ criarContrapartida ? 'Resumo dos dois lançamentos' : 'Resumo do lançamento' }}</span>
             <div v-if="criarContrapartida" class="my-2 grid gap-1 text-sm">
-              <span class="font-medium text-emerald-700 dark:text-emerald-400">Receita: +{{ formatCurrencyBR(totalResumo) }}</span>
-              <span class="font-medium text-rose-700 dark:text-rose-400">Despesa: −{{ formatCurrencyBR(totalResumo) }}</span>
+              <span class="font-medium text-emerald-700 dark:text-emerald-400">Receita: +{{ privateCurrency(totalResumo) }}</span>
+              <span class="font-medium text-rose-700 dark:text-rose-400">Despesa: −{{ privateCurrency(totalResumo) }}</span>
               <span class="text-xs text-muted-foreground">Variação de saldo: R$ 0,00 quando os dois forem efetivados na mesma conta.</span>
               <span v-if="isRecorrente" class="text-xs text-muted-foreground">Cada registro terá sua própria recorrência; as baixas e gerações futuras serão independentes.</span>
             </div>
             <span class="text-sm">
               {{ criarContrapartida ? (isRecorrente ? 'Total gerado por lançamento' : 'Valor de cada lançamento') : isRecorrente ? 'Total gerado agora' : 'Total previsto' }}:
-              {{ formatCurrencyBR(totalResumo) }}
+              {{ privateCurrency(totalResumo) }}
             </span>
 
             <template v-if="isRecorrente">
               <span class="text-sm">
-                Ocorrência {{ descricaoFrequencia }} de {{ formatCurrencyBR(valorParcelaResumo) }}
+                Ocorrência {{ descricaoFrequencia }} de {{ privateCurrency(valorParcelaResumo) }}
               </span>
               <span class="text-sm">
                 Mantendo {{ ocorrenciasIniciais }} parcela(s) em aberto (máx.
@@ -1102,15 +1104,15 @@ watch(
               </span>
             </template>
             <span v-if="desconto && !descontoDesabilitado" class="text-sm"
-              >Desconto aplicado: {{ formatCurrencyBR(desconto) }}</span
+              >Desconto aplicado: {{ privateCurrency(desconto) }}</span
             >
             <span v-if="params.metodo === 'PARCELADO' && params.hasEntrada" class="text-sm">
-              Entrada de: {{ formatCurrencyBR(store.form.valorEntrada) }}
+              Entrada de: {{ privateCurrency(store.form.valorEntrada) }}
             </span>
             <span v-if="params.metodo === 'PARCELADO'" class="text-sm">
               {{ params.hasEntrada ? 'Mais' : 'Em' }} {{ store.form.parcelas }} parcela(s)
               {{ store.form.modoValorParcelamento === 'FIXO_PARCELA' ? 'fixas' : '' }} de:
-              {{ formatCurrencyBR(valorParcelaResumo) }}
+              {{ privateCurrency(valorParcelaResumo) }}
             </span>
             <span v-if="params.metodo === 'PARCELADO'" class="text-sm capitalize">
               Periodicidade: {{ descricaoPeriodo }}

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -35,7 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR, formatPaymentMethodLabel, formatParcelaLabel } from '@/utils/formatters'
+import { formatPaymentMethodLabel, formatParcelaLabel } from '@/utils/formatters'
 import type { ParcelaAcompanhamento } from './parcelaAcompanhamento'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -148,7 +150,7 @@ const referencia = computed(() =>
                 parcela.ignorado && 'line-through opacity-70',
               ]"
             >
-              {{ receita ? '+' : '−' }}{{ formatCurrencyBR(parcela.valor) }}
+              {{ receita ? '+' : '−' }}{{ privateCurrency(parcela.valor) }}
             </p>
           </div>
           <div class="min-w-0 pb-0.5 sm:text-right">

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { Gift, Copy, Check, Users, Wallet } from 'lucide-vue-next'
@@ -76,7 +78,7 @@ onMounted(load)
               <Wallet class="h-4 w-4" /> Seu crédito acumulado
             </div>
             <div class="mt-1 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">
-              {{ formatCurrencyBR(info.creditoIndicacao) }}
+              {{ privateCurrency(info.creditoIndicacao) }}
             </div>
             <p class="mt-1 text-xs text-muted-foreground">Abate automaticamente da próxima mensalidade.</p>
           </div>

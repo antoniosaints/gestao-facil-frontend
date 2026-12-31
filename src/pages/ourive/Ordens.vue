@@ -2,7 +2,7 @@
 import { AppTooltip } from '@/components/ui/tooltip'
 import { includesSearchText } from '@/utils/searchText'
 
-import { computed, h, onMounted, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -10,6 +10,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ClipboardList,
+  CalendarDays,
+  CheckCheck,
+  CircleX,
   Clock3,
   Columns3,
   Eye,
@@ -22,6 +25,16 @@ import {
   Wrench,
 } from 'lucide-vue-next'
 import DataTable from '@/components/tabela/DataTable.vue'
+import BadgeCell from '@/components/tabela/BadgeCell.vue'
+import EntityLink from '@/components/navigation/EntityLink.vue'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { ouriveColumns } from './listingPresentation'
 import Select2AjaxCreate from '@/components/formulario/Select2AjaxCreate.vue'
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import { Button } from '@/components/ui/button'
@@ -59,8 +72,57 @@ const predefinicoes = ref<{
 }>({ pecas: [], metais: [] })
 const ourives = ref<Array<{ id: number; nome: string; papeis: string[] }>>([])
 const tableUpdate = ref(0)
+const tableLoading = ref(false)
+const tableFilters = reactive({ status: '', tipo: '', update: 0 })
+const selectedStatus = computed({
+  get: () => tableFilters.status || 'TODOS',
+  set: (value: string) => {
+    tableFilters.status = value === 'TODOS' ? '' : value
+  },
+})
+const selectedType = computed({
+  get: () => tableFilters.tipo || 'TODOS',
+  set: (value: string) => {
+    tableFilters.tipo = value === 'TODOS' ? '' : value
+  },
+})
+function refreshOrders() {
+  tableUpdate.value++
+  void loadOrders()
+}
+function openOrder(order: any) {
+  void router.push({ name: 'ourive-ordem', params: { id: order.id } })
+}
+const orderRowAction = {
+  label: (order: any) => `Abrir ordem ${order.codigoRastreio}`,
+  onClick: openOrder,
+}
+const orderStatusColors = {
+  RECEBIDA: 'gray',
+  ORCAMENTO: 'blue',
+  AGUARDANDO_MATERIAL: 'orange',
+  PRONTA_PRODUCAO: 'cyan',
+  PRODUCAO: 'yellow',
+  FINALIZADA: 'violet',
+  REVISAO: 'purple',
+  PRONTA_ENTREGA: 'cyan',
+  ENTREGUE: 'green',
+  RECUSADA: 'orange',
+  CANCELADA: 'red',
+} as const
+const dateLabel = (value: string | null) =>
+  value && Number.isFinite(new Date(value).getTime())
+    ? new Date(value).toLocaleDateString('pt-BR')
+    : '—'
+function overdue(order: any) {
+  if (!order.prazoPrevisto || ['ENTREGUE', 'CANCELADA', 'RECUSADA'].includes(order.status))
+    return false
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return new Date(order.prazoPrevisto).getTime() < today.getTime()
+}
 const canReceive = ui.hasOuriveCapability('RECEBER')
-const isAdmin = computed(() => hasPermission(ui.usuarioLogged, 4))
+const isAdmin = computed(() => hasPermission(ui.usuarioLogged, 4, 'ourive:configurar'))
 type TipoNovaOrdem = 'CONSERTO' | 'ENCOMENDA'
 type OuriveOrderStatus =
   | 'RECEBIDA'
@@ -267,80 +329,159 @@ async function removeOrder(order: any) {
   }
 }
 
-const columns: ColumnDef<any>[] = [
+const columns: ColumnDef<any>[] = ouriveColumns([
   {
     accessorKey: 'codigoRastreio',
-    header: 'Código',
+    header: 'Ordem',
+    enableHiding: false,
     cell: ({ row }) =>
-      h('span', { class: 'font-semibold whitespace-nowrap' }, row.original.codigoRastreio),
+      h('div', { class: 'min-w-28 space-y-0.5' }, [
+        h(
+          Button,
+          {
+            variant: 'link',
+            class: 'h-auto gap-1.5 p-0 text-sm font-semibold',
+            onClick: () => openOrder(row.original),
+          },
+          () => [
+            h(ClipboardList, { class: 'size-3.5', 'aria-hidden': true }),
+            row.original.codigoRastreio,
+          ],
+        ),
+        h(
+          'p',
+          { class: 'text-xs text-muted-foreground' },
+          row.original.tipo === 'ENCOMENDA' ? 'Encomenda' : 'Conserto',
+        ),
+      ]),
   },
   {
     id: 'cliente',
     header: 'Cliente',
+    enableSorting: false,
     cell: ({ row }) =>
-      h('div', { class: 'min-w-[190px]' }, [
-        h(
-          'p',
-          { class: 'font-medium' },
-          row.original.ordemServico?.Cliente?.nome || 'Cliente não informado',
-        ),
-        h(
-          'p',
-          { class: 'max-w-[280px] truncate text-xs text-muted-foreground' },
-          row.original.ordemServico?.descricao || 'Sem solicitação',
-        ),
+      h('div', { class: 'min-w-40 max-w-64 truncate font-medium' }, [
+        h(EntityLink, {
+          kind: 'cliente',
+          recordId: row.original.ordemServico?.Cliente?.id ?? row.original.ordemServico?.clienteId,
+          label: row.original.ordemServico?.Cliente?.nome || 'Cliente não informado',
+        }),
       ]),
+  },
+  {
+    id: 'descricao',
+    header: 'Solicitação',
+    enableSorting: false,
+    cell: ({ row }) =>
+      h(
+        'p',
+        { class: 'max-w-72 truncate text-sm text-muted-foreground' },
+        row.original.ordemServico?.descricao || 'Sem solicitação',
+      ),
   },
   {
     accessorKey: 'status',
     header: 'Status',
     cell: ({ row }) =>
-      h(Badge, { variant: row.original.status === 'ENTREGUE' ? 'default' : 'secondary' }, () =>
-        label(row.original.status),
+      h(BadgeCell, {
+        label: label(row.original.status),
+        color: orderStatusColors[row.original.status as OuriveOrderStatus] || 'gray',
+        icon:
+          row.original.status === 'ENTREGUE'
+            ? CheckCheck
+            : row.original.status === 'CANCELADA'
+              ? CircleX
+              : Clock3,
+        capitalize: false,
+        size: 'sm',
+      }),
+  },
+  {
+    accessorKey: 'prazoPrevisto',
+    header: 'Prazo de entrega',
+    cell: ({ row }) =>
+      h(
+        AppTooltip,
+        { text: overdue(row.original) ? 'Prazo de entrega vencido' : undefined },
+        {
+          default: () =>
+            h(
+              'span',
+              {
+                class: [
+                  'inline-flex items-center gap-1.5 text-xs tabular-nums',
+                  overdue(row.original) ? 'font-medium text-destructive' : 'text-muted-foreground',
+                ],
+              },
+              [
+                h(CalendarDays, { class: 'size-3.5', 'aria-hidden': true }),
+                dateLabel(row.original.prazoPrevisto),
+              ],
+            ),
+        },
       ),
   },
   {
     accessorKey: 'updatedAt',
     header: 'Atualizada em',
-    cell: ({ row }) => new Date(row.original.updatedAt).toLocaleDateString('pt-BR'),
+    cell: ({ row }) =>
+      h(
+        'span',
+        { class: 'text-xs tabular-nums text-muted-foreground' },
+        dateLabel(row.original.updatedAt),
+      ),
   },
   {
     id: 'acoes',
     header: 'Ações',
     enableHiding: false,
+    enableSorting: false,
     cell: ({ row }) =>
-      h('div', { class: 'flex justify-end gap-2' }, [
+      h('div', { class: 'flex justify-end gap-1.5' }, [
         h(
-          Button,
+          AppTooltip,
+          { text: 'Abrir detalhes da ordem' },
           {
-            variant: 'outline',
-            size: 'sm',
-            onClick: () => router.push({ name: 'ourive-ordem', params: { id: row.original.id } }),
+            default: () =>
+              h(
+                Button,
+                { variant: 'outline', size: 'sm', onClick: () => openOrder(row.original) },
+                () => [h(Eye, { class: 'size-4', 'aria-hidden': true }), 'Abrir'],
+              ),
           },
-          () => [h(Eye, { class: 'mr-1 h-4 w-4' }), 'Abrir'],
         ),
         isAdmin.value
           ? h(
-              Button,
+              AppTooltip,
+              { text: 'Apagar ordem de serviço' },
               {
-                variant: 'outline',
-                size: 'icon',
-                class:
-                  'border-destructive/50 text-destructive hover:bg-destructive hover:text-destructive-foreground',
-                ariaLabel: 'Apagar ordem',
-                onClick: () => removeOrder(row.original),
+                default: () =>
+                  h(
+                    Button,
+                    {
+                      variant: 'ghost',
+                      size: 'icon',
+                      class:
+                        'size-8 text-destructive hover:bg-destructive/10 hover:text-destructive',
+                      'aria-label': `Apagar ordem ${row.original.codigoRastreio}`,
+                      onClick: () => removeOrder(row.original),
+                    },
+                    () => h(Trash2, { class: 'size-4', 'aria-hidden': true }),
+                  ),
               },
-              () => h(Trash2, { class: 'h-4 w-4' }),
             )
           : null,
       ]),
   },
-]
+])
 const filteredOrders = computed(() => {
   const term = ordersSearch.value.trim().toLocaleLowerCase('pt-BR')
   return term
     ? orders.value.filter((order) =>
-        includesSearchText(`${order.codigoRastreio} ${order.ordemServico?.Cliente?.nome || ''} ${order.ordemServico?.descricao || ''}`, term),
+        includesSearchText(
+          `${order.codigoRastreio} ${order.ordemServico?.Cliente?.nome || ''} ${order.ordemServico?.descricao || ''}`,
+          term,
+        ),
       )
     : orders.value
 })
@@ -403,7 +544,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="space-y-5">
+  <section class="operations-workspace space-y-5">
     <div class="flex flex-col justify-between gap-3 md:flex-row md:items-end">
       <div>
         <h2 class="flex items-center gap-2 text-2xl font-bold">
@@ -423,6 +564,7 @@ onMounted(() => {
             variant="ghost"
             class="h-7 w-7"
             :class="visualizacao === 'lista' ? 'bg-muted' : ''"
+            :aria-pressed="visualizacao === 'lista'"
             aria-label="Visualizar em lista"
             @click="alterarVisualizacao('lista')"
             ><TableProperties class="h-4 w-4"
@@ -432,19 +574,19 @@ onMounted(() => {
             variant="ghost"
             class="h-7 w-7"
             :class="visualizacao === 'kanban' ? 'bg-muted' : ''"
+            :aria-pressed="visualizacao === 'kanban'"
             aria-label="Visualizar em kanban"
             @click="alterarVisualizacao('kanban')"
             ><Columns3 class="h-4 w-4"
           /></Button>
         </div>
         <Button
-          v-if="visualizacao === 'kanban'"
           variant="outline"
           size="icon"
           class="hidden h-9 w-9 md:inline-flex"
-          :disabled="ordersLoading"
+          :disabled="ordersLoading || tableLoading"
           aria-label="Atualizar ordens"
-          @click="loadOrders()"
+          @click="refreshOrders"
           ><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': ordersLoading }"
         /></Button>
         <Button v-if="canReceive" @click="openNewOrder"
@@ -458,8 +600,38 @@ onMounted(() => {
         :key="tableUpdate"
         :columns="columns"
         api="/v1/ourive/ordens"
-        :filters="{ update: tableUpdate }"
-      />
+        :filters="tableFilters"
+        :row-action="orderRowAction"
+        search-placeholder="Buscar ordem, cliente ou solicitação…"
+        empty-title="Nenhuma ordem encontrada"
+        empty-description="Ajuste a busca ou os filtros. As ordens recebidas aparecerão aqui."
+        record-label="ordens"
+        @loading-change="tableLoading = $event"
+      >
+        <template #filters>
+          <Select v-model="selectedStatus"
+            ><SelectTrigger
+              class="w-full sm:w-48 sm:shrink-0"
+              aria-label="Filtrar status das ordens"
+              ><SelectValue placeholder="Todos os status" /></SelectTrigger
+            ><SelectContent
+              ><SelectItem value="TODOS">Todos os status</SelectItem
+              ><SelectItem v-for="status in kanbanStatuses" :key="status" :value="status">{{
+                statusLabels[status]
+              }}</SelectItem></SelectContent
+            ></Select
+          >
+          <Select v-model="selectedType"
+            ><SelectTrigger class="w-full sm:w-44 sm:shrink-0" aria-label="Filtrar tipo de ordem"
+              ><SelectValue placeholder="Todos os tipos" /></SelectTrigger
+            ><SelectContent
+              ><SelectItem value="TODOS">Todos os tipos</SelectItem
+              ><SelectItem value="CONSERTO">Conserto</SelectItem
+              ><SelectItem value="ENCOMENDA">Encomenda</SelectItem></SelectContent
+            ></Select
+          >
+        </template>
+      </DataTable>
     </div>
 
     <div v-else class="hidden space-y-4 md:block">
@@ -492,12 +664,10 @@ onMounted(() => {
               }}</Badge>
               <AppTooltip v-if="canReceive && status === 'RECEBIDA'" text="Nova ordem recebida">
                 <Button
-
                   size="icon"
                   variant="ghost"
                   class="h-7 w-7"
                   aria-label="Adicionar nova ordem recebida"
-
                   @click="openNewOrder"
                   ><Plus class="h-4 w-4"
                 /></Button>
@@ -584,9 +754,13 @@ onMounted(() => {
                 {{ order.ordemServico?.Cliente?.nome || 'Cliente não informado' }}
               </p>
             </div>
-            <Badge :variant="order.status === 'ENTREGUE' ? 'default' : 'secondary'">{{
-              label(order.status)
-            }}</Badge>
+            <BadgeCell
+              :label="label(order.status)"
+              :color="orderStatusColors[order.status as OuriveOrderStatus] || 'gray'"
+              :icon="order.status === 'ENTREGUE' ? CheckCheck : Clock3"
+              :capitalize="false"
+              size="sm"
+            />
           </div>
           <p class="mt-3 line-clamp-2 text-sm">
             {{ order.ordemServico?.descricao || 'Sem solicitação' }}
@@ -752,11 +926,11 @@ onMounted(() => {
                       placeholder="Peça a produzir"
                     />
                     <AppTooltip text="Salvar tipo de peça">
-                      <Button aria-label="Salvar tipo de peça"
+                      <Button
+                        aria-label="Salvar tipo de peça"
                         type="button"
                         size="icon"
                         variant="outline"
-
                         @click="savePreset('PECA', piece.descricao)"
                         ><Plus class="h-4 w-4"
                       /></Button>
@@ -769,11 +943,11 @@ onMounted(() => {
                       placeholder="Metal desejado (ex.: ouro 18k)"
                     />
                     <AppTooltip text="Salvar metal">
-                      <Button aria-label="Salvar metal"
+                      <Button
+                        aria-label="Salvar metal"
                         type="button"
                         size="icon"
                         variant="outline"
-
                         @click="savePreset('METAL', piece.metal)"
                         ><Plus class="h-4 w-4"
                       /></Button>
@@ -879,11 +1053,11 @@ onMounted(() => {
                       placeholder="Descrição da peça"
                     />
                     <AppTooltip text="Salvar tipo de peça">
-                      <Button aria-label="Salvar tipo de peça"
+                      <Button
+                        aria-label="Salvar tipo de peça"
                         type="button"
                         size="icon"
                         variant="outline"
-
                         @click="savePreset('PECA', piece.descricao)"
                         ><Plus class="h-4 w-4"
                       /></Button>
@@ -896,11 +1070,11 @@ onMounted(() => {
                       placeholder="Metal (ex.: ouro 18k)"
                     />
                     <AppTooltip text="Salvar metal">
-                      <Button aria-label="Salvar metal"
+                      <Button
+                        aria-label="Salvar metal"
                         type="button"
                         size="icon"
                         variant="outline"
-
                         @click="savePreset('METAL', piece.metal)"
                         ><Plus class="h-4 w-4"
                       /></Button>

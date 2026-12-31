@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -253,7 +255,7 @@ onMounted(() => carregar())
       <Card class="rounded-xl border-rose-500/30 bg-rose-500/5">
         <CardContent class="flex items-center gap-3 p-4">
           <span class="rounded-lg bg-rose-500/10 p-2 text-rose-600"><CircleDollarSign class="h-5 w-5" /></span>
-          <div><p class="text-xs text-muted-foreground">Valor pendente</p><p class="text-xl font-bold">{{ formatCurrencyBR(dashboard.agora.valorPendente) }}</p></div>
+          <div><p class="text-xs text-muted-foreground">Valor pendente</p><p class="text-xl font-bold">{{ privateCurrency(dashboard.agora.valorPendente) }}</p></div>
         </CardContent>
       </Card>
     </section>
@@ -266,8 +268,8 @@ onMounted(() => carregar())
         <CardContent class="p-4">
           <span class="inline-flex rounded-lg p-2" :class="card.color"><component :is="card.icon" class="h-5 w-5" /></span>
           <p class="mt-3 text-xs text-muted-foreground">{{ card.titulo }}</p>
-          <p class="text-xl font-bold tracking-tight text-foreground md:text-2xl">{{ card.valor }}</p>
-          <p class="mt-1 text-xs text-muted-foreground">{{ card.detalhe }}</p>
+          <p class="text-xl font-bold tracking-tight text-foreground md:text-2xl">{{ maskMonetaryText(card.valor) }}</p>
+          <p class="mt-1 text-xs text-muted-foreground">{{ maskMonetaryText(card.detalhe) }}</p>
         </CardContent>
       </Card>
     </section>
@@ -319,7 +321,7 @@ onMounted(() => carregar())
         <CardHeader><CardTitle class="text-base">Serviços mais reservados</CardTitle></CardHeader>
         <CardContent class="space-y-3">
           <div v-for="(item, index) in dashboard.topServicos" :key="item.nome" class="flex items-center justify-between gap-3 rounded-lg border p-3">
-            <div class="flex min-w-0 items-center gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">{{ index + 1 }}</span><div class="min-w-0"><p class="truncate text-sm font-medium">{{ item.nome }}</p><p class="text-xs text-muted-foreground">{{ formatCurrencyBR(item.receita) }} recebido</p></div></div>
+            <div class="flex min-w-0 items-center gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary">{{ index + 1 }}</span><div class="min-w-0"><p class="truncate text-sm font-medium">{{ item.nome }}</p><p class="text-xs text-muted-foreground">{{ privateCurrency(item.receita) }} recebido</p></div></div>
             <span class="text-sm font-semibold">{{ item.reservas }}</span>
           </div>
           <p v-if="!dashboard.topServicos.length" class="py-12 text-center text-sm text-muted-foreground">Sem serviços no período.</p>

@@ -187,7 +187,7 @@ async function submit() {
         >
           <label class="mb-1 block text-sm font-medium">
             Cliente para boleto
-            <button type="button" class="px-2 text-blue-500" @click="storeClientes.openSave">+ Novo</button>
+            <button type="button" class="px-2 text-primary" @click="storeClientes.openSave">+ Novo</button>
           </label>
           <Select2Ajax
             v-model="store.checkoutForm.clienteId"

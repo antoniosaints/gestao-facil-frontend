@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
@@ -8,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { ContaRepository, type FaturaContaAdmin } from '@/repositories/conta-repository'
-import { formatCurrencyBR, formatDateToPtBR } from '@/utils/formatters'
+import { formatDateToPtBR } from '@/utils/formatters'
 import { CalendarClock, CircleDollarSign, FileCog } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -91,7 +93,7 @@ async function submit() {
           <div class="rounded-lg border border-border/70 bg-background/70 p-3">
             <div class="text-[11px] uppercase tracking-wide text-muted-foreground">Valor</div>
             <div class="mt-1 text-sm font-medium text-foreground">
-              {{ formatCurrencyBR(fatura?.valor || 0) }}
+              {{ privateCurrency(fatura?.valor || 0) }}
             </div>
             <div class="mt-1 text-xs text-muted-foreground">
               Criada em {{ fatura?.criadoEm ? formatDateToPtBR(fatura.criadoEm) : '-' }}

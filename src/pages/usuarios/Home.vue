@@ -6,11 +6,15 @@ import { clearFilterValues } from '@/utils/filterFeedback'
 import Tabela from './tabela/Tabela.vue';
 import Mobile from './tabela/Mobile.vue';
 import { useUiStore } from '@/stores/ui/uiStore';
-import { BadgePlus, RotateCw, UserCog } from 'lucide-vue-next';
+import { BadgePlus, RotateCw, UserCog, ShieldCheck } from 'lucide-vue-next';
+import { ref } from 'vue'
+import PerfisModal from './modais/PerfisModal.vue'
+import { canPerform } from '@/hooks/authorize'
 import UsuarioModal from './modais/UsuarioModal.vue';
 import { useUsuarioStore } from '@/stores/usuarios/useUsuarios';
 const store = useUsuarioStore();
 const uiStore = useUiStore()
+const openProfiles = ref(false)
 
 const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), clear: () => { clearFilterValues(store.filters); store.updateTable() },
 })
@@ -26,8 +30,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
                 </h2>
                 <p class="text-sm text-muted-foreground">Usuários cadastrados no sistema</p>
             </div>
-            <div class="justify-between gap-2 items-center hidden md:flex">
-                <button data-tour="novo-usuario" @click="store.openSave" class="bg-primary text-white px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
+            <div class="flex flex-wrap justify-between gap-2 items-center">
+                <button v-if="canPerform(uiStore.usuarioLogged, 'perfis:visualizar')" class="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm" @click="openProfiles = true"><ShieldCheck class="size-4" />Perfis</button>
+                <button v-if="canPerform(uiStore.usuarioLogged, 'usuarios:criar')" data-tour="novo-usuario" @click="store.openSave" class="bg-primary text-white px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
                     <BadgePlus class="h-5 w-5 inline-flex" /> <span class="hidden md:inline">Novo usuário</span>
                 </button>
                 <button @click="store.updateTable"
@@ -44,5 +49,6 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
             <Mobile />
         </div>
         <UsuarioModal />
+        <PerfisModal v-model:open="openProfiles" @changed="store.updateTable" />
     </div>
 </template>

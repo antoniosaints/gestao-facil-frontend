@@ -38,19 +38,19 @@ const toast = useToast()
 const busy = ref(false)
 const cancelOpen = ref(false)
 const deleteOpen = ref(false)
-const canDelete = computed(() => canManage.value && props.document.exclusaoPermitida === true)
+const canDelete = computed(() => hasPermission(ui.usuarioLogged, 4, 'notas_fiscais:excluir') && props.document.exclusaoPermitida === true)
 const showProcessing = computed(() => ['all', 'processing'].includes(props.section))
-const showFiles = computed(() => ['all', 'files'].includes(props.section))
+const showFiles = computed(() => hasPermission(ui.usuarioLogged, 3, 'notas_fiscais:exportar') && ['all', 'files'].includes(props.section))
 const showManagement = computed(() => ['all', 'management'].includes(props.section))
 const reason = ref('')
 const cancellationCode = ref('2')
 const canRead = computed(
-  () => ui.hasActiveModule('notas-fiscais') && hasPermission(ui.usuarioLogged, 3),
+  () => ui.hasActiveModule('notas-fiscais') && hasPermission(ui.usuarioLogged, 3, 'notas_fiscais:visualizar'),
 )
-const canManage = computed(() => canRead.value && hasPermission(ui.usuarioLogged, 4))
+const canManage = computed(() => canRead.value && hasPermission(ui.usuarioLogged, 4, 'notas_fiscais:emitir'))
 const canCancel = computed(
   () =>
-    canManage.value &&
+    hasPermission(ui.usuarioLogged, 4, 'notas_fiscais:cancelar') &&
     props.document.status === 'AUTORIZADA' &&
     !props.document.eventos?.some(
       (event) => event.tipo === 'CANCELAMENTO' && event.status === 'PROCESSANDO',
@@ -95,7 +95,7 @@ async function retry() {
 async function download(format: 'xml' | 'pdf') {
   if (
     busy.value ||
-    !canRead.value ||
+    !hasPermission(ui.usuarioLogged, 3, 'notas_fiscais:exportar') ||
     !(format === 'xml' ? props.document.xmlDisponivel : props.document.pdfDisponivel)
   )
     return
@@ -116,7 +116,7 @@ async function download(format: 'xml' | 'pdf') {
 }
 
 async function generatePdf() {
-  if (busy.value || !canRead.value || !props.document.pdfGeravel) return
+  if (busy.value || !hasPermission(ui.usuarioLogged, 3, 'notas_fiscais:exportar') || !props.document.pdfGeravel) return
   busy.value = true
   try {
     await NotasFiscaisRepository.gerarPdfNfse(props.document.id)

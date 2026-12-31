@@ -190,7 +190,7 @@
                   </p>
                   <p v-else class="text-xs text-gray-500 dark:text-gray-400">Estoque livre</p>
                   <p class="text-md font-bold text-green-600 dark:text-green-400">
-                    {{ formatCurrencyBR(p.preco) }}
+                    {{ privateCurrency(p.preco) }}
                   </p>
                 </div>
               </div>
@@ -313,10 +313,10 @@
                   </div>
                   <div class="text-right">
                     <p class="text-xs text-gray-500">
-                      {{ formatCurrencyBR(item.preco) }}
+                      {{ privateCurrency(item.preco) }}
                     </p>
                     <p class="font-bold text-sm">
-                      {{ formatCurrencyBR(Number(item.preco) * item.quantity) }}
+                      {{ privateCurrency(Number(item.preco) * item.quantity) }}
                     </p>
                   </div>
                 </div>
@@ -336,7 +336,7 @@
               </div>
               <div class="rounded-lg bg-background p-2">
                 <span class="block text-muted-foreground">Desconto</span>
-                <strong class="text-base text-red-500">{{ formatCurrencyBR(discount) }}</strong>
+                <strong class="text-base text-red-500">{{ privateCurrency(discount) }}</strong>
               </div>
               <div class="rounded-lg bg-background p-2">
                 <span class="block text-muted-foreground">Pagamento</span>
@@ -349,22 +349,22 @@
                 <span>{{ caixaStore.caixaAtivo?.codigo || 'Caixa fechado' }}</span>
               </div>
               <div class="mt-1 text-3xl font-black tracking-tight text-primary">
-                {{ formatCurrencyBR(total) }}
+                {{ privateCurrency(total) }}
               </div>
             </div>
           </div>
           <div v-else class="mb-2">
             <div class="flex justify-between text-sm">
               <span>Subtotal:</span>
-              <span id="subtotal">R$ {{ resumoVenda.subtotal.toFixed(2).replace('.', ',') }}</span>
+              <span id="subtotal">{{ maskMonetaryText(`R$ ${resumoVenda.subtotal.toFixed(2).replace('.', ',')}`) }}</span>
             </div>
             <div class="flex justify-between text-sm text-muted-foreground">
               <span>Desconto:</span>
-              <span id="discount">R$ {{ resumoVenda.discount.toFixed(2).replace('.', ',') }}</span>
+              <span id="discount">{{ maskMonetaryText(`R$ ${resumoVenda.discount.toFixed(2).replace('.', ',')}`) }}</span>
             </div>
             <div class="flex justify-between text-lg font-semibold">
               <span>Total:</span>
-              <span id="total">R$ {{ total.toFixed(2).replace('.', ',') }}</span>
+              <span id="total">{{ maskMonetaryText(`R$ ${total.toFixed(2).replace('.', ',')}`) }}</span>
             </div>
           </div>
 
@@ -432,7 +432,7 @@
               />
               <div class="flex justify-between text-sm font-medium">
                 <span>Troco:</span>
-                <span>{{ formatCurrencyBR(change) }}</span>
+                <span>{{ privateCurrency(change) }}</span>
               </div>
             </div>
             <div class="rounded-lg border border-dashed border-border bg-muted/20 p-3">
@@ -498,7 +498,7 @@
                   >
                     {{
                       saldoPagamentoDividido
-                        ? `Falta ${formatCurrencyBR(saldoPagamentoDividido)}`
+                        ? `Falta ${privateCurrency(saldoPagamentoDividido)}`
                         : 'Total informado'
                     }}
                   </span>
@@ -570,15 +570,15 @@
         <div class="rounded-lg border border-border bg-card p-3 text-sm">
           <div class="flex justify-between">
             <span>Total da venda</span>
-            <strong>{{ formatCurrencyBR(total) }}</strong>
+            <strong>{{ privateCurrency(total) }}</strong>
           </div>
           <div class="mt-1 flex justify-between text-muted-foreground">
             <span>{{ usandoPagamentoDividido ? 'Saldo no crediário' : 'Total da venda' }}</span>
-            <span>{{ formatCurrencyBR(valorCrediario) }}</span>
+            <span>{{ privateCurrency(valorCrediario) }}</span>
           </div>
           <div class="mt-1 flex justify-between text-muted-foreground">
             <span>Valor aproximado por parcela</span>
-            <span>{{ formatCurrencyBR(valorParcelaCrediario) }}</span>
+            <span>{{ privateCurrency(valorParcelaCrediario) }}</span>
           </div>
         </div>
         <div class="flex flex-wrap justify-end gap-2">
@@ -650,7 +650,7 @@
           <div>
             <p class="text-xs text-muted-foreground">Total da venda</p>
             <p class="text-2xl font-semibold tracking-tight">
-              {{ formatCurrencyBR(vendaRecibo?.total || 0) }}
+              {{ privateCurrency(vendaRecibo?.total || 0) }}
             </p>
           </div>
           <span
@@ -673,11 +673,11 @@
               <div>
                 <p class="break-words font-medium">{{ item.label }}</p>
                 <p class="mt-0.5 text-xs text-muted-foreground">
-                  {{ item.quantity }} × {{ formatCurrencyBR(item.unitPrice) }}
+                  {{ item.quantity }} × {{ privateCurrency(item.unitPrice) }}
                 </p>
               </div>
               <span class="shrink-0 whitespace-nowrap font-medium">{{
-                formatCurrencyBR(item.total)
+                privateCurrency(item.total)
               }}</span>
             </li>
           </ul>
@@ -696,22 +696,22 @@
         >
           <div class="flex justify-between">
             <dt>Subtotal</dt>
-            <dd>{{ formatCurrencyBR(vendaRecibo?.subtotal || 0) }}</dd>
+            <dd>{{ privateCurrency(vendaRecibo?.subtotal || 0) }}</dd>
           </div>
           <div v-if="(vendaRecibo?.discount || 0) > 0" class="flex justify-between">
             <dt>Desconto</dt>
-            <dd>− {{ formatCurrencyBR(vendaRecibo?.discount || 0) }}</dd>
+            <dd>− {{ privateCurrency(vendaRecibo?.discount || 0) }}</dd>
           </div>
           <div v-if="vendaRecibo?.paymentMethod === 'DINHEIRO'" class="flex justify-between">
             <dt>Recebido</dt>
-            <dd>{{ formatCurrencyBR(vendaRecibo?.receivedAmount || 0) }}</dd>
+            <dd>{{ privateCurrency(vendaRecibo?.receivedAmount || 0) }}</dd>
           </div>
           <div
             v-if="(vendaRecibo?.change || 0) > 0"
             class="flex justify-between font-medium text-foreground"
           >
             <dt>Troco</dt>
-            <dd>{{ formatCurrencyBR(vendaRecibo?.change || 0) }}</dd>
+            <dd>{{ privateCurrency(vendaRecibo?.change || 0) }}</dd>
           </div>
         </dl>
       </section>
@@ -880,17 +880,17 @@
         <div class="rounded-lg border border-dashed border-border bg-card/60 p-3 text-sm space-y-1">
           <div class="flex items-center justify-between text-muted-foreground">
             <span>Subtotal</span>
-            <span>{{ formatCurrencyBR(subtotal) }}</span>
+            <span>{{ privateCurrency(subtotal) }}</span>
           </div>
           <div class="flex items-center justify-between text-red-500 dark:text-red-400">
             <span>Desconto</span>
-            <span>- {{ formatCurrencyBR(discount) }}</span>
+            <span>- {{ privateCurrency(discount) }}</span>
           </div>
           <div
             class="flex items-center justify-between text-base font-bold border-t border-border pt-1"
           >
             <span>Novo total</span>
-            <span class="text-green-600 dark:text-green-400">{{ formatCurrencyBR(total) }}</span>
+            <span class="text-green-600 dark:text-green-400">{{ privateCurrency(total) }}</span>
           </div>
         </div>
 
@@ -943,7 +943,7 @@
           <div class="rounded-xl border bg-card p-3">
             <span class="text-xs text-muted-foreground">Saldo esperado</span>
             <strong class="mt-1 block text-md">{{
-              formatCurrencyBR(caixaStore.caixaAtivo?.saldoEsperado || 0)
+              privateCurrency(caixaStore.caixaAtivo?.saldoEsperado || 0)
             }}</strong>
           </div>
           <div class="rounded-xl border bg-card p-3">
@@ -953,7 +953,7 @@
           <div class="rounded-xl border bg-card p-3">
             <span class="text-xs text-muted-foreground">Total vendido</span>
             <strong class="mt-1 block text-md text-emerald-600">{{
-              formatCurrencyBR(totalVendidoTurno)
+              privateCurrency(totalVendidoTurno)
             }}</strong>
           </div>
           <div class="rounded-xl border bg-card p-3">
@@ -991,7 +991,7 @@
             <MonitorDown class="h-6 w-6" />
             <strong>Fechar caixa</strong>
             <span class="text-xs opacity-80">{{
-              formatCurrencyBR(caixaStore.caixaAtivo?.saldoEsperado || 0)
+              privateCurrency(caixaStore.caixaAtivo?.saldoEsperado || 0)
             }}</span>
           </button>
         </div>
@@ -1026,7 +1026,7 @@
                   :class="item.kind === 'SANGRIA' ? 'text-yellow-600' : 'text-emerald-600'"
                   class="whitespace-nowrap font-semibold"
                 >
-                  {{ formatCurrencyBR(item.valor || 0) }}
+                  {{ privateCurrency(item.valor || 0) }}
                 </span>
                 <Button
                   v-if="item.kind === 'VENDA' && item.venda"
@@ -1109,7 +1109,7 @@
                 </span>
               </span>
               <span class="text-sm font-semibold">{{
-                formatCurrencyBR(caixa.saldoEsperado || 0)
+                privateCurrency(caixa.saldoEsperado || 0)
               }}</span>
             </button>
           </div>
@@ -1173,6 +1173,8 @@
 </template>
 
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import {
@@ -1224,7 +1226,7 @@ import type {
   ProdutoVariante,
   Vendas,
 } from '@/types/schemas'
-import { formatCurrencyBR, formatPaymentMethodLabel, formatToNumberValue } from '@/utils/formatters'
+import { formatPaymentMethodLabel, formatToNumberValue } from '@/utils/formatters'
 import { moneyMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 import { resolveFileUrl } from '@/utils/fileUrl'

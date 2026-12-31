@@ -17,7 +17,7 @@
       <Card v-for="card in statusCards" :key="card.label"
         ><CardHeader class="pb-2"
           ><CardDescription>{{ card.label }}</CardDescription
-          ><CardTitle class="text-3xl">{{ card.value }}</CardTitle></CardHeader
+          ><CardTitle class="text-3xl">{{ maskMonetaryText(card.value) }}</CardTitle></CardHeader
         ></Card
       >
     </div>
@@ -162,7 +162,7 @@
       <CardContent v-if="reportData" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
         ><div v-for="item in reportCards" :key="item.label" class="rounded-xl border p-4">
           <p class="text-xs text-muted-foreground">{{ item.label }}</p>
-          <p class="mt-1 text-xl font-bold">{{ item.value }}</p>
+          <p class="mt-1 text-xl font-bold">{{ maskMonetaryText(item.value) }}</p>
         </div></CardContent
       >
     </Card>
@@ -298,8 +298,7 @@
             <div class="rounded-lg border p-3">
               <p class="text-xs text-muted-foreground">Orçamento atual</p>
               <p v-if="selected.orcamentos?.[0]" class="mt-1 font-medium">
-                Versão {{ selected.orcamentos[0].versao }} · R$
-                {{ selected.orcamentos[0].valorFinal }}
+                Versão {{ selected.orcamentos[0].versao }} · {{ maskMonetaryText(`R$ ${selected.orcamentos[0].valorFinal}`) }}
               </p>
               <p v-else class="mt-1 text-sm text-muted-foreground">Ainda não criado</p>
             </div>
@@ -361,6 +360,8 @@
 </template>
 
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useToast } from 'vue-toastification'

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed } from 'vue'
@@ -386,22 +389,22 @@ const maiorQuantidadeProduto = computed(() =>
         <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <div class="rounded-lg border bg-background p-3">
             <p class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Vendas brutas</p>
-            <p class="mt-1 text-lg font-bold tabular-nums">{{ formatCurrencyBR(resumo.totalBruto || 0) }}</p>
+            <p class="mt-1 text-lg font-bold tabular-nums">{{ privateCurrency(resumo.totalBruto || 0) }}</p>
             <p class="text-[11px] text-muted-foreground">Antes dos descontos</p>
           </div>
           <div class="rounded-lg border bg-background p-3">
             <p class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Descontos aplicados</p>
-            <p class="mt-1 text-lg font-bold tabular-nums text-rose-600">- {{ formatCurrencyBR(resumo.totalDescontos || 0) }}</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-rose-600">- {{ privateCurrency(resumo.totalDescontos || 0) }}</p>
             <p class="text-[11px] text-muted-foreground">Concedidos nas vendas</p>
           </div>
           <div class="rounded-lg border bg-background p-3">
             <p class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Vendas líquidas</p>
-            <p class="mt-1 text-lg font-bold tabular-nums text-emerald-600">{{ formatCurrencyBR(resumo.totalVendido || 0) }}</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-emerald-600">{{ privateCurrency(resumo.totalVendido || 0) }}</p>
             <p class="text-[11px] text-muted-foreground">{{ resumo.totalVendas || 0 }} venda(s) recebida(s)</p>
           </div>
           <div class="rounded-lg border border-primary/30 bg-primary/5 p-3">
             <p class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Resultado geral</p>
-            <p class="mt-1 text-lg font-bold tabular-nums text-primary">{{ formatCurrencyBR(resumo.resultadoGeral || 0) }}</p>
+            <p class="mt-1 text-lg font-bold tabular-nums text-primary">{{ privateCurrency(resumo.resultadoGeral || 0) }}</p>
             <p class="text-[11px] text-muted-foreground">Vendas + reforços − sangrias</p>
           </div>
         </div>
@@ -409,11 +412,11 @@ const maiorQuantidadeProduto = computed(() =>
         <div class="mt-3 grid gap-2 border-t pt-3 sm:grid-cols-2">
           <div class="flex items-center justify-between gap-3 rounded-lg bg-blue-500/5 px-3 py-2 text-sm">
             <span class="flex items-center gap-2 text-muted-foreground"><BanknoteArrowUp class="h-4 w-4 text-blue-600" /> Reforços</span>
-            <strong class="tabular-nums text-blue-600">+ {{ formatCurrencyBR(resumo.totalReforcos || 0) }}</strong>
+            <strong class="tabular-nums text-blue-600">+ {{ privateCurrency(resumo.totalReforcos || 0) }}</strong>
           </div>
           <div class="flex items-center justify-between gap-3 rounded-lg bg-amber-500/5 px-3 py-2 text-sm">
             <span class="flex items-center gap-2 text-muted-foreground"><BanknoteArrowDown class="h-4 w-4 text-amber-600" /> Sangrias</span>
-            <strong class="tabular-nums text-amber-600">- {{ formatCurrencyBR(resumo.totalSangrias || 0) }}</strong>
+            <strong class="tabular-nums text-amber-600">- {{ privateCurrency(resumo.totalSangrias || 0) }}</strong>
           </div>
         </div>
 
@@ -432,7 +435,7 @@ const maiorQuantidadeProduto = computed(() =>
                   <component :is="metodo.icon" class="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span class="truncate font-medium">{{ metodo.label }}</span>
                 </span>
-                <strong class="shrink-0 tabular-nums">{{ formatCurrencyBR(metodo.valor) }}</strong>
+                <strong class="shrink-0 tabular-nums">{{ privateCurrency(metodo.valor) }}</strong>
               </div>
               <div class="mt-2 flex items-center gap-2">
                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
@@ -459,14 +462,14 @@ const maiorQuantidadeProduto = computed(() =>
               <span class="flex items-center gap-2 text-muted-foreground">
                 <Wallet class="h-4 w-4" /> Saldo inicial (fundo de troco)
               </span>
-              <span class="font-medium tabular-nums">{{ formatCurrencyBR(conferencia.saldoInicial) }}</span>
+              <span class="font-medium tabular-nums">{{ privateCurrency(conferencia.saldoInicial) }}</span>
             </div>
             <div class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm">
               <span class="flex items-center gap-2 text-muted-foreground">
                 <Banknote class="h-4 w-4 text-emerald-600" /> Vendas em dinheiro
               </span>
               <span class="font-medium tabular-nums text-emerald-600">
-                + {{ formatCurrencyBR(conferencia.vendasDinheiro) }}
+                + {{ privateCurrency(conferencia.vendasDinheiro) }}
               </span>
             </div>
             <div class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm">
@@ -474,7 +477,7 @@ const maiorQuantidadeProduto = computed(() =>
                 <BanknoteArrowUp class="h-4 w-4 text-blue-600" /> Reforços
               </span>
               <span class="font-medium tabular-nums text-blue-600">
-                + {{ formatCurrencyBR(conferencia.reforcos) }}
+                + {{ privateCurrency(conferencia.reforcos) }}
               </span>
             </div>
             <div class="flex items-center justify-between gap-3 border-b bg-background px-3 py-2 text-sm">
@@ -482,7 +485,7 @@ const maiorQuantidadeProduto = computed(() =>
                 <BanknoteArrowDown class="h-4 w-4 text-amber-600" /> Sangrias
               </span>
               <span class="font-medium tabular-nums text-amber-600">
-                - {{ formatCurrencyBR(conferencia.sangrias) }}
+                - {{ privateCurrency(conferencia.sangrias) }}
               </span>
             </div>
             <div v-if="conferencia.ajustes !== 0"
@@ -491,21 +494,21 @@ const maiorQuantidadeProduto = computed(() =>
                 <Undo2 class="h-4 w-4" /> Estornos e ajustes
               </span>
               <span class="font-medium tabular-nums">
-                {{ conferencia.ajustes > 0 ? '+' : '-' }} {{ formatCurrencyBR(Math.abs(conferencia.ajustes)) }}
+                {{ conferencia.ajustes > 0 ? '+' : '-' }} {{ privateCurrency(Math.abs(conferencia.ajustes)) }}
               </span>
             </div>
             <div class="flex items-center justify-between gap-3 border-b bg-muted/40 px-3 py-2.5 text-sm">
               <span class="flex items-center gap-2 font-semibold">
                 <Target class="h-4 w-4 text-primary" /> Esperado na gaveta
               </span>
-              <strong class="tabular-nums">{{ formatCurrencyBR(conferencia.esperado) }}</strong>
+              <strong class="tabular-nums">{{ privateCurrency(conferencia.esperado) }}</strong>
             </div>
             <div class="flex items-center justify-between gap-3 bg-background px-3 py-2.5 text-sm">
               <span class="flex items-center gap-2 font-semibold">
                 <Coins class="h-4 w-4 text-primary" /> Contado no fechamento
               </span>
               <strong class="tabular-nums">
-                {{ conferencia.contado === null ? '—' : formatCurrencyBR(conferencia.contado) }}
+                {{ conferencia.contado === null ? '—' : privateCurrency(conferencia.contado) }}
               </strong>
             </div>
           </div>
@@ -557,17 +560,17 @@ const maiorQuantidadeProduto = computed(() =>
               <span class="truncate">{{ formatPaymentMethodLabel(metodo.metodo) }}</span>
             </span>
             <span class="text-right tabular-nums text-muted-foreground">
-              <span class="text-[11px] sm:hidden">Esperado: </span>{{ formatCurrencyBR(metodo.esperado) }}
+              <span class="text-[11px] sm:hidden">Esperado: </span>{{ privateCurrency(metodo.esperado) }}
             </span>
             <span class="text-right tabular-nums">
-              <span class="text-[11px] text-muted-foreground sm:hidden">Contado: </span>{{ formatCurrencyBR(metodo.contado) }}
+              <span class="text-[11px] text-muted-foreground sm:hidden">Contado: </span>{{ privateCurrency(metodo.contado) }}
             </span>
             <span class="flex items-center justify-end gap-1 text-right font-semibold tabular-nums"
               :class="metodo.diferenca === 0 ? 'text-muted-foreground' : metodo.diferenca > 0 ? 'text-amber-600' : 'text-rose-600'">
               <CheckCircle2 v-if="metodo.diferenca === 0" class="h-3.5 w-3.5" />
               <TrendingUp v-else-if="metodo.diferenca > 0" class="h-3.5 w-3.5" />
               <TrendingDown v-else class="h-3.5 w-3.5" />
-              {{ formatCurrencyBR(metodo.diferenca) }}
+              {{ privateCurrency(metodo.diferenca) }}
             </span>
           </div>
         </div>
@@ -597,7 +600,7 @@ const maiorQuantidadeProduto = computed(() =>
             </div>
             <div class="shrink-0 text-right">
               <p class="text-sm font-semibold tabular-nums">{{ produto.quantidade }} un.</p>
-              <p class="text-[11px] tabular-nums text-muted-foreground">{{ formatCurrencyBR(produto.total) }}</p>
+              <p class="text-[11px] tabular-nums text-muted-foreground">{{ privateCurrency(produto.total) }}</p>
             </div>
           </div>
         </div>
@@ -639,14 +642,14 @@ const maiorQuantidadeProduto = computed(() =>
               </div>
               <div class="rounded-md bg-muted/40 p-2 text-right">
                 <span class="block text-muted-foreground">Valor</span>
-                <strong class="tabular-nums">{{ formatCurrencyBR(venda.valor || 0) }}</strong>
+                <strong class="tabular-nums">{{ privateCurrency(venda.valor || 0) }}</strong>
               </div>
             </div>
           </article>
         </div>
 
         <div v-if="vendas.length" class="hidden max-h-72 overflow-auto rounded-lg border md:block">
-          <table class="w-full min-w-[760px] text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[760px] text-sm">
             <thead class="sticky top-0 border-b bg-muted text-left text-[11px] font-medium text-muted-foreground">
               <tr>
                 <th class="px-3 py-2">Venda</th>
@@ -674,7 +677,7 @@ const maiorQuantidadeProduto = computed(() =>
                     {{ formatPaymentMethodLabel(venda.PagamentoVendas?.metodo) }}
                   </span>
                 </td>
-                <td class="px-3 py-1 text-right font-medium tabular-nums">{{ formatCurrencyBR(venda.valor || 0) }}</td>
+                <td class="px-3 py-1 text-right font-medium tabular-nums">{{ privateCurrency(venda.valor || 0) }}</td>
                 <td class="px-3 py-1 text-right">
                   <AppTooltip text="Ver detalhes da venda">
                     <Button aria-label="Ver detalhes da venda" type="button" variant="outline" size="sm"
@@ -727,7 +730,7 @@ const maiorQuantidadeProduto = computed(() =>
               <span class="text-sm font-bold tabular-nums"
                 :class="movimento.visual.sinal === '+' ? 'text-emerald-600'
                   : movimento.visual.sinal === '-' ? 'text-rose-600' : 'text-muted-foreground'">
-                {{ movimento.visual.sinal }} {{ formatCurrencyBR(movimento.valor || 0) }}
+                {{ movimento.visual.sinal }} {{ privateCurrency(movimento.valor || 0) }}
               </span>
               <AppTooltip v-if="movimento.vendaId" text="Ver venda vinculada">
                 <Button aria-label="Ver venda vinculada"  type="button" variant="outline" size="sm"

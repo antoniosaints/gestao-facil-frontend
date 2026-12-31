@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useConfirm } from '@/composables/useConfirm'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -777,7 +779,7 @@ const filterFeedback = provideFilterFeedback({
               {{ format(store.currentMonth, 'MMMM yyyy', { locale: ptBR }) }}
             </p>
             <p class="text-xs text-muted-foreground">
-              Saldo inicial: {{ formatCurrencyBR(resumo.saldoInicialPeriodo) }}
+              Saldo inicial: {{ privateCurrency(resumo.saldoInicialPeriodo) }}
             </p>
           </div>
           <Button
@@ -882,13 +884,13 @@ const filterFeedback = provideFilterFeedback({
                   class="flow-balance flex gap-1 whitespace-nowrap border-0 px-2 py-2 text-[11px] shadow-none bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 hover:bg-blue-200 min-[400px]:text-xs"
                 >
                   <span class="hidden md:inline-flex">Realizado</span>
-                  {{ formatCurrencyBR(dia.saldoRealizado) }}
+                  {{ privateCurrency(dia.saldoRealizado) }}
                 </Badge>
                 <Badge
                   class="flow-balance flex gap-1 whitespace-nowrap border-0 px-2 py-2 text-[11px] shadow-none bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:bg-emerald-200 min-[400px]:text-xs"
                 >
                   <span class="hidden md:inline-flex">Previsto</span>
-                  {{ formatCurrencyBR(dia.saldoPrevisto) }}
+                  {{ privateCurrency(dia.saldoPrevisto) }}
                 </Badge>
                 <Button
                   variant="outline"
@@ -929,7 +931,7 @@ const filterFeedback = provideFilterFeedback({
                     <div class="flex items-center justify-between gap-2 md:gap-3">
                       <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-semibold text-foreground">
-                          {{ item.descricao }}
+                          {{ maskMonetaryText(item.descricao) }}
                         </p>
                         <p class="truncate text-xs leading-tight text-muted-foreground flex gap-1 items-center">
                           {{ item.categoria }}<span v-if="item.conta"> • {{ item.conta }} </span
@@ -962,7 +964,7 @@ const filterFeedback = provideFilterFeedback({
                           ]"
                           class="text-md font-semibold px-2 rounded-md"
                         >
-                          {{ formatCurrencyBR(item.valor) }}
+                          {{ privateCurrency(item.valor) }}
                         </p>
                         <div class="flex flex-wrap justify-end gap-1">
                           <span
@@ -1146,13 +1148,13 @@ const filterFeedback = provideFilterFeedback({
             </CardHeader>
             <CardContent class="space-y-1 px-4 pb-2">
               <p class="text-base font-semibold text-gray-700 dark:text-gray-200 md:text-lg">
-                {{ formatCurrencyBR(item.valor) }}
+                {{ privateCurrency(item.valor) }}
               </p>
               <p
                 class="text-xs leading-relaxed text-muted-foreground truncate"
                 :title="item.detalhe"
               >
-                {{ item.detalhe }}
+                {{ maskMonetaryText(item.detalhe) }}
               </p>
             </CardContent>
           </Card>
@@ -1171,13 +1173,13 @@ const filterFeedback = provideFilterFeedback({
         <span class="whitespace-nowrap text-right text-muted-foreground">
           Inicial
           <span class="font-semibold text-foreground">{{
-            formatCurrencyBR(resumo.saldoInicialPeriodo)
+            privateCurrency(resumo.saldoInicialPeriodo)
           }}</span>
         </span>
         <span class="whitespace-nowrap text-right text-muted-foreground">
           Esperado
           <span class="font-semibold text-foreground">{{
-            formatCurrencyBR(resumo.saldoPossivelDia)
+            privateCurrency(resumo.saldoPossivelDia)
           }}</span>
         </span>
       </div>

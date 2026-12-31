@@ -24,6 +24,7 @@
       <Breadcrumb />
     </div>
     <div class="flex items-center justify-center gap-2">
+      <MonetaryVisibilityToggle />
       <SupportBadge v-if="isSupportActive()" class="mr-2" />
       <ReportBugButton />
       <TourHelpButton />
@@ -41,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import Breadcrumb from './breadcrumb.vue'
 import { useUiStore } from '@/stores/ui/uiStore'

@@ -27,6 +27,7 @@ interface Props {
   name?: string
   disabled?: boolean
   readonly?: boolean
+  /** Centraliza o popup fora de modais; sem isso, ele fica ancorado ao campo. */
   teleport?: boolean
   required?: boolean
   range?: boolean
@@ -60,7 +61,7 @@ onMounted(() => {
     .join(' ')
     .replace(/\s+/g, ' ')
 })
-/** Teleporta dentro do próprio diálogo: mantém foco e cliques no escopo do modal. */
+/** Dentro de modais, mantém foco e cliques no diálogo; nas páginas, usa o body. */
 function popupPosition(input: HTMLElement | undefined): Record<string, string | number> {
   const host = menuHost.value
   if (!host || !input) return {}
@@ -221,7 +222,7 @@ defineExpose({
     :readonly="readonly"
     :placeholder="placeholder"
     :auto-position="true"
-    :teleport="menuHost || false"
+    :teleport="menuHost || 'body'"
     :alt-position="menuHost ? popupPosition : undefined"
     :teleport-center="teleport && !menuHost"
     :range="range"
@@ -282,6 +283,9 @@ defineExpose({
 .form-calendar-menu {
   z-index: var(--form-calendar-layer, 80);
   max-inline-size: calc(100vw - 1rem);
+  max-block-size: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 @media (max-width: 767px) {
   .form-datepicker .dp__input {

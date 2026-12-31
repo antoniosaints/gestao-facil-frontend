@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import type { Row } from '../adapters/domain'
 import { money, quantity } from '../application/format'
 import RecordsTable from './RecordsTable.vue'
@@ -25,9 +27,9 @@ withDefaults(defineProps<{ items: Row[]; caption?: string; empty?: string }>(), 
       }}</strong></template
     >
     <template #quantity="{ row }">{{ quantity(row.quantidade) }}</template>
-    <template #price="{ row }">{{ money(row.valor) }}</template>
+    <template #price="{ row }">{{ maskMonetaryText(money(row.valor)) }}</template>
     <template #total="{ row }"
-      ><strong>{{ money(Number(row.quantidade) * Number(row.valor)) }}</strong></template
+      ><strong>{{ maskMonetaryText(money(Number(row.quantidade) * Number(row.valor))) }}</strong></template
     >
   </RecordsTable>
 </template>

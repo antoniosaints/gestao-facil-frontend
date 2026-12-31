@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import ModalAction from '../components/ModalAction.vue'
 import { Textarea } from '@/components/ui/textarea'
@@ -87,7 +89,7 @@ const chargePages = computed(() => Math.max(1, Math.ceil(charges.value.length / 
 const visibleCharges = computed(() =>
   charges.value.slice((chargePage.value - 1) * 10, chargePage.value * 10),
 )
-const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3))
+const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3, 'servicos:faturar'))
 const metrics = computed(() => [
   {
     label: 'Total da OS',
@@ -375,7 +377,7 @@ async function reverse() {
             ><small v-if="row.tipo">{{ row.tipo }}</small></template
           ><template #status="{ row }"><StatusBadge :value="row.status" /></template
           ><template #value="{ row }"
-            ><strong>{{ money(row.valor) }}</strong></template
+            ><strong>{{ maskMonetaryText(money(row.valor)) }}</strong></template
           ><template #due="{ row }">{{ dateLabel(row.dataVencimento) }}</template></RecordsTable
         >
         <p v-else class="!mb-0 text-sm text-muted-foreground">
@@ -521,7 +523,7 @@ async function reverse() {
       danger
       @close="action = null"
     >
-      <p>{{ order.Uid }} · {{ money(total) }}.</p>
+      <p>{{ order.Uid }} · {{ maskMonetaryText(money(total)) }}.</p>
       <p
         class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"
       >

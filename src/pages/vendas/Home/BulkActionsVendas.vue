@@ -12,6 +12,9 @@ import {
   imprimirVendasEmMassa,
 } from '../ActionsVendas'
 
+import { useUiStore } from '@/stores/ui/uiStore'
+const ui = useUiStore()
+const can = (action: string) => ui.can?.(`vendas:${action}`) ?? true
 const props = defineProps<{ table: Table<Vendas> }>()
 const processando = ref(false)
 
@@ -51,14 +54,14 @@ async function executar(acao: (vendas: Vendas[]) => boolean | Promise<boolean>) 
       <Button
         size="sm"
         class="bg-green-600 text-white hover:bg-green-700"
-        @click="executar(faturarVendasEmMassa)"
+        v-if="can('faturar')" @click="executar(faturarVendasEmMassa)"
       >
         <DollarSign class="h-4 w-4" /> Faturar
       </Button>
       <Button
         size="sm"
         variant="secondary"
-        @click="executar(estornarVendasEmMassa)"
+        v-if="can('estornar')" @click="executar(estornarVendasEmMassa)"
       >
         <SquareMinus class="h-4 w-4" /> Estornar
       </Button>
@@ -66,7 +69,7 @@ async function executar(acao: (vendas: Vendas[]) => boolean | Promise<boolean>) 
         size="sm"
         variant="outline"
         class="bg-card"
-        @click="executar(imprimirVendasEmMassa)"
+        v-if="can('imprimir')" @click="executar(imprimirVendasEmMassa)"
       >
         <Printer class="h-4 w-4" /> Imprimir
       </Button>
@@ -74,14 +77,14 @@ async function executar(acao: (vendas: Vendas[]) => boolean | Promise<boolean>) 
         size="sm"
         variant="outline"
         class="bg-card"
-        @click="executar(gerarCupomPdfVendasEmMassa)"
+        v-if="can('exportar')" @click="executar(gerarCupomPdfVendasEmMassa)"
       >
         <FileText class="h-4 w-4" /> Cupom PDF
       </Button>
       <Button
         size="sm"
         variant="destructive"
-        @click="executar(excluirVendasEmMassa)"
+        v-if="can('excluir')" @click="executar(excluirVendasEmMassa)"
       >
         <Trash2 class="h-4 w-4" /> Excluir
       </Button>

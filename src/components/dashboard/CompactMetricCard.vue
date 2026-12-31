@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { activeThemeCustomization } from '@/utils/theme'
+import { maskMonetaryText, useMonetaryVisibility } from '@/utils/monetaryVisibility'
 
 export interface MetricMiniChart {
   type: 'line' | 'bar'
@@ -21,6 +23,10 @@ const props = defineProps<{
   active?: boolean
 }>()
 defineEmits<{ select: [] }>()
+const { hidden } = useMonetaryVisibility()
+const displayValue = computed(() => maskMonetaryText(props.value))
+const displayDescription = computed(() => maskMonetaryText(props.description))
+const monetary = computed(() => /R\$/.test(props.value))
 const font = computed(() =>
   activeThemeCustomization.value.fonte === 'Inter'
     ? 'Metric Inter'
@@ -47,95 +53,103 @@ const chartLabel = computed(() =>
     ? `${props.chart.description}. ${props.chart.labels.map((label, index) => `${label}: ${props.chart!.values[index]?.toLocaleString('pt-BR') ?? 'não informado'}`).join('; ')}`
     : '',
 )
+const tooltipText = computed(() => {
+  if (props.loading) return undefined
+  return [props.label, displayValue.value, displayDescription.value,
+    hidden.value && monetary.value ? '' : chartLabel.value,
+  ].filter(Boolean).join('\n')
+})
 const barWidth = computed(() => 100 / Math.max(1, chartValues.value.length))
 </script>
 
 <template>
-  <component
-    :is="interactive ? 'button' : 'div'"
-    :type="interactive ? 'button' : undefined"
-    class="compact-metric rounded-xl"
-    :class="{ 'metric-interactive': interactive, 'metric-active': active }"
-    :aria-pressed="interactive ? !!active : undefined"
-    :disabled="interactive && loading ? true : undefined"
-    :style="{ '--metric-font': font }"
-    :aria-label="label"
-    :aria-busy="loading"
-    @click="interactive && $emit('select')"
-  >
-    <p class="metric-label" :title="label">{{ label }}</p>
-    <div class="metric-body">
-      <div class="metric-copy">
-        <template v-if="loading">
-          <div class="metric-skeleton metric-skeleton-value rounded-sm" aria-hidden="true" />
-          <div class="metric-skeleton metric-skeleton-caption rounded-sm" aria-hidden="true" />
-          <span class="sr-only">Carregando {{ label.toLowerCase() }}</span>
-        </template>
-        <template v-else>
-          <p class="metric-value" :class="{ 'is-long': value.length > 8 }" :title="value">
-            {{ value }}
-          </p>
-          <p class="metric-description" :title="description">{{ description }}</p>
-        </template>
+  <AppTooltip :text="tooltipText">
+    <component
+      :is="interactive ? 'button' : 'div'"
+      :type="interactive ? 'button' : undefined"
+      class="compact-metric rounded-xl"
+      :class="{ 'metric-interactive': interactive, 'metric-active': active }"
+      :aria-pressed="interactive ? !!active : undefined"
+      :disabled="interactive && loading ? true : undefined"
+      :style="{ '--metric-font': font }"
+      :aria-label="label"
+      :aria-busy="loading"
+      :tabindex="!interactive && !loading ? 0 : undefined"
+      @click="interactive && $emit('select')"
+    >
+      <p class="metric-label">{{ label }}</p>
+      <div class="metric-body">
+        <div class="metric-copy">
+          <template v-if="loading">
+            <div class="metric-skeleton metric-skeleton-value rounded-sm" aria-hidden="true" />
+            <div class="metric-skeleton metric-skeleton-caption rounded-sm" aria-hidden="true" />
+            <span class="sr-only">Carregando {{ label.toLowerCase() }}</span>
+          </template>
+          <template v-else>
+            <p class="metric-value" :class="{ 'is-long': displayValue.length > 8 }">
+              {{ displayValue }}
+            </p>
+            <p class="metric-description">{{ displayDescription }}</p>
+          </template>
+        </div>
+        <svg
+          v-if="!loading && chart && chartValues.length > 1 && value.length < 16 && !(hidden && monetary)"
+          viewBox="0 0 100 48"
+          class="metric-chart"
+          :class="`metric-chart-${chart.tone}`"
+          role="img"
+          :aria-label="chartLabel"
+        >
+          <template v-if="chart.type === 'line'">
+            <path :d="area" fill="currentColor" opacity="0.08" />
+            <polyline
+              :points="line"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle
+              v-if="points.length"
+              :cx="points.at(-1)!.x"
+              :cy="points.at(-1)!.y"
+              r="3.2"
+              fill="currentColor"
+              stroke="hsl(var(--card))"
+              stroke-width="1.5"
+            />
+          </template>
+          <template v-else>
+            <g v-for="(value, index) in chartValues" :key="index">
+              <rect
+                :x="index * barWidth + 1.5"
+                y="3"
+                :width="barWidth - 3"
+                height="42"
+                rx="2"
+                fill="hsl(var(--muted))"
+                opacity="0.55"
+              />
+              <rect
+                :x="index * barWidth + 1.5"
+                :y="45 - (Math.max(0, value) * 42) / max"
+                :width="barWidth - 3"
+                :height="(Math.max(0, value) * 42) / max"
+                rx="2"
+                :fill="
+                  chart.highlight == null || chart.highlight === index
+                    ? 'currentColor'
+                    : 'hsl(var(--muted-foreground))'
+                "
+                :opacity="chart.highlight == null || chart.highlight === index ? 0.85 : 0.2"
+              />
+            </g>
+          </template>
+        </svg>
       </div>
-      <svg
-        v-if="!loading && chart && chartValues.length > 1 && value.length < 16"
-        viewBox="0 0 100 48"
-        class="metric-chart"
-        :class="`metric-chart-${chart.tone}`"
-        role="img"
-        :aria-label="chartLabel"
-      >
-        <title>{{ chartLabel }}</title>
-        <template v-if="chart.type === 'line'">
-          <path :d="area" fill="currentColor" opacity="0.08" />
-          <polyline
-            :points="line"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <circle
-            v-if="points.length"
-            :cx="points.at(-1)!.x"
-            :cy="points.at(-1)!.y"
-            r="3.2"
-            fill="currentColor"
-            stroke="hsl(var(--card))"
-            stroke-width="1.5"
-          />
-        </template>
-        <template v-else>
-          <g v-for="(value, index) in chartValues" :key="index">
-            <rect
-              :x="index * barWidth + 1.5"
-              y="3"
-              :width="barWidth - 3"
-              height="42"
-              rx="2"
-              fill="hsl(var(--muted))"
-              opacity="0.55"
-            />
-            <rect
-              :x="index * barWidth + 1.5"
-              :y="45 - (Math.max(0, value) * 42) / max"
-              :width="barWidth - 3"
-              :height="(Math.max(0, value) * 42) / max"
-              rx="2"
-              :fill="
-                chart.highlight == null || chart.highlight === index
-                  ? 'currentColor'
-                  : 'hsl(var(--muted-foreground))'
-              "
-              :opacity="chart.highlight == null || chart.highlight === index ? 0.85 : 0.2"
-            />
-          </g>
-        </template>
-      </svg>
-    </div>
-  </component>
+    </component>
+  </AppTooltip>
 </template>
 
 <style scoped>
@@ -180,7 +194,7 @@ const barWidth = computed(() => 100 / Math.max(1, chartValues.value.length))
 .metric-active {
   background: hsl(var(--primary) / 0.06);
 }
-.metric-interactive:focus-visible {
+.compact-metric:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }

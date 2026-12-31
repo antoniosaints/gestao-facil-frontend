@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -5,7 +6,7 @@ import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import { render } from '@/lib/utils'
 import { useProdutoStore } from '@/stores/produtos/useProduto'
 import type { ProdutoBase, ProdutoVariante } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import type { ColumnDef } from '@tanstack/vue-table'
 import { Boxes, Package, ScanQrCode } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'

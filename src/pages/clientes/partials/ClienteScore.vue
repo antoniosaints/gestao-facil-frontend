@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref } from 'vue'
 import type { ClienteScore } from '@/types/clienteFinanceiro'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 
 const props = defineProps<{ score?: ClienteScore; wide?: boolean; compact?: boolean }>()
 const open = ref(false)
@@ -75,10 +77,10 @@ const tone = computed(() =>
         <p class="font-semibold">Score {{ score ? `${value}/100 · ${label}` : 'indisponível' }}</p>
         <template v-if="score">
           <p>
-            Total a receber: <strong>{{ formatCurrencyBR(score.totalReceber) }}</strong>
+            Total a receber: <strong>{{ privateCurrency(score.totalReceber) }}</strong>
           </p>
           <p>
-            Em atraso: {{ formatCurrencyBR(score.totalVencido) }} · {{ score.maiorAtrasoDias }} dias
+            Em atraso: {{ privateCurrency(score.totalVencido) }} · {{ score.maiorAtrasoDias }} dias
           </p>
           <p class="text-xs">
             {{

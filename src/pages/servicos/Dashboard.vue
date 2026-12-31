@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -62,7 +66,7 @@ import {
 import { useOrdemServicoStore } from '@/stores/servicos/useOrdensServicos'
 import { useUiStore } from '@/stores/ui/uiStore'
 import type { OrdensServico } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { goBack, goTo } from '@/hooks/links'
 import OrdemServicoModal from './modais/OrdemServicoModal.vue'
 import ModalDetalhesOrdem from './os/ModalDetalhesOrdem.vue'
@@ -338,6 +342,7 @@ const filterFeedback = provideFilterFeedback({
           <FilterCount :count="filterFeedback.count.value" />
         </Button>
         <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
+        <MonetaryVisibilityToggle />
         <Button variant="outline" size="icon" aria-label="Atualizar painel" class="h-9 w-9" :disabled="loading" @click="carregarPainel">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
@@ -364,13 +369,13 @@ const filterFeedback = provideFilterFeedback({
             <AjudaIndicador :titulo="card.titulo" :texto="card.ajuda" class="-my-1 -mr-2" />
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ card.titulo }}</p>
-          <p class="break-words text-lg tabular-nums font-bold sm:text-2xl tracking-tight">{{ card.valor }}</p>
+          <p class="break-words text-lg tabular-nums font-bold sm:text-2xl tracking-tight">{{ maskMonetaryText(card.valor) }}</p>
           <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold" :class="deltaInfo(card.delta).class">
               <component :is="deltaInfo(card.delta).icon" class="h-3 w-3" />
               {{ deltaInfo(card.delta).label }}
             </span>
-            <p class="text-xs text-muted-foreground">{{ card.detalhe }} · vs. anterior</p>
+            <p class="text-xs text-muted-foreground">{{ maskMonetaryText(card.detalhe) }} · vs. anterior</p>
           </div>
         </CardContent>
       </Card>
@@ -433,7 +438,7 @@ const filterFeedback = provideFilterFeedback({
           texto="Compara, por data da ordem, o valor das ordens válidas com a parcela desse valor já faturada. Ambas as séries consideram descontos." />
         <Skeleton style="animation: none" v-if="initialLoading" class="h-72 w-full rounded-lg" />
         <div v-else-if="painel?.serie.length" class="h-72">
-          <LineChart :data="lineData" :options="lineOptions" />
+          <LineChart monetary :data="lineData" :options="lineOptions" />
         </div>
         <div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">Sem ordens no período</div>
       </div>

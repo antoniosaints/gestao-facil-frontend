@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -249,9 +251,9 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filter.
               </div></div
           ></template>
           <template #price="{ row }"
-            ><strong>{{ money(promotionalPrice(row) ?? row.preco) }}</strong
+            ><strong>{{ maskMonetaryText(money(promotionalPrice(row) ?? row.preco)) }}</strong
             ><small v-if="promotionalPrice(row) != null" class="line-through">{{
-              money(row.preco)
+              maskMonetaryText(money(row.preco))
             }}</small
             ><small v-if="promotionalPrice(row) != null">Em promoção</small></template
           >
@@ -266,7 +268,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filter.
                   : 'Sem controle'
             }}</small></template
           >
-          <template #cost="{ row }">{{ money(row.precoCompra) }}</template>
+          <template #cost="{ row }">{{ maskMonetaryText(money(row.precoCompra)) }}</template>
           <template #actions="{ row }"
             ><div class="flex flex-wrap justify-end gap-2">
               <button
@@ -340,7 +342,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filter.
             :src="resolveFileUrl(selected.imagem)"
             :alt="`Foto de ${selected.nomeVariante || base.nome}`"
           /><StatusBadge :value="selected.status" /><strong class="text-xl">{{
-            money(promotionalPrice(selected) ?? selected.preco)
+            maskMonetaryText(money(promotionalPrice(selected) ?? selected.preco))
           }}</strong>
         </div>
         <dl class="mf-info-grid mb-4">
@@ -358,19 +360,19 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filter.
           </div>
           <div>
             <dt>Custo de compra</dt>
-            <dd>{{ money(selected.precoCompra) }}</dd>
+            <dd>{{ maskMonetaryText(money(selected.precoCompra)) }}</dd>
           </div>
           <div>
             <dt>Preço regular</dt>
-            <dd>{{ money(selected.preco) }}</dd>
+            <dd>{{ maskMonetaryText(money(selected.preco)) }}</dd>
           </div>
           <div>
             <dt>Preço promocional</dt>
             <dd>
               {{
-                selected.precoPromocional != null
+                maskMonetaryText(selected.precoPromocional != null
                   ? money(selected.precoPromocional)
-                  : 'Não informado'
+                  : 'Não informado')
               }}
             </dd>
           </div>

@@ -1,10 +1,11 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { Button } from '@/components/ui/button'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import { render } from '@/lib/utils'
 import type { AssinaturaCicloListItem } from '@/repositories/assinatura-repository'
-import { formatCurrencyBR, formatDateToPtBR } from '@/utils/formatters'
+import { formatDateToPtBR } from '@/utils/formatters'
 import type { ColumnDef } from '@tanstack/vue-table'
 import {
   CalendarClock,

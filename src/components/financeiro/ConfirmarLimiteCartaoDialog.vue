@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { provide, ref, watch } from 'vue'
 import { allocateModalLayer, modalLayerKey } from '@/components/formulario/modal-layer'
 import type { AvisoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
@@ -12,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialDate, formatFinancialMonth } from '@/utils/financialDate'
 const props = defineProps<{ aviso: AvisoLimiteCartao | null }>()
 const layer = ref(0)
@@ -46,29 +48,29 @@ const emit = defineEmits<{ decisao: [continuar: boolean] }>()
       <dl class="grid grid-cols-2 gap-4 rounded-lg border bg-muted/20 p-4 text-sm">
         <div>
           <dt class="text-muted-foreground">Limite do cartão</dt>
-          <dd class="mt-1 font-semibold tabular-nums">{{ formatCurrencyBR(aviso.limite) }}</dd>
+          <dd class="mt-1 font-semibold tabular-nums">{{ privateCurrency(aviso.limite) }}</dd>
         </div>
         <div>
           <dt class="text-muted-foreground">Disponível agora</dt>
-          <dd class="mt-1 font-semibold tabular-nums">{{ formatCurrencyBR(aviso.disponivel) }}</dd>
+          <dd class="mt-1 font-semibold tabular-nums">{{ privateCurrency(aviso.disponivel) }}</dd>
         </div>
         <div>
           <dt class="text-muted-foreground">Despesa a vincular</dt>
           <dd class="mt-1 font-semibold tabular-nums">
-            {{ formatCurrencyBR(aviso.valorDespesa) }}
+            {{ privateCurrency(aviso.valorDespesa) }}
           </dd>
         </div>
         <div>
           <dt class="text-muted-foreground">Acima do limite após lançar</dt>
           <dd class="mt-1 font-semibold tabular-nums text-destructive dark:text-red-300">
-            {{ formatCurrencyBR(aviso.excedente) }}
+            {{ privateCurrency(aviso.excedente) }}
           </dd>
         </div>
       </dl>
       <div v-if="aviso.totalFaturasPendentes" class="space-y-2 text-sm">
         <p class="font-medium">
           {{ aviso.totalFaturasPendentes }} fatura(s) pendente(s) ·
-          {{ formatCurrencyBR(aviso.utilizado) }} a pagar
+          {{ privateCurrency(aviso.utilizado) }} a pagar
         </p>
         <p v-if="aviso.faturasAtrasadas" class="text-destructive dark:text-red-300">
           {{ aviso.faturasAtrasadas }} fatura(s) com vencimento em atraso.
@@ -86,7 +88,7 @@ const emit = defineEmits<{ decisao: [continuar: boolean] }>()
               ></span
             >
             <span class="font-medium tabular-nums">{{
-              formatCurrencyBR(fatura.saldoDevedor)
+              privateCurrency(fatura.saldoDevedor)
             }}</span>
           </li>
         </ul>

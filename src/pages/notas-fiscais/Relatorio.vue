@@ -50,7 +50,7 @@ const activeFilters = computed(() => [
 ].filter((item): item is { key: string; label: string } => Boolean(item)))
 
 function canRetry(document: FiscalDocument) {
-  return hasPermission(ui.usuarioLogged, 4) && ['NFE', 'NFCE'].includes(document.tipo) && ['PENDENTE', 'FALHA_REPROCESSAVEL'].includes(document.status)
+  return hasPermission(ui.usuarioLogged, 4, 'notas_fiscais:emitir') && ['NFE', 'NFCE'].includes(document.tipo) && ['PENDENTE', 'FALHA_REPROCESSAVEL'].includes(document.status)
 }
 
 function sortHeader(label: string, column: Column<FiscalDocument>) {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { FilePlus, Loader2 } from 'lucide-vue-next'
@@ -10,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import AppRequirementNotice from '@/components/apps/AppRequirementNotice.vue'
 import { useMercadoPagoAccess } from '@/composables/useMercadoPagoAccess'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 
 type ParcelaCobranca = { id: number; valor: number }
 
@@ -123,7 +125,7 @@ async function gerar() {
     <div class="grid gap-4 px-4">
       <div class="rounded-xl border bg-muted/20 p-4 text-sm">
         <p class="font-medium text-foreground">
-          {{ parcelas.length }} parcela(s) • {{ formatCurrencyBR(valorTotal) }}
+          {{ parcelas.length }} parcela(s) • {{ privateCurrency(valorTotal) }}
         </p>
         <p class="mt-1 text-xs text-muted-foreground">
           Só entram parcelas pendentes que ainda não possuem cobrança vinculada.

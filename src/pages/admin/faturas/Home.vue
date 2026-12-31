@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -13,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ContaRepository, type FaturaContaAdmin } from '@/repositories/conta-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR, formatDateToPtBR } from '@/utils/formatters'
+import { formatDateToPtBR } from '@/utils/formatters'
 import {
   ArrowLeft,
   ArrowRight,
@@ -249,7 +251,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), cl
           <div class="flex justify-between gap-3">
             <div class="text-sm font-semibold text-foreground">{{ item.Uid }}</div>
             <div class="text-sm text-green-500 dark:text-green-400">
-              {{ formatCurrencyBR(item.valor) }}
+              {{ privateCurrency(item.valor) }}
             </div>
           </div>
 

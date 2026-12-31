@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { AppTooltip } from '@/components/ui/tooltip'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
@@ -7,7 +8,7 @@ import type { ColumnDef } from '@tanstack/vue-table'
 import { Calendar, EyeOff, Tag } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 import { RouterLink } from 'vue-router'
 import { Checkbox } from '@/components/ui/checkbox'

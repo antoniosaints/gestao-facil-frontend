@@ -5,7 +5,8 @@ import { ContaRepository } from '@/repositories/conta-repository'
 import { StoreRepository } from '@/repositories/store-repository'
 import { UsuarioRepository } from '@/repositories/usuario-repository'
 import type { Contas, EstiloCarregamento, Usuarios } from '@/types/schemas'
-import { hasPermission } from '@/hooks/authorize'
+import { hasPermission, canPerform } from '@/hooks/authorize'
+import permissionCatalog from '@/permissions/catalog.json'
 import { isAppAvailable } from '@/utils/appAccess'
 import { setThemeCustomization } from '@/utils/theme'
 import {
@@ -22,6 +23,7 @@ interface TipoPermissao {
   painel: boolean
 }
 export interface Permissoes {
+  modulos?: Record<string, TipoPermissao>
   superadmin: boolean
   admin: boolean
   produtos: TipoPermissao
@@ -64,7 +66,7 @@ export const useUiStore = defineStore('uiStore', () => {
     vendaLancamentoAutomatico: false,
     osLancamentoAutomatico: false,
   })
-  const canCreateCharge = computed(() => financeiroFlags.value.permitirCriacaoCobranca !== false)
+  const canCreateCharge = computed(() => financeiroFlags.value.permitirCriacaoCobranca !== false && canPerform(usuarioLogged.value, 'financeiro:gerenciar_cobrancas'))
   // Com o lançamento automático ligado, o faturamento sempre gera financeiro: o
   // modal de faturar não deve mais oferecer a escolha.
   const vendaLancamentoAutomatico = computed(
@@ -243,7 +245,19 @@ export const useUiStore = defineStore('uiStore', () => {
         painel: hasPermission(usuarioLogged.value, 4),
       },
     }
+    const can = (action: string) => canPerform(usuarioLogged.value, action)
+    const modules = Object.fromEntries(permissionCatalog.map(module => [module.codigo, {
+      visualizar: can(`${module.codigo}:visualizar`), criar: can(`${module.codigo}:criar`),
+      editar: can(`${module.codigo}:editar`), excluir: can(`${module.codigo}:excluir`), painel: can(`${module.codigo}:painel`),
+    }]))
+    permissoes.value.modulos = modules
+    for (const key of ['produtos', 'clientes', 'vendas', 'reservas', 'servicos', 'relatorios', 'configuracoes', 'usuarios'] as const) permissoes.value[key] = modules[key]
+    permissoes.value.financeiro = { ...modules.financeiro,
+      criar: can('financeiro:lancar_financeiro'), editar: can('financeiro:editar_financeiro'), excluir: can('financeiro:excluir_financeiro'),
+    }
   }
+
+  const can = (action: string) => canPerform(usuarioLogged.value, action)
 
   window.addEventListener('resize', () => {
     if (window.innerWidth < 768) {
@@ -408,6 +422,7 @@ export const useUiStore = defineStore('uiStore', () => {
   }
 
   return {
+    can,
     loading,
     openSidebar,
     kdsImersivo,

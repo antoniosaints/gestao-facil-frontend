@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
+
 import { computed } from 'vue'
 import { HandCoins } from 'lucide-vue-next'
 import BarChart from '@/components/graficos/BarChart.vue'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { themeColor, useChartTheme } from '@/composables/useChartTheme'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialMonth } from '@/utils/financialDate'
 import type { SaldoMensalAnalise } from '@/types/dashboardFinanceiro'
 import { monthlyResultLabels } from './financialInsights'
@@ -51,9 +54,9 @@ const options = computed(() => ({ ...barOptions.value,
     </CardHeader>
     <CardContent>
       <div class="min-w-0 overflow-x-auto" role="img" :aria-label="`Receitas, despesas e resultado por vencimento. Selecionado: ${periodo(data.inicio, data.fim)}. Anterior: ${periodo(data.comparacao.inicio, data.comparacao.fim)}. Resultado ${formatCurrencyBR(data.total.saldo)}; receitas ${formatCurrencyBR(data.total.receitas)}; despesas ${formatCurrencyBR(data.total.despesas)}. Variação ${formatCurrencyBR(data.comparacao.variacao)}.`">
-        <div class="h-64" :style="{ minWidth: `${Math.max(260, meses.length * 110)}px` }"><BarChart :data="chart" :options="options" :plugins="plugins" /></div>
+        <div class="h-64" :style="{ minWidth: `${Math.max(260, meses.length * 110)}px` }"><BarChart monetary :data="chart" :options="options" :plugins="plugins" /></div>
       </div>
-      <div class="sr-only"><table>
+      <div class="sr-only"><table v-table-text-tooltips>
         <caption>Valores por mês de vencimento, incluindo o período anterior</caption>
         <thead><tr><th>Mês / período</th><th>Receitas</th><th>Despesas</th><th>Resultado</th></tr></thead>
         <tbody><tr v-for="mes in meses" :key="mes.referencia"><th>{{ mes.label }} · {{ mes.periodo }}</th><td>{{ formatCurrencyBR(mes.receitas) }}</td><td>{{ formatCurrencyBR(mes.despesas) }}</td><td>{{ formatCurrencyBR(mes.saldo) }}</td></tr></tbody>

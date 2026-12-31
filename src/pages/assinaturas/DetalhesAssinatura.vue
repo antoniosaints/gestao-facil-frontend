@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -470,7 +472,7 @@ onMounted(() => {
                   <div class="rounded-xl border border-border bg-background px-3 py-2">
                     <div class="text-[11px] uppercase tracking-wide text-muted-foreground">Valor atual</div>
                     <div class="mt-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                      {{ formatCurrencyBR(detalhe.valorAtual) }}
+                      {{ privateCurrency(detalhe.valorAtual) }}
                     </div>
                   </div>
                   <div class="rounded-xl border border-border bg-background px-3 py-2">
@@ -549,7 +551,7 @@ onMounted(() => {
                         <div>
                           <div class="text-sm font-medium text-foreground">{{ item.descricaoSnapshot }}</div>
                           <div class="text-xs text-muted-foreground">
-                            {{ item.tipoItem }} • {{ item.quantidade }} × {{ formatCurrencyBR(item.valorUnitario) }}
+                            {{ item.tipoItem }} • {{ item.quantidade }} × {{ privateCurrency(item.valorUnitario) }}
                           </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">

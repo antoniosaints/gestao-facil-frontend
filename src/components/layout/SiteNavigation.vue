@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronDown, LayoutGrid, PanelRightClose, X } from 'lucide-vue-next'
@@ -210,6 +211,7 @@ function bloquearCliqueAposArrasto(event: MouseEvent) {
       </nav>
 
       <div class="ml-auto hidden shrink-0 items-center gap-1 lg:flex">
+        <MonetaryVisibilityToggle />
         <SupportBadge v-if="isSupportActive()" class="mr-1" />
         <ReportBugButton />
         <TourHelpButton />

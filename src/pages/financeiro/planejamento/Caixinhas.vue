@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
 import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
 import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
@@ -24,6 +26,7 @@ import {
   Target,
   ImagePlus,
   RotateCw,
+  Trash2,
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -58,6 +61,12 @@ import {
 import { resolveFileUrl } from '@/utils/fileUrl'
 import { vMaska } from '@/lib/maska'
 import { moneyMaskOptions } from '@/lib/imaska'
+import { useUiStore } from '@/stores/ui/uiStore'
+import { canPerform } from '@/hooks/authorize'
+import { AppTooltip } from '@/components/ui/tooltip'
+import { useConfirm } from '@/composables/useConfirm'
+const ui = useUiStore()
+const deletingId = ref<number | null>(null)
 const toast = useToast(),
   rows = ref<Caixinha[]>([]),
   search = ref(''),
@@ -142,6 +151,33 @@ async function carregar() {
       rows.value = data
     },
   )
+}
+async function excluir(c: Caixinha) {
+  if (
+    deletingId.value != null ||
+    c.saldo !== 0 ||
+    !canPerform(ui.usuarioLogged, 'caixinhas:excluir')
+  )
+    return
+  const confirmed = await useConfirm().confirm({
+    title: 'Excluir caixinha',
+    message: `Deseja excluir a caixinha “${c.nome}”? Ela será removida da listagem. O histórico de movimentações será preservado.`,
+    confirmText: 'Excluir caixinha',
+    cancelText: 'Cancelar',
+    colorButton: 'danger',
+  })
+  if (!confirmed || deletingId.value != null) return
+  deletingId.value = c.id
+  try {
+    await repo.excluirCaixinha(c.id)
+    toast.success('Caixinha excluída.')
+    await carregar()
+  } catch (cause: any) {
+    toast.error(cause.response?.data?.message || 'Não foi possível excluir a caixinha.')
+    await carregar()
+  } finally {
+    deletingId.value = null
+  }
 }
 onMounted(carregar)
 useSocketEvent('financeiro:updated', carregar)
@@ -447,18 +483,41 @@ const filterFeedback = provideFilterFeedback({
                 {{ c.ativa ? c.descricao || 'Seu dinheiro reservado.' : 'Arquivada' }}
               </p>
             </div>
-            <Button variant="ghost" size="icon" :aria-label="`Editar ${c.nome}`" @click="editar(c)"
-              ><Pencil class="size-4"
-            /></Button>
+            <div class="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="`Editar ${c.nome}`"
+                @click="editar(c)"
+                ><Pencil class="size-4"
+              /></Button>
+              <AppTooltip
+                v-if="canPerform(ui.usuarioLogged, 'caixinhas:excluir')"
+                :text="
+                  c.saldo !== 0
+                    ? 'Retire o saldo da caixinha antes de excluí-la.'
+                    : 'Excluir caixinha'
+                "
+                :disabled-trigger="c.saldo !== 0 || deletingId != null"
+                ><Button
+                  variant="ghost"
+                  size="icon"
+                  class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  :aria-label="`Excluir caixinha ${c.nome}`"
+                  :disabled="c.saldo !== 0 || deletingId != null"
+                  @click="excluir(c)"
+                  ><Trash2 class="size-4" aria-hidden="true" /></Button
+              ></AppTooltip>
+            </div>
           </div>
           <p class="whitespace-nowrap text-xl font-semibold tabular-nums">
-            {{ formatCurrencyBR(c.saldo) }}
+            {{ privateCurrency(c.saldo) }}
           </p></CardHeader
         ><CardContent class="space-y-2 px-4 pb-4"
           ><div v-if="c.metaValor" class="space-y-1">
             <div class="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
               <span class="flex items-center gap-1"
-                ><Target class="size-3" />Meta {{ formatCurrencyBR(c.metaValor) }}</span
+                ><Target class="size-3" />Meta {{ privateCurrency(c.metaValor) }}</span
               ><span>{{ Math.floor(metaPercentual(c)) }}%</span>
             </div>
             <div
@@ -479,7 +538,7 @@ const filterFeedback = provideFilterFeedback({
               {{
                 c.saldo >= c.metaValor
                   ? 'Meta alcançada'
-                  : `Faltam ${formatCurrencyBR(c.metaValor - c.saldo)}`
+                  : `Faltam ${privateCurrency(c.metaValor - c.saldo)}`
               }}
             </p>
           </div>
@@ -494,7 +553,7 @@ const filterFeedback = provideFilterFeedback({
                 }}
               </p>
               <p class="text-xs text-muted-foreground">
-                {{ formatCurrencyBR(c.lembrete.valor) }} ·
+                {{ privateCurrency(c.lembrete.valor) }} ·
                 {{ formatFinancialDate(c.lembrete.data) }}
               </p>
             </div>
@@ -690,7 +749,7 @@ const filterFeedback = provideFilterFeedback({
       ><form class="space-y-4 px-4" @submit.prevent="confirmarMovimento">
         <fieldset :disabled="moving" class="min-w-0 space-y-4">
           <p class="text-sm text-muted-foreground">
-            Saldo guardado: {{ formatCurrencyBR(selected?.saldo ?? 0) }}
+            Saldo guardado: {{ privateCurrency(selected?.saldo ?? 0) }}
           </p>
           <div>
             <Label>{{ move.tipo === 'DEPOSITO' ? 'Origem da entrada' : 'Destino do saque' }}</Label
@@ -802,7 +861,7 @@ const filterFeedback = provideFilterFeedback({
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-destructive'
                 "
-                >{{ m.tipo === 'DEPOSITO' ? '+' : '−' }} {{ formatCurrencyBR(m.valor) }}</span
+                >{{ m.tipo === 'DEPOSITO' ? '+' : '−' }} {{ privateCurrency(m.valor) }}</span
               >
             </div>
             <p class="break-words text-xs text-muted-foreground">

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FormSelect from './FormSelect.vue'
 import { Input } from '@/components/ui/input'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
@@ -24,7 +26,7 @@ const tabs = computed(() =>
     { value: 'ordens', label: 'Ordens de serviço', level: 2 },
     { value: 'lancamentos', label: 'Lançamentos', level: 3 },
     { value: 'cobrancas', label: 'Cobranças', level: 3 },
-  ].filter((t) => hasPermission(ui.usuarioLogged, t.level)),
+  ].filter((t) => hasPermission(ui.usuarioLogged, t.level, ({ vendas: 'vendas:visualizar', ordens: 'servicos:visualizar', lancamentos: 'clientes:visualizar_financeiro', cobrancas: 'clientes:visualizar_financeiro' } as Record<string,string>)[t.value])),
 )
 let generation = 0
 async function load(reset = false) {
@@ -134,7 +136,7 @@ onBeforeUnmount(() => generation++)
       }}</template>
       <template #status="{ row }"><StatusBadge :value="row.status" /></template>
       <template #amount="{ row }"
-        ><strong>{{ money(amount(row)) }}</strong></template
+        ><strong>{{ maskMonetaryText(money(amount(row))) }}</strong></template
       >
     </RecordsTable>
     <PageControls

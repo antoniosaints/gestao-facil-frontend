@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 defineProps<{
   label: string
   metrics: { label: string; value: string; hint?: string; tone?: string }[]
@@ -15,7 +17,7 @@ defineProps<{
         {{ metric.label }}
       </p>
       <p class="!mb-1 !text-xl font-semibold tracking-tight" :class="metric.tone">
-        {{ metric.value }}
+        {{ maskMonetaryText(metric.value) }}
       </p>
       <small v-if="metric.hint">{{ metric.hint }}</small>
     </section>

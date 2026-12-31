@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUiStore } from '@/stores/ui/uiStore'
+import { canPerform } from '@/hooks/authorize'
 import { Menu } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -10,6 +12,7 @@ import { useUsuarioStore } from '@/stores/usuarios/useUsuarios';
 import { UsuarioRepository } from '@/repositories/usuario-repository';
 
 const store = useUsuarioStore()
+const ui = useUiStore()
 const openDelete = ref(false)
 
 const { data } = defineProps<{
@@ -48,12 +51,12 @@ async function deletar(id: number) {
             </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-            <DropdownMenuItem @click="store.openUpdate(data.id!)">
+            <DropdownMenuItem v-if="canPerform(ui.usuarioLogged, 'usuarios:editar') && (data.permissao !== 'root' || ui.usuarioLogged.permissao === 'root')" @click="store.openUpdate(data.id!)">
                 <i class="fa-regular fa-pen-to-square mr-1"></i>
                 Editar
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem class="text-danger" @click="deletar(data.id!)">
+            <DropdownMenuItem v-if="data.permissao !== 'root' && canPerform(ui.usuarioLogged, 'usuarios:excluir')" class="text-danger" @click="deletar(data.id!)">
                 <i class="fa-regular fa-trash-can mr-1"></i>
                 Excluir
             </DropdownMenuItem>

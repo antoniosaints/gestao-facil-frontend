@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed } from 'vue'
 import {
   ArrowDownToLine,
@@ -346,19 +349,19 @@ function statusPedidoClasse(status: string) {
               <div class="px-2 py-2.5">
                 <p class="text-[10px] uppercase tracking-wide text-muted-foreground">Pedidos</p>
                 <p class="mt-1 text-sm font-semibold tabular-nums text-emerald-600">
-                  + {{ formatCurrencyBR(consolidadoTurno.pedidos) }}
+                  + {{ privateCurrency(consolidadoTurno.pedidos) }}
                 </p>
               </div>
               <div class="px-2 py-2.5">
                 <p class="text-[10px] uppercase tracking-wide text-muted-foreground">Reforços</p>
                 <p class="mt-1 text-sm font-semibold tabular-nums text-blue-600">
-                  + {{ formatCurrencyBR(consolidadoTurno.reforcos) }}
+                  + {{ privateCurrency(consolidadoTurno.reforcos) }}
                 </p>
               </div>
               <div class="px-2 py-2.5">
                 <p class="text-[10px] uppercase tracking-wide text-muted-foreground">Sangrias</p>
                 <p class="mt-1 text-sm font-semibold tabular-nums text-amber-600">
-                  − {{ formatCurrencyBR(consolidadoTurno.sangrias) }}
+                  − {{ privateCurrency(consolidadoTurno.sangrias) }}
                 </p>
               </div>
             </div>
@@ -366,7 +369,7 @@ function statusPedidoClasse(status: string) {
           <div class="rounded-xl bg-primary p-4 text-primary-foreground shadow-sm">
             <p class="text-xs font-medium opacity-80">Total líquido do turno</p>
             <p class="mt-1 text-3xl font-black tabular-nums">
-              {{ formatCurrencyBR(consolidadoTurno.totalLiquido) }}
+              {{ privateCurrency(consolidadoTurno.totalLiquido) }}
             </p>
             <p class="mt-2 text-[11px] leading-snug opacity-80">
               Faturamento líquido operacional; não representa lucro, pois custos e despesas não
@@ -387,18 +390,18 @@ function statusPedidoClasse(status: string) {
             <div class="flex items-center justify-between gap-3 border-b px-3 py-2 text-sm">
               <span class="flex items-center gap-2 text-muted-foreground"
                 ><Wallet class="h-4 w-4" />Fundo de troco</span
-              ><strong>{{ formatCurrencyBR(conferencia.saldoInicial) }}</strong>
+              ><strong>{{ privateCurrency(conferencia.saldoInicial) }}</strong>
             </div>
             <div class="flex items-center justify-between gap-3 border-b px-3 py-2 text-sm">
               <span class="flex items-center gap-2 text-muted-foreground"
                 ><ArrowDownToLine class="h-4 w-4 text-blue-600" />Reforços</span
-              ><strong class="text-blue-600">+ {{ formatCurrencyBR(conferencia.reforcos) }}</strong>
+              ><strong class="text-blue-600">+ {{ privateCurrency(conferencia.reforcos) }}</strong>
             </div>
             <div class="flex items-center justify-between gap-3 border-b px-3 py-2 text-sm">
               <span class="flex items-center gap-2 text-muted-foreground"
                 ><ArrowUpFromLine class="h-4 w-4 text-amber-600" />Sangrias</span
               ><strong class="text-amber-600"
-                >- {{ formatCurrencyBR(conferencia.sangrias) }}</strong
+                >- {{ privateCurrency(conferencia.sangrias) }}</strong
               >
             </div>
             <div
@@ -406,13 +409,13 @@ function statusPedidoClasse(status: string) {
             >
               <span class="flex items-center gap-2 font-semibold"
                 ><Target class="h-4 w-4 text-primary" />Esperado na gaveta</span
-              ><strong>{{ formatCurrencyBR(conferencia.esperado) }}</strong>
+              ><strong>{{ privateCurrency(conferencia.esperado) }}</strong>
             </div>
             <div class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
               <span class="flex items-center gap-2 font-semibold"
                 ><Coins class="h-4 w-4 text-primary" />Contado no fechamento</span
               ><strong>{{
-                conferencia.contado === null ? '—' : formatCurrencyBR(conferencia.contado)
+                conferencia.contado === null ? '—' : privateCurrency(conferencia.contado)
               }}</strong>
             </div>
           </div>
@@ -473,7 +476,7 @@ function statusPedidoClasse(status: string) {
                 ><component :is="metodo.icon" class="h-4 w-4 text-primary" />{{
                   metodo.label
                 }}</span
-              ><strong class="tabular-nums">{{ formatCurrencyBR(metodo.valor) }}</strong>
+              ><strong class="tabular-nums">{{ privateCurrency(metodo.valor) }}</strong>
             </div>
             <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
               <div
@@ -501,7 +504,7 @@ function statusPedidoClasse(status: string) {
           <Inbox class="h-8 w-8 opacity-50" />Nenhum pedido vinculado a este caixa.
         </div>
         <div v-else class="max-h-72 overflow-auto rounded-lg border">
-          <table class="w-full min-w-[630px] text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[630px] text-sm">
             <thead
               class="sticky top-0 border-b bg-muted text-left text-[11px] text-muted-foreground"
             >
@@ -532,7 +535,7 @@ function statusPedidoClasse(status: string) {
                   >
                 </td>
                 <td class="px-3 py-2 text-right font-semibold tabular-nums">
-                  {{ formatCurrencyBR(pedido.total) }}
+                  {{ privateCurrency(pedido.total) }}
                 </td>
               </tr>
             </tbody>
@@ -583,7 +586,7 @@ function statusPedidoClasse(status: string) {
                     ? 'text-rose-600'
                     : 'text-muted-foreground'
               "
-              >{{ movimento.visual.sinal }} {{ formatCurrencyBR(movimento.valor) }}</strong
+              >{{ movimento.visual.sinal }} {{ privateCurrency(movimento.valor) }}</strong
             >
           </article>
         </div>

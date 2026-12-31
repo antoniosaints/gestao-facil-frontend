@@ -1,5 +1,5 @@
 <template>
-    <div class="operations-workspace">
+    <div v-table-text-tooltips class="operations-workspace">
         <div class="flex flex-col gap-2 mt-2 operation-mobile md:pb-0">
             <!-- Lista de Vendas -->
             <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="renderMobile(requestedPage)" />
@@ -23,7 +23,7 @@
                     </div>
                     <div class="flex justify-between">
                         <div :class="`text-xs`">
-                            {{ formatCurrencyBR(row.preco as number) }}</div>
+                            {{ privateCurrency(row.preco as number) }}</div>
                     </div>
                     <div class="text-xs text-gray-500 dark:text-gray-400">{{ row.descricao || '-' }}</div>
                     <div class="mt-2 flex justify-between gap-2">
@@ -106,6 +106,9 @@
 </template>
 
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import { ArrowLeft, ArrowRight, Search, Menu } from 'lucide-vue-next'
@@ -126,7 +129,7 @@ import { useConfirm } from "@/composables/useConfirm";
 import { useToast } from "vue-toastification";
 import { watch } from "vue";
 import { useServicoStore } from "@/stores/servicos/useServicos";
-import { formatCurrencyBR } from "@/utils/formatters";
+
 import { ServicoRepository } from "@/repositories/servico-repository";
 
 const store = useServicoStore();

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -564,7 +567,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
             <dd
               class="mt-2 break-words text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl"
             >
-              {{ moeda(saldo) }}
+              {{ maskMonetaryText(moeda(saldo)) }}
             </dd>
           </dl>
           <div class="space-y-2">
@@ -596,13 +599,13 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
             <div class="min-w-0 px-4 py-3.5 sm:px-5">
               <dt class="text-xs font-medium text-muted-foreground">Emprestado</dt>
               <dd class="mt-1 break-words text-lg font-semibold tabular-nums">
-                {{ moeda(item.principalCentavos) }}
+                {{ maskMonetaryText(moeda(item.principalCentavos)) }}
               </dd>
             </div>
             <div class="min-w-0 px-4 py-3.5 sm:px-5">
               <dt class="text-xs font-medium text-muted-foreground">Total recebido</dt>
               <dd class="mt-1 break-words text-lg font-semibold tabular-nums">
-                {{ moeda(recebido) }}
+                {{ maskMonetaryText(moeda(recebido)) }}
               </dd>
             </div>
           </dl>
@@ -633,7 +636,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
                 >
                   <span>{{ dataCurta(proximaParcela.vencimento) }}</span>
                   <span class="text-xs font-medium text-muted-foreground"
-                    >· {{ moeda(valorParcela(proximaParcela)) }}</span
+                    >· {{ maskMonetaryText(moeda(valorParcela(proximaParcela))) }}</span
                   >
                 </p>
               </div>
@@ -725,7 +728,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
                     }}
                   </p>
                   <p class="mt-0.5 text-xs text-muted-foreground">
-                    {{ moeda(ativo.totalCentavos) }} · Parcelas
+                    {{ maskMonetaryText(moeda(ativo.totalCentavos)) }} · Parcelas
                     {{ ativo.itens.map((p) => p.numero).join(', ') }}
                   </p>
                 </div>
@@ -774,7 +777,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
           </div>
 
           <div class="overflow-x-auto rounded-xl border bg-card">
-            <table class="w-full text-left text-sm">
+            <table v-table-text-tooltips class="w-full text-left text-sm">
               <caption class="sr-only">
                 Parcelas do empréstimo
               </caption>
@@ -838,12 +841,12 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
                     {{ dataCurta(p.vencimento) }}
                   </td>
                   <td class="px-2 py-3 tabular-nums sm:px-3">
-                    <span class="whitespace-nowrap font-medium">{{ moeda(valorParcela(p)) }}</span>
+                    <span class="whitespace-nowrap font-medium">{{ maskMonetaryText(moeda(valorParcela(p))) }}</span>
                     <span
                       v-if="valorParcela(p) !== valorNoVencimento(p)"
                       class="block text-xs text-muted-foreground"
                     >
-                      {{ moeda(valorNoVencimento(p)) }} no vencimento
+                      {{ maskMonetaryText(moeda(valorNoVencimento(p))) }} no vencimento
                     </span>
                     <span v-if="p.cotacao" class="block text-xs text-muted-foreground">{{
                       resumoAjustes([p.cotacao])
@@ -906,7 +909,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
               <span
                 v-if="valorBaixa !== undefined"
                 class="rounded-lg bg-primary/10 px-3 py-1 text-lg font-semibold tabular-nums text-primary dark:text-blue-300"
-                >{{ moeda(valorBaixa) }}</span
+                >{{ maskMonetaryText(moeda(valorBaixa)) }}</span
               >
               <span
                 v-else-if="form.recebidoEm && !erroCotacao"
@@ -1046,7 +1049,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
                 >
               </div>
               <div class="col-start-2 tabular-nums sm:col-start-3 sm:text-right">
-                <span class="font-semibold">{{ moeda(p.totalCentavos) }}</span>
+                <span class="font-semibold">{{ maskMonetaryText(moeda(p.totalCentavos)) }}</span>
                 <span v-if="p.lancamentoId" class="block text-xs text-muted-foreground"
                   ><EntityLink
                     kind="lancamento"
@@ -1067,7 +1070,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
               <dl class="grid grid-cols-2 gap-x-3 gap-y-4 text-sm">
                 <div>
                   <dt class="text-xs text-muted-foreground">Total sem atraso</dt>
-                  <dd class="font-semibold tabular-nums">{{ moeda(total) }}</dd>
+                  <dd class="font-semibold tabular-nums">{{ maskMonetaryText(moeda(total)) }}</dd>
                 </div>
                 <div>
                   <dt class="text-xs text-muted-foreground">Juros do contrato</dt>
@@ -1083,7 +1086,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
                 </div>
                 <div v-if="item.descontoFixoCentavos">
                   <dt class="text-xs text-muted-foreground">Desconto fixo</dt>
-                  <dd class="font-medium">{{ moeda(item.descontoFixoCentavos) }}</dd>
+                  <dd class="font-medium">{{ maskMonetaryText(moeda(item.descontoFixoCentavos)) }}</dd>
                 </div>
                 <div v-if="regraAntecipacao">
                   <dt class="text-xs text-muted-foreground">Desconto por antecipação</dt>

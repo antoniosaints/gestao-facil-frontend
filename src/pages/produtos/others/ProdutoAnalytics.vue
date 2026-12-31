@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -293,7 +295,7 @@ onMounted(loadAnalytics)
               ><CircleDollarSign class="h-4 w-4 text-primary" />
             </div>
             <p class="mt-2 text-xl font-semibold">
-              {{ formatCurrencyBR(analytics.kpis.faturamento) }}
+              {{ privateCurrency(analytics.kpis.faturamento) }}
             </p></CardContent
           ></Card
         >
@@ -311,7 +313,7 @@ onMounted(loadAnalytics)
                   : 'text-emerald-600 dark:text-emerald-400'
               "
             >
-              {{ formatCurrencyBR(analytics.kpis.lucroLiquido) }}
+              {{ privateCurrency(analytics.kpis.lucroLiquido) }}
             </p></CardContent
           ></Card
         >
@@ -348,7 +350,7 @@ onMounted(loadAnalytics)
               ><ReceiptText class="h-4 w-4 text-primary" />
             </div>
             <p class="mt-2 text-xl font-semibold">
-              {{ formatCurrencyBR(analytics.kpis.ticketMedio) }}
+              {{ privateCurrency(analytics.kpis.ticketMedio) }}
             </p></CardContent
           ></Card
         >
@@ -385,10 +387,10 @@ onMounted(loadAnalytics)
               ><Package class="h-4 w-4 text-primary" />
             </div>
             <p class="mt-2 text-xl font-semibold">
-              {{ formatCurrencyBR(analytics.kpis.custoMedioAplicado) }}
+              {{ privateCurrency(analytics.kpis.custoMedioAplicado) }}
             </p>
             <p class="mt-1 text-xs text-muted-foreground">
-              Reposição média: {{ formatCurrencyBR(analytics.kpis.custoMedioReposicao) }}
+              Reposição média: {{ privateCurrency(analytics.kpis.custoMedioReposicao) }}
             </p></CardContent
           ></Card
         >
@@ -414,7 +416,7 @@ onMounted(loadAnalytics)
           </CardHeader>
           <CardContent>
             <div class="h-60">
-              <BarChart :data="financialChartData" :options="financialChartOptions" />
+              <BarChart :monetary="['yFinanceiro']" :data="financialChartData" :options="financialChartOptions" />
             </div>
           </CardContent>
         </Card>

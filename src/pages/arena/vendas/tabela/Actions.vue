@@ -1,40 +1,66 @@
 <script setup lang="ts">
-import { Menu } from 'lucide-vue-next'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { computed } from 'vue'
+import { Eye, PackagePlus, Pencil, Trash2 } from 'lucide-vue-next'
+import ListingRowActions, { type ListingAction } from '@/components/tabela/ListingRowActions.vue'
 import { useComandaStore } from '@/stores/arena/comandaStore'
+import { useUiStore } from '@/stores/ui/uiStore'
+import { canPerform } from '@/hooks/authorize'
+import { Button } from '@/components/ui/button'
+import { AppTooltip } from '@/components/ui/tooltip'
 import type { ComandaVenda } from '@/types/schemas'
 import { deletarComanda } from '../ActionsComandas'
-
-defineProps<{
-  data: ComandaVenda
-}>()
-
-const store = useComandaStore()
+const props = defineProps<{ data: ComandaVenda; presentation?: 'menu' | 'card' }>()
+const store = useComandaStore(),
+  ui = useUiStore()
+const items = computed(() => {
+  const id = props.data.id as number
+  const actions: ListingAction[] = [
+    { label: 'Detalhes da comanda', icon: Eye, run: () => store.openDetalhes(id) },
+  ]
+  if (props.data.status === 'ABERTA') {
+    if (canPerform(ui.usuarioLogged, 'vendas:editar'))
+      actions.push(
+        { label: 'Editar comanda', icon: Pencil, run: () => store.openUpdate(id) },
+        { label: 'Adicionar item', icon: PackagePlus, run: () => store.openAddItem(id) },
+      )
+    if (canPerform(ui.usuarioLogged, 'vendas:excluir'))
+      actions.push({
+        label: 'Excluir comanda',
+        icon: Trash2,
+        destructive: true,
+        run: () => deletarComanda(id),
+      })
+  }
+  return actions
+})
 </script>
-
 <template>
-  <DropdownMenu>
-    <DropdownMenuTrigger as-child>
-      <Button variant="default" class="h-8 w-8 p-0 text-white">
-        <span class="sr-only">Abrir opcoes</span>
-        <Menu class="h-4 w-4" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
-      <DropdownMenuItem @click="store.openDetalhes(data.id as number)">Detalhes</DropdownMenuItem>
-      <DropdownMenuItem @click="store.openUpdate(data.id as number)">Editar</DropdownMenuItem>
-      <DropdownMenuItem v-if="data.status === 'ABERTA'" @click="store.openAddItem(data.id as number)">
-        Adicionar item
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem class="text-red-500" @click="deletarComanda(data.id as number)">Excluir</DropdownMenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>
+  <div v-if="presentation === 'card'" class="flex flex-wrap items-center justify-between gap-2">
+    <Button
+      variant="outline"
+      size="sm"
+      :aria-label="`Detalhes da comanda ${data.id}`"
+      @click="store.openDetalhes(data.id as number)"
+      ><Eye class="size-4" aria-hidden="true" />Detalhes</Button
+    >
+    <div v-if="items.length > 1" class="ml-auto flex flex-wrap gap-1">
+      <AppTooltip v-for="item in items.slice(1)" :key="item.label" :text="item.label"
+        ><Button
+          type="button"
+          variant="outline"
+          size="icon"
+          class="size-8"
+          :class="
+            item.destructive
+              ? 'text-destructive hover:bg-destructive/10 hover:text-destructive'
+              : ''
+          "
+          :aria-label="`${item.label} #${data.id}`"
+          :disabled="item.disabled"
+          @click="item.run()"
+          ><component :is="item.icon" class="size-4" aria-hidden="true" /></Button
+      ></AppTooltip>
+    </div>
+  </div>
+  <ListingRowActions v-else :label="`Ações da comanda ${data.id}`" :items="items" />
 </template>

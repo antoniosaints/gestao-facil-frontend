@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import ModalView from "@/components/formulario/ModalView.vue";
 import Select2Ajax from "@/components/formulario/Select2Ajax.vue";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import { useUiStore } from "@/stores/ui/uiStore";
 import { hasPermission } from "@/hooks/authorize";
 import { useOrdemServicoStore, type CarrinhoOS } from "@/stores/servicos/useOrdensServicos";
 import { ServicoRepository } from "@/repositories/servico-repository";
-import { formatCurrencyBR } from "@/utils/formatters";
+
 import { addDays, format } from "date-fns";
 import type { SaveOrdemServico } from "@/types/schemas";
 import { OrdensServicoRepository } from "@/repositories/os-repository";
@@ -337,7 +339,7 @@ onMounted(() => {
 
         <div class="col-span-12 sm:col-span-6 md:col-span-6">
           <label class="block text-sm mb-1">Responsável <span class="text-red-500">*</span></label>
-          <Select2Ajax :disabled="(hasPermission(storeUi.usuarioLogged, 3) ? false : true) || !!store.form.id"
+          <Select2Ajax :disabled="(hasPermission(storeUi.usuarioLogged, 3, 'servicos:atribuir_tecnico') ? false : true) || !!store.form.id"
             v-model="store.form.vendedorId" class="w-full" url="/usuarios/select2" />
           <p v-if="erros.operadorId" class="text-red-600 text-sm">{{ erros.operadorId }}</p>
         </div>
@@ -505,10 +507,10 @@ onMounted(() => {
                 <div class="flex items-center">
                   <div class="flex flex-col text-right text-sm">
                     <span class="text-gray-800 text-md dark:text-gray-200">
-                      {{ formatCurrencyBR(item.subtotal || 0) }}
+                      {{ privateCurrency(item.subtotal || 0) }}
                     </span>
                     <span class="font-medium text-xs text-gray-600 dark:text-gray-400">
-                      {{ formatCurrencyBR(item.preco || 0) }} x {{ item.quantidade }}
+                      {{ privateCurrency(item.preco || 0) }} x {{ item.quantidade }}
                     </span>
                   </div>
                   <button type="button" @click="removeFromCartVendas(item.id, item.tipoItem)"
@@ -526,19 +528,19 @@ onMounted(() => {
               <div class="flex justify-between text-sm text-gray-700 dark:text-gray-300">
                 <span>Desconto:</span>
                 <span id="desconto-total-carrinho">
-                  {{ formatCurrencyBR(resumoCarrinho.desconto || 0) }}
+                  {{ privateCurrency(resumoCarrinho.desconto || 0) }}
                 </span>
               </div>
               <div class="flex justify-between text-sm text-gray-700 dark:text-gray-300">
                 <span>Subtotal:</span>
                 <span id="subtotal-carrinho-vendas">
-                  {{ formatCurrencyBR(resumoCarrinho.subtotal || 0) }}
+                  {{ privateCurrency(resumoCarrinho.subtotal || 0) }}
                 </span>
               </div>
               <div class="flex justify-between font-semibold text-md text-gray-700 dark:text-gray-300">
                 <span>Total:</span>
                 <span id="total-carrinho-vendas">
-                  {{ formatCurrencyBR(resumoCarrinho.total || 0) }}
+                  {{ privateCurrency(resumoCarrinho.total || 0) }}
                 </span>
               </div>
               <hr class="my-1">

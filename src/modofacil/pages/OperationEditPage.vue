@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import FormSelect from '../components/FormSelect.vue'
@@ -287,11 +289,11 @@ async function reload() {
             <p>Cliente: {{ personName }} · {{ form.notes }}</p>
             <ul>
               <li v-for="item in items" :key="`${item.tipo}-${item.id}`">
-                {{ item.nome }} · {{ item.quantidade }} × {{ money(item.preco) }}
+                {{ item.nome }} · {{ item.quantidade }} × {{ maskMonetaryText(money(item.preco)) }}
               </li>
             </ul>
             <p class="mf-value break-words text-2xl font-bold tracking-tight text-foreground">
-              Total: {{ money(total) }}
+              Total: {{ maskMonetaryText(money(total)) }}
             </p>
             <p
               class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"

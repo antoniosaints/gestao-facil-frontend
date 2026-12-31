@@ -4,6 +4,7 @@ import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
 import { PackagePlus, Settings2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { useUiStore } from '@/stores/ui/uiStore'
+import { appConfigurationPermission } from '@/permissions/appPolicy'
 import { hasPermission } from '@/hooks/authorize'
 import { appAccessCatalog, appActivationLocation, appConfigurationLocation } from '@/utils/appAccess'
 
@@ -16,11 +17,11 @@ const pending = computed(() => props.loading || checking.value)
 const unverified = computed(() => ui.appModulesLoaded === false && !props.inactive)
 const definition = computed(() => appAccessCatalog[props.app])
 const active = computed(() => !props.inactive && ui.hasActiveModule(props.app))
-const canActivate = computed(() => hasPermission(ui.usuarioLogged, 2))
+const canActivate = computed(() => hasPermission(ui.usuarioLogged, 2, 'configuracoes:gerenciar_apps'))
 const canConfigure = computed(() => {
   if (!props.configurationTo && props.app === 'ourives') return ui.hasOuriveCapability('CONFIGURAR')
   if (!props.configurationTo && props.app === 'restaurante-delivery') return ui.hasRestaurantCapability('CONFIGURACOES_GERENCIAR')
-  return hasPermission(ui.usuarioLogged, props.configurationTo ? 4 : definition.value?.permission || 2)
+  return hasPermission(ui.usuarioLogged, props.configurationTo ? 4 : definition.value?.permission || 2, props.configurationTo ? 'configuracoes:editar' : appConfigurationPermission(props.app))
 })
 const visible = computed(() => definition.value && (unverified.value || !active.value || props.configured === false || props.review))
 async function retry() {

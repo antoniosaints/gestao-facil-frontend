@@ -45,7 +45,7 @@ watch(() => route.query.apps, refresh)
     <footer class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <Button variant="outline" :disabled="loading" class="min-h-11 gap-2" @click="refresh"><RefreshCw class="size-4" :class="{ 'animate-spin': loading }" />Verificar novamente</Button>
       <Button v-if="ready && !loading && !failed && returnTo" as-child class="min-h-11 text-white"><RouterLink :to="returnTo">Continuar para o recurso</RouterLink></Button>
-      <Button v-if="hasPermission(ui.usuarioLogged, 2)" variant="ghost" as-child class="min-h-11"><RouterLink :to="{ name: 'loja-home' }">Ver todos os apps</RouterLink></Button>
+      <Button v-if="hasPermission(ui.usuarioLogged, 1, 'sessao:propria')" variant="ghost" as-child class="min-h-11"><RouterLink :to="{ name: 'loja-home' }">Ver todos os apps</RouterLink></Button>
     </footer>
   </main>
 </template>

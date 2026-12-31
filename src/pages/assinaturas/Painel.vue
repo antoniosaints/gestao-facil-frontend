@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
+
 import { useViewRequest } from '@/composables/useViewRequest'
 import RefreshFeedback from '@/components/feedback/RefreshFeedback.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -241,6 +245,7 @@ onMounted(() => {
             {{ atalho.titulo }}
           </Button>
         </RouterLink>
+        <MonetaryVisibilityToggle />
         <Button aria-label="Atualizar painel" variant="outline" size="icon" class="h-9 w-9" v-tooltip="'Atualizar'" :disabled="loading"
           @click="loadDashboard(true)">
           <RefreshCcw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
@@ -263,7 +268,7 @@ onMounted(() => {
             <component :is="kpi.icon" class="h-5 w-5" />
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ kpi.label }}</p>
-          <p class="text-2xl font-bold tracking-tight text-foreground">{{ kpi.value }}</p>
+          <p class="text-2xl font-bold tracking-tight text-foreground">{{ maskMonetaryText(kpi.value) }}</p>
           <p class="mt-0.5 text-xs text-muted-foreground truncate">{{ kpi.hint }}</p>
         </CardContent>
       </Card>
@@ -277,7 +282,7 @@ onMounted(() => {
           <h3 class="font-semibold">Receita dos últimos 6 meses</h3>
         </div>
         <Skeleton v-if="initialLoading" class="h-72 w-full rounded-lg" />
-        <div v-else-if="temSerie" class="h-72"><LineChart :data="serieChart" :options="lineOptions" /></div>
+        <div v-else-if="temSerie" class="h-72"><LineChart monetary :data="serieChart" :options="lineOptions" /></div>
         <div v-else class="flex h-72 items-center justify-center text-sm text-muted-foreground">
           Sem ciclos gerados nos últimos meses.
         </div>
@@ -309,7 +314,7 @@ onMounted(() => {
           <h3 class="font-semibold">Cobranças por status</h3>
         </div>
         <Skeleton v-if="initialLoading" class="h-60 w-full rounded-lg" />
-        <div v-else-if="temCobrancas" class="h-60"><BarChart :data="cobrancasStatusChart" :options="cobrancasBarOptions" /></div>
+        <div v-else-if="temCobrancas" class="h-60"><BarChart monetary :data="cobrancasStatusChart" :options="cobrancasBarOptions" /></div>
         <div v-else class="flex h-60 items-center justify-center text-sm text-muted-foreground">
           Nenhuma cobrança gerada ainda.
         </div>
@@ -367,7 +372,7 @@ onMounted(() => {
                     {{ item.atrasada ? 'Atrasada' : 'No radar' }}
                   </span>
                   <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold text-emerald-600 bg-emerald-500/10">
-                    {{ formatCurrencyBR(item.valorPrevisto) }}
+                    {{ privateCurrency(item.valorPrevisto) }}
                   </span>
                   <RouterLink :to="`/assinaturas/assinaturas/${item.id}`">
                     <Button variant="outline" size="sm">Abrir</Button>
@@ -400,7 +405,7 @@ onMounted(() => {
                   <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">{{ index + 1 }}</span>
                   <span class="truncate font-medium">{{ cliente.nome }}</span>
                 </span>
-                <span class="shrink-0 font-semibold text-emerald-600 dark:text-emerald-400">{{ formatCurrencyBR(cliente.valor) }}</span>
+                <span class="shrink-0 font-semibold text-emerald-600 dark:text-emerald-400">{{ privateCurrency(cliente.valor) }}</span>
               </div>
               <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div class="h-full rounded-full bg-primary" :style="{ width: `${Math.max(6, (cliente.valor / maiorValorCliente) * 100)}%` }" />

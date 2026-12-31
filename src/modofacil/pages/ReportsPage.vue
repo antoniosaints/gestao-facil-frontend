@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -30,7 +32,7 @@ const options = computed(() =>
     { code: 'produtos', label: 'O que preciso repor?', level: 4 },
     { code: 'financeiro', label: 'Como estão as receitas e despesas?', level: 3 },
     { code: 'servicos', label: 'Como estão meus serviços?', level: 5 },
-  ].filter((o) => hasPermission(ui.usuarioLogged, o.level)),
+  ].filter((o) => hasPermission(ui.usuarioLogged, o.level, `${o.code}:${o.code === 'produtos' ? 'visualizar' : 'painel'}`)),
 )
 function allowed() {
   if (!options.value.some((o) => o.code === kind.value))
@@ -118,11 +120,11 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
       <template v-if="kind === 'vendas'"
         ><h2>Vendas no período</h2>
         <p class="mf-value break-words text-2xl font-bold tracking-tight text-foreground">
-          {{ money(result.kpis.faturamento.atual) }}
+          {{ maskMonetaryText(money(result.kpis.faturamento.atual)) }}
         </p>
         <p>
           {{ result.kpis.vendas.atual }} vendas reconhecidas · Ticket médio
-          {{ money(result.kpis.ticketMedio.atual) }}
+          {{ maskMonetaryText(money(result.kpis.ticketMedio.atual)) }}
         </p>
         <h2>Produtos mais vendidos</h2>
         <RecordsTable
@@ -136,7 +138,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
         >
           <template #name="{ row }">{{ row.nome }}</template
           ><template #quantity="{ row }">{{ quantity(row.quantidade) }}</template
-          ><template #value="{ row }">{{ money(row.valor ?? row.total) }}</template>
+          ><template #value="{ row }">{{ maskMonetaryText(money(row.valor ?? row.total)) }}</template>
         </RecordsTable>
         <RouterLink
           class="mf-button"
@@ -170,11 +172,11 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
         ><h2>Receitas e despesas pelo regime de caixa</h2>
         <dl>
           <dt>Receitas</dt>
-          <dd>{{ money(result.resumo.receitas) }}</dd>
+          <dd>{{ maskMonetaryText(money(result.resumo.receitas)) }}</dd>
           <dt>Despesas</dt>
-          <dd>{{ money(result.resumo.despesas) }}</dd>
+          <dd>{{ maskMonetaryText(money(result.resumo.despesas)) }}</dd>
           <dt>Resultado</dt>
-          <dd>{{ money(result.resumo.resultado) }}</dd>
+          <dd>{{ maskMonetaryText(money(result.resumo.resultado)) }}</dd>
         </dl>
         <p>Resultado do demonstrativo; não é saldo bancário nem lucro líquido contábil.</p>
         <RecordsTable
@@ -196,13 +198,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), count: () =>
             { key: 'nome', label: 'Categoria' },
             { key: 'value', label: 'Valor', right: true },
           ]"
-          ><template #value="{ row }">{{ money(row.valor) }}</template></RecordsTable
+          ><template #value="{ row }">{{ maskMonetaryText(money(row.valor)) }}</template></RecordsTable
         ></template
       ><template v-else
         ><h2>Ordens de serviço no período</h2>
         <p>
           {{ result.kpis.quantidade.atual }} ordens · Faturado
-          {{ money(result.kpis.faturado.atual) }}
+          {{ maskMonetaryText(money(result.kpis.faturado.atual)) }}
         </p>
         <RecordsTable
           :rows="result.distribuicaoStatus || []"

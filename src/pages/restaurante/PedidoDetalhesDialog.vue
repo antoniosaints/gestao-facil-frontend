@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed } from 'vue'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -9,7 +11,7 @@ import type {
   RestaurantePedido,
   RestaurantePedidoStatus,
 } from '@/repositories/restaurante-repository'
-import { formatCurrencyBR, formatPaymentMethodLabel } from '@/utils/formatters'
+import { formatPaymentMethodLabel } from '@/utils/formatters'
 import { MapPinned, MapPin, MessageCircle, Pencil, Phone, ShoppingBag } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -163,7 +165,7 @@ function editarItens() {
           <div class="pt-3 sm:px-3 sm:pt-0">
             <p class="text-xs text-muted-foreground">Total</p>
             <p class="mt-1 text-base font-semibold">
-              {{ formatCurrencyBR(Number(props.pedido.total)) }}
+              {{ privateCurrency(Number(props.pedido.total)) }}
             </p>
           </div>
         </div>
@@ -235,7 +237,7 @@ function editarItens() {
               v-if="props.pedido.pagamentoMetodoSnapshot === 'DINHEIRO' && props.pedido.trocoParaSnapshot"
               class="flex items-center justify-between gap-3"
             >
-              <span class="text-muted-foreground">Troco para</span><span class="text-right font-medium">{{ formatCurrencyBR(Number(props.pedido.trocoParaSnapshot)) }}</span>
+              <span class="text-muted-foreground">Troco para</span><span class="text-right font-medium">{{ privateCurrency(Number(props.pedido.trocoParaSnapshot)) }}</span>
             </div>
             <div
               v-if="props.pedido.Mesa?.nome"
@@ -298,7 +300,7 @@ function editarItens() {
                 </p>
               </div>
               <strong class="shrink-0 text-sm">{{
-                formatCurrencyBR(Number(item.subtotalSnapshot))
+                privateCurrency(Number(item.subtotalSnapshot))
               }}</strong>
             </div>
           </div>
@@ -309,22 +311,22 @@ function editarItens() {
           <div class="mt-3 space-y-2">
             <div class="flex justify-between gap-3">
               <span class="text-muted-foreground">Subtotal</span
-              ><span>{{ formatCurrencyBR(Number(props.pedido.subtotal)) }}</span>
+              ><span>{{ privateCurrency(Number(props.pedido.subtotal)) }}</span>
             </div>
             <div v-if="Number(props.pedido.frete)" class="flex justify-between gap-3">
               <span class="text-muted-foreground">Entrega</span
-              ><span>{{ formatCurrencyBR(Number(props.pedido.frete)) }}</span>
+              ><span>{{ privateCurrency(Number(props.pedido.frete)) }}</span>
             </div>
             <div
               v-if="Number(props.pedido.desconto)"
               class="flex justify-between gap-3 text-emerald-700 dark:text-emerald-400"
             >
               <span>Desconto</span
-              ><span>- {{ formatCurrencyBR(Number(props.pedido.desconto)) }}</span>
+              ><span>- {{ privateCurrency(Number(props.pedido.desconto)) }}</span>
             </div>
           </div>
           <div class="mt-3 flex justify-between border-t pt-3 text-base font-semibold">
-            <span>Total</span><span>{{ formatCurrencyBR(Number(props.pedido.total)) }}</span>
+            <span>Total</span><span>{{ privateCurrency(Number(props.pedido.total)) }}</span>
           </div>
         </section>
       </div>

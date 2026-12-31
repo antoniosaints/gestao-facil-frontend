@@ -51,6 +51,7 @@
     >
       <div class="mx-auto max-w-8xl" id="content">
         <AlertTopbar />
+        <div class="mb-2 flex justify-end md:hidden"><MonetaryVisibilityToggle /></div>
         <CardsNavigationHub
           v-if="store.usaNavegacaoPorCards && route.name === 'admin-home'"
           :menu="sidebarMenu"
@@ -70,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import MonetaryVisibilityToggle from '@/components/financeiro/MonetaryVisibilityToggle.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { LayoutGrid, PanelRightClose } from 'lucide-vue-next'

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -2008,7 +2010,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search: conv
                   <span class="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{{ saleStatusLabel(venda.status) }}</span>
                 </div>
                 <p class="text-xs text-muted-foreground">
-                  {{ formatTime(venda.data) }} · {{ formatMoney(venda.total) }}
+                  {{ formatTime(venda.data) }} · {{ maskMonetaryText(formatMoney(venda.total)) }}
                 </p>
               </div>
               <Button size="sm" class="shrink-0 text-white" :disabled="saleTool.sendingId !== null" @click="sendSale(venda.id)">

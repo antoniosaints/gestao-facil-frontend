@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { includesSearchText } from '@/utils/searchText'
 
 import { computed, inject, ref, watch } from 'vue'
@@ -33,7 +35,7 @@ import {
   type RestauranteMesa,
   type RestaurantePedido,
 } from '@/repositories/restaurante-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { phoneMaskOptions } from '@/lib/imaska'
 import { selectedMenuItemSummary } from './manualOrderSummary'
 import {
@@ -560,7 +562,7 @@ watch(mesasSheetAberto, (aberto) => {
               <p class="truncate text-sm font-semibold">{{ itemNome(item) }}</p>
               <p class="mt-0.5 truncate text-xs text-muted-foreground">{{ itemCategoria(item) }}</p>
               <p class="mt-1 text-xs font-semibold text-primary dark:text-primary-foreground">
-                {{ formatCurrencyBR(Number(item.preco)) }}
+                {{ privateCurrency(Number(item.preco)) }}
               </p>
             </div>
             <Plus
@@ -902,7 +904,7 @@ watch(mesasSheetAberto, (aberto) => {
             </p>
           </div>
           <Badge class="shrink-0 bg-primary text-primary-foreground">
-            {{ formatCurrencyBR(Number(itemSelecionado.preco)) }}
+            {{ privateCurrency(Number(itemSelecionado.preco)) }}
           </Badge>
         </div>
 
@@ -941,7 +943,7 @@ watch(mesasSheetAberto, (aberto) => {
                 v-if="Number(option.precoAdicional)"
                 class="shrink-0 text-xs text-muted-foreground"
               >
-                + {{ formatCurrencyBR(Number(option.precoAdicional)) }}
+                + {{ privateCurrency(Number(option.precoAdicional)) }}
               </span>
             </label>
           </div>

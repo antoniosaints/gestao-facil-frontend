@@ -1,3 +1,5 @@
+import type { Usuarios } from '@/types/schemas'
+import { filterMenuPermissions } from '@/permissions/menuPolicy'
 import { OPT_IN_SUBMENU_KEYS } from './submenuVisibility'
 import { type Permissoes } from '@/stores/ui/uiStore'
 import type { RestauranteCapability } from '@/repositories/restaurante-repository'
@@ -338,7 +340,9 @@ export const sidebarMenuOptions = (
   appModules: Record<string, boolean> = {},
   restaurantCapabilities: RestauranteCapability[] = [],
   ouriveCapabilities: OuriveCapability[] = [],
+  user?: Usuarios,
 ): SidebarMenuType[] => {
+  const allowed = (module: string, fallback: boolean) => permissions.modulos?.[module]?.visualizar ?? fallback
   const hasAssinaturasApp = Boolean(appModules.assinaturas)
   const hasCoreIaApp = Boolean(appModules['core-ia'])
   const hasWhatsappApp = Boolean(appModules.whatsapp)
@@ -355,18 +359,18 @@ export const sidebarMenuOptions = (
   const hasOuriveAccess = ouriveCapabilities.length > 0
   const hasCombosApp = Boolean(appModules.combos)
   const hasVisibleAppsSection =
-    (permissions.admin && Boolean(appModules.api)) ||
-    (permissions.financeiro.visualizar && hasAssinaturasApp) ||
-    (permissions.vendas.visualizar && hasCoreIaApp) ||
-    (permissions.configuracoes.visualizar && hasWhatsappApp) ||
-    (permissions.configuracoes.visualizar && hasAtendimentoApp) ||
-    (permissions.produtos.visualizar && hasLojaApp) ||
+    (allowed('integracoes', permissions.admin) && Boolean(appModules.api)) ||
+    (allowed('assinaturas', permissions.financeiro.visualizar) && hasAssinaturasApp) ||
+    (allowed('core_ia', permissions.vendas.visualizar) && hasCoreIaApp) ||
+    (allowed('whatsapp', permissions.configuracoes.visualizar) && hasWhatsappApp) ||
+    (allowed('atendimento', permissions.configuracoes.visualizar) && hasAtendimentoApp) ||
+    (allowed('loja_virtual', permissions.produtos.visualizar) && hasLojaApp) ||
     (permissions.reservas.visualizar && hasReservationsApp) ||
     (hasRestauranteApp && hasRestaurantAccess) ||
     (hasOuriveApp && hasOuriveAccess) ||
     (permissions.relatorios.visualizar && hasNotasFiscaisApp)
 
-  return [
+  return filterMenuPermissions([
     {
       key: 'dashboard',
       nome: 'Dashboard',
@@ -379,7 +383,7 @@ export const sidebarMenuOptions = (
       nome: 'Atendimento',
       icone: Headset,
       color: 'green',
-      show: permissions.configuracoes.visualizar && hasAtendimentoApp,
+      show: allowed('atendimento', permissions.configuracoes.visualizar) && hasAtendimentoApp,
       children: [
         {
           key: 'atendimento:painel',
@@ -996,14 +1000,14 @@ export const sidebarMenuOptions = (
     },
     {
       key: 'api', nome: 'API', icone: KeyRound, color: 'blue',
-      link: '/integracoes/api', show: permissions.admin && Boolean(appModules.api),
+      link: '/integracoes/api', show: allowed('integracoes', permissions.admin) && Boolean(appModules.api),
     },
     {
       key: 'assinaturas',
       nome: 'Contratos',
       icone: FileCheck2,
       color: 'violet',
-      show: permissions.financeiro.visualizar && hasAssinaturasApp,
+      show: allowed('assinaturas', permissions.financeiro.visualizar) && hasAssinaturasApp,
       children: [
         {
           key: 'assinaturas:painel',
@@ -1046,7 +1050,7 @@ export const sidebarMenuOptions = (
       key: 'core-ia',
       nome: 'Core IA',
       icone: Bot,
-      show: permissions.vendas.visualizar && hasCoreIaApp,
+      show: allowed('core_ia', permissions.vendas.visualizar) && hasCoreIaApp,
       color: 'purple',
       link: '/chat/ia',
     },
@@ -1054,7 +1058,7 @@ export const sidebarMenuOptions = (
       key: 'whatsapp',
       nome: 'WhatsApp',
       icone: MessageCircle,
-      show: permissions.configuracoes.visualizar && hasWhatsappApp,
+      show: allowed('whatsapp', permissions.configuracoes.visualizar) && hasWhatsappApp,
       color: 'green',
       link: '/whatsapp',
     },
@@ -1062,7 +1066,7 @@ export const sidebarMenuOptions = (
       key: 'loja-virtual',
       nome: 'Loja Virtual',
       icone: Store,
-      show: permissions.produtos.visualizar && hasLojaApp,
+      show: allowed('loja_virtual', permissions.produtos.visualizar) && hasLojaApp,
       color: 'blue',
       link: '/loja-virtual',
     },
@@ -1075,7 +1079,7 @@ export const sidebarMenuOptions = (
       key: 'usuarios',
       nome: 'Usuários',
       icone: User,
-      show: permissions.admin,
+      show: permissions.usuarios.visualizar,
       color: 'purple',
       link: '/administracao/usuarios',
     },
@@ -1114,5 +1118,5 @@ export const sidebarMenuOptions = (
       icone: Store,
       link: '/loja',
     },
-  ]
+  ], user, appModules)
 }

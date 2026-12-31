@@ -55,7 +55,7 @@ export function isModuleActive(key: ModuleKey, ctx: ModuleAccessContext): boolea
       return p.vendas.visualizar && menuVisivel(ctx, 'vendas')
     // Caixas é submenu de vendas: depende do módulo pai e da blacklist de submenus.
     case 'caixas':
-      return p.vendas.visualizar && menuVisivel(ctx, 'vendas') && submenuVisivel(ctx, 'vendas:caixas')
+      return (p.modulos?.caixas?.visualizar ?? p.vendas.visualizar) && menuVisivel(ctx, 'vendas') && submenuVisivel(ctx, 'vendas:caixas')
     case 'financeiro':
       return p.financeiro.visualizar && menuVisivel(ctx, 'financeiro')
     case 'produtos':
@@ -66,13 +66,13 @@ export function isModuleActive(key: ModuleKey, ctx: ModuleAccessContext): boolea
       return p.clientes.visualizar && menuVisivel(ctx, 'clientes')
     // Metas ficam restritas a administradores: vendedores não devem ver alvos da equipe.
     case 'metas':
-      return p.admin && menuVisivel(ctx, 'metas')
+      return (p.modulos?.metas?.visualizar ?? p.admin) && menuVisivel(ctx, 'metas')
     case 'assinaturas':
-      return p.financeiro.visualizar && app(ctx, 'assinaturas') && menuVisivel(ctx, 'assinaturas')
+      return (p.modulos?.assinaturas?.visualizar ?? p.financeiro.visualizar) && app(ctx, 'assinaturas') && menuVisivel(ctx, 'assinaturas')
     case 'atendimento':
-      return p.configuracoes.visualizar && app(ctx, 'atendimento') && menuVisivel(ctx, 'atendimento')
+      return (p.modulos?.atendimento?.visualizar ?? p.configuracoes.visualizar) && app(ctx, 'atendimento') && menuVisivel(ctx, 'atendimento')
     case 'loja-virtual':
-      return p.produtos.visualizar && app(ctx, 'loja-virtual') && menuVisivel(ctx, 'loja-virtual')
+      return (p.modulos?.loja_virtual?.visualizar ?? p.produtos.visualizar) && app(ctx, 'loja-virtual') && menuVisivel(ctx, 'loja-virtual')
     default:
       return false
   }

@@ -1,7 +1,9 @@
+import { formatPrivateCurrency } from '@/utils/monetaryVisibility'
+
 export const money = (value: unknown) =>
   value === null || value === undefined
     ? 'Não informado'
-    : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value))
+    : formatPrivateCurrency(Number(value))
 export const quantity = (value: unknown) =>
   new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(Number(value ?? 0))
 export const today = () => {

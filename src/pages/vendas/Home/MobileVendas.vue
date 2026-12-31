@@ -15,8 +15,7 @@
                 class="operation-card rounded-2xl border dark:border-border-dark bg-card dark:bg-card-dark p-4">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                     <div class="min-w-0 truncate text-sm font-semibold dark:text-white"><EntityLink kind="venda" :record-id="venda.id" :label="venda.Uid" /></div>
-                    <div class="shrink-0 whitespace-nowrap text-sm text-green-500 dark:text-green-400">R$ {{
-                        Number(venda.valor).toFixed(2).replace('.', ',') }}</div>
+                    <div class="shrink-0 whitespace-nowrap text-sm text-green-500 dark:text-green-400">{{ maskMonetaryText(`R$ ${Number(venda.valor).toFixed(2).replace('.', ',')}`) }}</div>
                 </div>
                 <div class="flex justify-between">
                     <div
@@ -26,7 +25,7 @@
                         Date(venda.data).toLocaleDateString('pt-BR') }}</div>
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ venda.observacoes || '-' }}</div>
-                <button v-if="fiscalAtivo && venda.NotaFiscals?.[0]" type="button" :disabled="!hasPermission(storeUi.usuarioLogged, 3)" class="mt-1 text-left text-xs text-primary underline-offset-2 enabled:hover:underline" @click="store.openNotaFiscal(venda.NotaFiscals[0].id)">
+                <button v-if="fiscalAtivo && venda.NotaFiscals?.[0]" type="button" :disabled="!hasPermission(storeUi.usuarioLogged, 3, 'notas_fiscais:visualizar')" class="mt-1 text-left text-xs text-primary underline-offset-2 enabled:hover:underline" @click="store.openNotaFiscal(venda.NotaFiscals[0].id)">
                     Nota fiscal: {{ venda.NotaFiscals[0].tipo === 'NFCE' ? 'NFC-e' : venda.NotaFiscals[0].tipo === 'NFE' ? 'NF-e' : 'NFS-e' }}
                     <span v-if="venda.NotaFiscals[0].numero">#{{ venda.NotaFiscals[0].numero }}</span>
                     · {{ venda.NotaFiscals[0].status }}
@@ -147,6 +146,8 @@
 </template>
 
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
@@ -190,7 +191,7 @@ const showDrawerVendas = ref(false);
 
 function podeEmitirNota(venda: Vendas) {
     return fiscalAtivo.value
-        && hasPermission(storeUi.usuarioLogged, 4)
+        && hasPermission(storeUi.usuarioLogged, 4, 'notas_fiscais:emitir')
         && venda.status === 'FATURADO'
         && !venda.NotaFiscals?.length
         && (fiscalTypes.value.nfe || fiscalTypes.value.nfce)

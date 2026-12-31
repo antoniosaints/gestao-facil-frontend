@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -46,7 +48,7 @@ import { ServicoRepository } from '@/repositories/servico-repository'
 import { ComboRepository } from '@/repositories/combo-repository'
 import { useComandasStore, getDefaultItemForm, type ComandaItemForm } from '@/stores/comandas/useComandas'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR, formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
+import { formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
 
 const store = useComandasStore()
 const uiStore = useUiStore()
@@ -488,7 +490,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
       </div>
       <div class="rounded-lg border border-border bg-card p-3">
         <div class="text-xs text-muted-foreground">Valor da pagina</div>
-        <div class="text-xl font-semibold text-foreground">{{ formatCurrencyBR(comandas.reduce((acc, item) => acc + Number(item.total || 0), 0)) }}</div>
+        <div class="text-xl font-semibold text-foreground">{{ privateCurrency(comandas.reduce((acc, item) => acc + Number(item.total || 0), 0)) }}</div>
       </div>
     </div>
 
@@ -552,7 +554,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
         </div>
 
         <div class="font-semibold text-foreground md:col-span-2">
-          {{ formatCurrencyBR(Number(comanda.total || 0)) }}
+          {{ privateCurrency(Number(comanda.total || 0)) }}
         </div>
 
         <div class="flex flex-wrap justify-start gap-2 md:col-span-3 md:justify-end">
@@ -650,7 +652,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
 
             <div class="flex items-end justify-between gap-2 md:col-span-2">
               <div class="pb-2 text-sm font-semibold text-foreground">
-                {{ formatCurrencyBR(formatToNumberValue(item.valorUnitario || 0) * Number(item.quantidade || 0)) }}
+                {{ privateCurrency(formatToNumberValue(item.valorUnitario || 0) * Number(item.quantidade || 0)) }}
               </div>
               <Button type="button" variant="outline" size="sm" :disabled="store.comandaForm.itens.length === 1" @click="removeCreateItem(index)">
                 <Trash2 class="h-4 w-4" />
@@ -688,7 +690,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
           </div>
           <div class="rounded-lg border border-border bg-card p-3">
             <div class="text-xs text-muted-foreground">Total</div>
-            <div class="text-sm font-semibold">{{ formatCurrencyBR(Number(store.selectedComanda.total || 0)) }}</div>
+            <div class="text-sm font-semibold">{{ privateCurrency(Number(store.selectedComanda.total || 0)) }}</div>
           </div>
         </div>
 
@@ -734,8 +736,8 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
               </div>
             </div>
             <div class="col-span-2">{{ Number(item.quantidade || 0) }}</div>
-            <div class="col-span-2">{{ formatCurrencyBR(Number(item.valorUnitarioSnapshot || 0)) }}</div>
-            <div class="col-span-2 font-medium">{{ formatCurrencyBR(getItemTotal(item)) }}</div>
+            <div class="col-span-2">{{ privateCurrency(Number(item.valorUnitarioSnapshot || 0)) }}</div>
+            <div class="col-span-2 font-medium">{{ privateCurrency(getItemTotal(item)) }}</div>
             <div class="col-span-1 text-right">
               <Button v-if="(selectedCanChange && !item.pagamentoId) || canAdminDeleteComandas" variant="outline" size="sm" @click="askRemoveItem(store.selectedComanda!.id, item)">
                 <Trash2 class="h-4 w-4" />
@@ -790,7 +792,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
         </div>
         <div class="md:col-span-12 flex justify-between gap-2 border-t border-border pt-3">
           <div class="text-sm text-muted-foreground">
-            Subtotal: <span class="font-semibold text-foreground">{{ formatCurrencyBR(formatToNumberValue(store.itemForm.valorUnitario || 0) * Number(store.itemForm.quantidade || 0)) }}</span>
+            Subtotal: <span class="font-semibold text-foreground">{{ privateCurrency(formatToNumberValue(store.itemForm.valorUnitario || 0) * Number(store.itemForm.quantidade || 0)) }}</span>
           </div>
           <div class="flex gap-2">
             <Button type="button" variant="secondary" @click="store.openItemModal = false">Fechar</Button>
@@ -830,15 +832,15 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
               />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-foreground">{{ item.nomeSnapshot }}</span>
-                <span class="block text-xs text-muted-foreground">{{ Number(item.quantidade || 0) }} x {{ formatCurrencyBR(Number(item.valorUnitarioSnapshot || 0)) }}</span>
+                <span class="block text-xs text-muted-foreground">{{ Number(item.quantidade || 0) }} x {{ privateCurrency(Number(item.valorUnitarioSnapshot || 0)) }}</span>
               </span>
-              <span class="text-sm font-semibold text-foreground">{{ formatCurrencyBR(getItemTotal(item)) }}</span>
+              <span class="text-sm font-semibold text-foreground">{{ privateCurrency(getItemTotal(item)) }}</span>
             </label>
           </div>
 
           <div class="flex justify-between rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
             <span class="text-muted-foreground">Total selecionado</span>
-            <span class="font-semibold text-foreground">{{ formatCurrencyBR(selectedPaymentTotal) }}</span>
+            <span class="font-semibold text-foreground">{{ privateCurrency(selectedPaymentTotal) }}</span>
           </div>
         </div>
 

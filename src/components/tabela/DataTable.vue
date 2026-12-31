@@ -25,7 +25,7 @@
       </div>
       <div
         v-if="$slots.filters"
-        class="flex min-w-0 flex-wrap items-center gap-2"
+        class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto"
         aria-label="Filtros da tabela"
       >
         <slot name="filters" :table="table" :loading="refreshing" />
@@ -42,7 +42,7 @@
             <SelectItem :value="50"> 50 </SelectItem>
           </SelectContent>
         </Select>
-        <DropdownMenu>
+        <DropdownMenu v-if="showColumnToggle">
           <DropdownMenuTrigger as-child>
             <Button variant="outline" class="shrink-0 bg-card border border-border">
               <Eye />
@@ -74,27 +74,28 @@
       aria-live="polite"
       aria-atomic="true"
     >
-      <span v-if="refreshing">
+      <span v-if="refreshing || busy">
         {{ data.length ? 'Atualizando listagem…' : 'Carregando registros…' }}
       </span>
-      <span v-else-if="!error && data.length">Listagem atualizada</span>
+      <span v-else-if="!error && !errorMessage && data.length">Listagem atualizada</span>
     </div>
 
     <div
-      v-if="error"
+      v-if="error || errorMessage"
       class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
       role="alert"
     >
-      <span>{{ error }}</span>
-      <Button size="sm" variant="outline" @click="fetchData()">Tentar novamente</Button>
+      <span>{{ errorMessage || error }}</span>
+      <Button size="sm" variant="outline" @click="errorMessage ? emit('retry') : fetchData()">Tentar novamente</Button>
     </div>
 
     <!-- Tabela -->
+    <slot name="records" :rows="data" :loading="loading || busy">
     <div
       ref="tableFrame"
       class="table-frame relative rounded-lg border bg-background overflow-x-auto"
       :class="feedback === 'subtle' ? 'border-border/80' : 'border-gray-300 dark:border-gray-600'"
-      :aria-busy="refreshing"
+      :aria-busy="refreshing || busy"
     >
       <Table class="min-w-full">
         <TableHeader class="bg-gray-100 dark:bg-gray-800">
@@ -115,8 +116,8 @@
                     : undefined
               "
               :class="[
-                i === headerGroup.headers.length - 1
-                  ? 'sticky right-0 bg-gray-100 dark:bg-gray-800 z-10'
+                stickyLastColumn && i === headerGroup.headers.length - 1
+                  ? 'table-sticky-actions sticky right-0 bg-gray-100 dark:bg-gray-800 z-10'
                   : '',
               ]"
             >
@@ -130,7 +131,7 @@
         </TableHeader>
 
         <TableBody>
-          <template v-if="feedback === 'subtle' && loading">
+          <template v-if="feedback === 'subtle' && (loading || busy)">
             <TableRow
               v-for="index in skeletonRowCount"
               :key="`skeleton-${index}`"
@@ -166,8 +167,8 @@
                 v-for="(cell, i) in row.getVisibleCells()"
                 :key="cell.id"
                 :class="[
-                  i === row.getVisibleCells().length - 1
-                    ? 'sticky right-0 bg-gray-50 dark:bg-gray-900 z-10'
+                  stickyLastColumn && i === row.getVisibleCells().length - 1
+                    ? 'table-sticky-actions sticky right-0 bg-gray-50 dark:bg-gray-900 z-10'
                     : '',
                 ]"
               >
@@ -176,8 +177,8 @@
             </TableRow>
           </template>
 
-          <TableRow v-else-if="!error">
-            <TableCell v-if="loading" :colspan="columns.length" class="h-48" aria-busy="true" />
+          <TableRow v-else-if="!error && !errorMessage">
+            <TableCell v-if="loading || busy" :colspan="columns.length" class="h-48" aria-busy="true" />
             <TableCell v-else :colspan="columns.length" class="h-24 text-center">
               <Empty :class="compact ? 'p-4 md:p-5' : undefined">
                 <EmptyHeader>
@@ -204,7 +205,7 @@
         </TableBody>
       </Table>
       <div
-        v-if="loading && feedback !== 'subtle'"
+        v-if="(loading || busy) && feedback !== 'subtle'"
         class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/90 backdrop-blur-[1px]"
         role="status"
       >
@@ -212,6 +213,8 @@
         <span class="sr-only">Carregando tabela</span>
       </div>
     </div>
+
+    </slot>
 
     <!-- Paginação -->
     <div
@@ -319,7 +322,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '..
 const props = withDefaults(
   defineProps<{
     columns: ColumnDef<any>[]
-    api: string
+    api?: string
+    /** Conjunto já carregado: utiliza os mesmos controles, ordenação e paginação. */
+    rows?: any[]
+    busy?: boolean
+    errorMessage?: string
+    searchText?: (row: any) => string
     filters?: Record<string, any> // 🔑 filtros externos opcionais
     /** Vínculos e recortes obrigatórios da tela não são filtros removíveis. */
     fixedFilterKeys?: string[]
@@ -337,6 +345,8 @@ const props = withDefaults(
     emptyDescription?: string
     searchPlaceholder?: string
     columnLabels?: Record<string, string>
+    /** Oculta o menu de colunas quando os registros são apresentados em cards. */
+    showColumnToggle?: boolean
     /** Atualização silenciosa enquanto houver registros em andamento. */
     autoRefresh?: { intervalMs: number; when: (rows: any[]) => boolean }
     /** Skeleton nas consultas interativas; atualizações em segundo plano preservam os registros. */
@@ -344,10 +354,12 @@ const props = withDefaults(
     initialSearch?: string
     recordLabel?: string
     paginationAlign?: 'right' | 'center'
+    /** Desative em tabelas cuja última coluna é informativa, em vez de ações. */
+    stickyLastColumn?: boolean
     /** Ação opcional da linha; links, botões e outros controles preservam seu próprio clique. */
     rowAction?: { label: (row: any) => string; onClick: (row: any) => void }
   }>(),
-  { feedback: 'subtle', recordLabel: 'registros', paginationAlign: 'right' },
+  { api: '', feedback: 'subtle', recordLabel: 'registros', paginationAlign: 'right', stickyLastColumn: true, showColumnToggle: true },
 )
 
 const route = useRoute()
@@ -387,7 +399,7 @@ const {
   refreshing,
   error,
   fetchData,
-} = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch)
+} = useServerTable(props.api, props.columns, props.filters ?? {}, stateKey, props.initialSearch, { rows: () => props.rows, searchText: props.searchText })
 
 const tableFrame = ref<HTMLElement | null>(null)
 const skeletonRowHeights = shallowRef<number[]>([])
@@ -450,7 +462,7 @@ const paginationItems = computed<Array<number | 'ellipsis'>>(() => {
   return result
 })
 
-const emit = defineEmits<{ 'loading-change': [loading: boolean] }>()
+const emit = defineEmits<{ 'loading-change': [loading: boolean]; retry: [] }>()
 watch(refreshing, (value) => emit('loading-change', value), { immediate: true })
 
 // Identifica as linhas atualmente exibidas; ver o comentário no <TableHead> do cabeçalho.
@@ -492,6 +504,12 @@ watch(search, (value) => props.onSearchChange?.(value), { immediate: true })
 .table-subtle :deep(thead),
 .table-subtle :deep(thead th) {
   background: hsl(var(--muted) / 0.4);
+}
+.table-subtle :deep(thead th.table-sticky-actions) {
+  background: hsl(var(--muted));
+}
+.table-subtle :deep(.table-sticky-actions) {
+  box-shadow: -1px 0 0 hsl(var(--border) / 0.65);
 }
 .table-subtle :deep(tbody td:last-child) {
   background: hsl(var(--background));

@@ -1,3 +1,4 @@
+import { useUiStore } from '@/stores/ui/uiStore'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -25,6 +26,7 @@ vi.mock('@/repositories/lancamento-repository', () => ({
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   setActivePinia(createPinia())
+  useUiStore().usuarioLogged = { permissao: 'root' } as any
   vi.clearAllMocks()
   mocks.confirm.mockResolvedValue(true)
 })
@@ -184,4 +186,17 @@ it('mostra a cobrança existente e impede gerar outra', async () => {
   expect(
     document.querySelector('a[href="https://example.com/cobranca"]')?.getAttribute('rel'),
   ).toBe('noopener noreferrer')
+})
+
+it('perfil de consulta não oferece alteração, quitação, estorno ou exclusão', async () => {
+  useUiStore().usuarioLogged = { permissao: 'admin', perfilPersonalizado: true, permissoesEfetivas: ['financeiro:visualizar'] } as any
+  const wrapper=render()
+  await openMenu(wrapper)
+  const labels=items().map(node=>node.textContent?.trim())
+  expect(labels).toEqual(['Gerenciar lançamento'])
+  ;(wrapper.vm as any).efetivar()
+  ;(wrapper.vm as any).editar()
+  await (wrapper.vm as any).executar('excluir')
+  expect(useLancamentosStore().openModalEfetivar).toBe(false)
+  expect(repo.deletarParcela).not.toHaveBeenCalled()
 })

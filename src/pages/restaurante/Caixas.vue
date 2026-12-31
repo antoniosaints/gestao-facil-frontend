@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -260,7 +263,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
       </div>
       <div v-else>
         <div class="hidden overflow-x-auto md:block">
-          <table class="w-full min-w-[850px] text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[850px] text-sm">
             <thead class="border-b bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th class="px-4 py-3 font-medium">Caixa</th>
@@ -289,10 +292,10 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
                 </td>
                 <td class="px-4 py-3 text-right tabular-nums">{{ item.resumo.pedidos }}</td>
                 <td class="px-4 py-3 text-right font-medium tabular-nums">
-                  {{ formatCurrencyBR(item.resumo.totalPedidos) }}
+                  {{ privateCurrency(item.resumo.totalPedidos) }}
                 </td>
                 <td class="px-4 py-3 text-right font-semibold tabular-nums">
-                  {{ formatCurrencyBR(item.caixa.saldoEsperado) }}
+                  {{ privateCurrency(item.caixa.saldoEsperado) }}
                 </td>
                 <td class="px-4 py-3 text-right">
                   <Button size="sm" variant="outline" @click="abrirDetalhes(item)"
@@ -321,7 +324,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), clear: () =>
               </p>
               <p class="text-muted-foreground">Entradas</p>
               <p class="text-right font-semibold tabular-nums">
-                {{ formatCurrencyBR(item.resumo.totalPedidos) }}
+                {{ privateCurrency(item.resumo.totalPedidos) }}
               </p>
             </div>
             <Button class="w-full" size="sm" variant="outline" @click="abrirDetalhes(item)"

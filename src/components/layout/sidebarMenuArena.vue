@@ -1,29 +1,29 @@
 <template>
-    <div class="max-h-[calc(100vh-13.5rem)] md:max-h-[calc(100vh-9rem)] overflow-auto hidden_scrollbar">
+    <div class="text-sidebar-foreground max-h-[calc(100vh-13.5rem)] md:max-h-[calc(100vh-9rem)] overflow-auto hidden_scrollbar">
         <div v-for="(item, index) in menu" :key="index" class="space-y-4">
             <!-- Divisor -->
             <div v-if="item.divisor" v-show="item.show !== false" class="flex items-center mt-2">
-                <div class="flex-grow border-t border-gray-200"></div>
-                <span class="mx-4 text-gray-200 text-xs uppercase">
+                <div class="flex-grow border-t border-sidebar-foreground/20"></div>
+                <span class="mx-4 text-current text-xs uppercase">
                     {{ item.nome }}
                 </span>
-                <div class="flex-grow border-t border-gray-200"></div>
+                <div class="flex-grow border-t border-sidebar-foreground/20"></div>
             </div>
 
             <!-- Dropdown -->
             <div v-else-if="item.children && item.children.length" v-show="item.show !== false"
-                class="mb-1 cursor-pointer mt-2 rounded-xl dark:border-gray-500">
+                class="mb-1 cursor-pointer mt-2 rounded-xl border-sidebar-foreground/20">
                 <button @click="toggleDropdown(item.nome)"
-                    class="dropdown-toggle w-full flex items-center bg-teal-900/30 justify-between px-4 py-2 text-left cursor-pointer rounded-xl"
+                    class="dropdown-toggle w-full flex items-center bg-sidebar-foreground/5 justify-between px-4 py-2 text-left cursor-pointer rounded-xl"
                     :class="{ 'rounded-b-none': openDropdowns.includes(item.nome) }">
                     <div class="flex items-center space-x-3">
                         <i v-if="typeof item.icone === 'string'"
-                            :class="[item.icone, 'text-teal-800 dark:text-teal-400']"></i>
-                        <component v-else :is="item.icone" :class="['w-5 h-5', 'text-gray-200 dark:text-gray-200']">
+                            :class="[item.icone, 'text-current']"></i>
+                        <component v-else :is="item.icone" :class="['w-5 h-5', 'text-current']">
                         </component>
-                        <span class="text-gray-200 dark:text-gray-300">{{ item.nome }}</span>
+                        <span class="text-current">{{ item.nome }}</span>
                     </div>
-                    <svg class="dropdown-arrow w-4 h-4 transition-transform duration-200 text-gray-200"
+                    <svg class="dropdown-arrow w-4 h-4 transition-transform duration-200 text-current"
                         :class="{ 'rotate-90': openDropdowns.includes(item.nome) }" fill="none" stroke="currentColor"
                         viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -31,16 +31,16 @@
                 </button>
 
                 <div v-show="openDropdowns.includes(item.nome)"
-                    class="dropdown-content flex flex-col p-1 gap-1 bg-teal-900/75 rounded-b-xl">
+                    class="dropdown-content flex flex-col p-1 gap-1 bg-sidebar-foreground/5 rounded-b-xl">
                     <router-link v-for="(child, i) in item.children" :key="i" :to="child.link || 'javascript:void(0)'"
                         v-show="child.show !== false" :class="[
-                            'flex items-center p-2 text-gray-200 dark:text-gray-300 pl-4 hover:bg-teal-700/80 cursor-pointer rounded-xl',
-                            route.path === child.link && 'bg-teal-700 dark:bg-teal-950'
+                            'flex items-center p-2 text-current pl-4 hover:bg-primary/10 hover:text-primary cursor-pointer rounded-xl',
+                            route.path === child.link && 'bg-primary/15 text-primary'
                         ]">
                         <i v-if="typeof child.icone === 'string'"
-                            :class="[child.icone, 'mr-2', 'text-teal-600 dark:text-teal-600']"></i>
+                            :class="[child.icone, 'mr-2', 'text-current']"></i>
                         <component v-else :is="child.icone"
-                            :class="['mr-2 w-5 h-5', 'text-gray-200 dark:text-gray-300']">
+                            :class="['mr-2 w-5 h-5', 'text-current']">
                         </component>
                         <span class="truncate">
                             {{ child.nome }}
@@ -51,12 +51,12 @@
 
             <!-- Link normal -->
             <router-link
-                class="cursor-pointer dark:border-gray-500 mt-2 hover:bg-teal-900/50 text-gray-200 dark:text-gray-300 p-2 rounded-xl flex items-center"
-                :class="[route.path === item.link ? 'bg-teal-900/80' : 'bg-teal-900/30']" v-else
+                class="cursor-pointer border-sidebar-foreground/20 mt-2 hover:bg-primary/10 hover:text-primary text-current p-2 rounded-xl flex items-center"
+                :class="[route.path === item.link ? 'bg-primary/15 text-primary' : 'bg-sidebar-foreground/5']" v-else
                 v-show="item.show !== false" :to="item.link || 'javascript:void(0)'">
                 <i v-if="typeof item.icone === 'string'"
-                    :class="[item.icone, 'px-2', 'text-gray-200 dark:text-gray-100']"></i>
-                <component v-else :is="item.icone" :class="['ml-2 mr-3 w-5 h-5', 'text-gray-200 dark:text-gray-300']">
+                    :class="[item.icone, 'px-2', 'text-current']"></i>
+                <component v-else :is="item.icone" :class="['ml-2 mr-3 w-5 h-5', 'text-current']">
                 </component>
                 {{ item.nome }}
             </router-link>

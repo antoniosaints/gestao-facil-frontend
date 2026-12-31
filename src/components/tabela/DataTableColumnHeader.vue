@@ -45,7 +45,7 @@ function setDirection(value: string) {
           class="gap-2 whitespace-nowrap"
           :class="
             direction
-              ? 'bg-blue-500/10 text-blue-700 hover:bg-blue-500/15 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300'
+              ? 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
               : ''
           "
           :aria-label="`${title}: ${description}. Opções de ordenação`"

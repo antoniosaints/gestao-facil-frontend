@@ -25,7 +25,7 @@ const person = ref<Row | null>(null),
 const stats = ref<Row | null>(null),
   statsError = ref(''),
   statsLoading = ref(false)
-const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3))
+const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3, 'clientes:visualizar_financeiro'))
 const financialMetrics = computed(() => [
   {
     label: 'Recebido',

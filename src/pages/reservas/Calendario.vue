@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -16,7 +18,7 @@ import {
   type ReservationBooking,
   type ReservationStatus,
 } from '@/repositories/reservas-gerais-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 
 const router = useRouter()
 const toast = useToast()
@@ -161,8 +163,8 @@ onMounted(load)
           <p><strong>Contato:</strong> {{ selectedBooking.telefoneCliente }}</p>
           <p>
             <strong>Pagamento:</strong>
-            {{ formatCurrencyBR(Number(selectedBooking.valorPago)) }} de
-            {{ formatCurrencyBR(Number(selectedBooking.valorTotal)) }}
+            {{ privateCurrency(Number(selectedBooking.valorPago)) }} de
+            {{ privateCurrency(Number(selectedBooking.valorTotal)) }}
           </p>
           <p v-if="selectedBooking.observacoes" class="mt-2">
             <strong>Observações:</strong> {{ selectedBooking.observacoes }}

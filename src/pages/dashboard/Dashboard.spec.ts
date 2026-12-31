@@ -4,6 +4,10 @@ import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { OPT_IN_SUBMENU_KEYS } from '@/layouts/submenuVisibility'
 import { nextTick } from 'vue'
+import { useMonetaryVisibility } from '@/utils/monetaryVisibility'
+
+beforeEach(() => useMonetaryVisibility().setHidden(false))
+afterEach(() => useMonetaryVisibility().setHidden(false))
 
 // Cada repositório vira um espião: além de checar o que a dashboard mostra, queremos provar
 // que ela NÃO busca dados de módulo inativo (antes eram 11 requisições fixas).
@@ -115,7 +119,7 @@ beforeAll(async () => { setActivePinia(createPinia()); Dashboard = (await import
 
 async function montarDashboard() {
   const wrapper = mount(Dashboard, {
-    global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, EntityLink: { props: ['label'], template: '<a>{{label}}</a>' }, Badge: true, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, PlanejamentoResumoCard: { props: ['tipo'], template: '<div data-planejamento>{{tipo}}</div>' }, ModalView: { template: '<div><slot /></div>' } } },
+    global: { directives: { tooltip: {} }, stubs: { RouterLink: { template: '<a><slot /></a>' }, EntityLink: { props: ['label'], template: '<a>{{label}}</a>' }, Badge: { template: '<span><slot /></span>' }, BarChart: true, LineChart: true, Calendarpicker: true, MobileBottomBar: true, PlanejamentoResumoCard: { props: ['tipo'], template: '<div data-planejamento>{{tipo}}</div>' }, ModalView: { template: '<div><slot /></div>' } } },
   })
   await new Promise((r) => setTimeout(r, 30))
   await nextTick()
@@ -139,6 +143,54 @@ describe('Dashboard — módulos ativos', () => {
     expect(texto).toContain('Faturamento')
     expect(texto).toContain('Catálogo')
   }, 10000)
+
+  it('mostra o percentual real de metas superadas sem transbordar a barra', async () => {
+    const { MetasRepository } = await import('@/repositories/metas-repository')
+    vi.mocked(MetasRepository.resumo).mockResolvedValueOnce({ data: [{
+      id: 1, nome: 'Meta de receita', tipo: 'FINANCEIRO', metrica: 'VALOR',
+      periodicidade: 'MENSAL', financeiroTipo: 'RECEITA', categoriasFinanceiras: [],
+      ativo: true, valorAlvo: 4000, valorAtual: 4500, percentual: 112.5,
+      atingida: true, restante: 0, historico: [],
+      periodoAtual: { label: 'dez. de 2026', inicio: '2026-12-01', fim: '2026-12-31' },
+    }] })
+
+    const wrapper = await montarDashboard()
+    const metas = wrapper.get('[data-dashboard-widget="metas"]')
+    expect(metas.text()).toContain('Meta batida')
+    expect(metas.text()).toContain('112.5%')
+    expect(metas.text()).not.toContain('100%')
+    expect(metas.get('.bg-emerald-500').attributes('style')).toContain('width: 100%')
+
+    const toggle = metas.get('button[aria-label="Ocultar valores monetários de Meta de receita"]')
+    expect(toggle.element.closest('a')).toBeNull()
+    await toggle.trigger('click')
+    expect(metas.text()).toContain('R$ •••• de R$ ••••')
+    expect(metas.text()).not.toContain('4.500,00')
+    expect(metas.text()).not.toContain('4.000,00')
+    expect(metas.text()).toContain('Meta batida')
+    expect(metas.text()).toContain('112.5%')
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    await metas.get('button[aria-label="Mostrar valores monetários de Meta de receita"]').trigger('click')
+    expect(metas.text()).toContain('4.500,00')
+    expect(metas.text()).toContain('4.000,00')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+  })
+
+  it('o olho geral oculta indicadores, detalhes e valores prontos da API e restaura tudo ao mostrar', async () => {
+    const wrapper = await montarDashboard()
+    const revenue = wrapper.get('[data-dashboard-widget="kpi:faturamento"]')
+    const balance = wrapper.get('[data-dashboard-widget="kpi:saldo-financeiro"]')
+    expect(revenue.text()).toContain('R$ 500,00')
+    expect(balance.text()).toContain('R$ 25,00')
+    await wrapper.get('button[aria-label="Ocultar valores monetários"]').trigger('click')
+    expect(revenue.text()).toContain('R$ ••••')
+    expect(balance.text()).toContain('Previsão para o fim do mês: R$ ••••')
+    expect(balance.text()).not.toMatch(/R\$\s*\d/)
+    expect(wrapper.get('[data-dashboard-widget="kpi:clientes"]').text()).toContain('12')
+    await wrapper.get('button[aria-label="Mostrar valores monetários"]').trigger('click')
+    expect(revenue.text()).toContain('R$ 500,00')
+    expect(balance.text()).toContain('R$ 25,00')
+  })
 
   // O bug relatado: conta com menus ocultos via configuração continuava vendo os KPIs.
   it('esconde KPIs, blocos e gráficos de módulo fora da whitelist', async () => {

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, nextTick, ref } from 'vue'
 import { Clock3, FilePlus2, Info, Paperclip, ScrollText } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import type { FiscalDocument } from '@/repositories/notas-fiscais-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import FiscalDocumentSteps from './FiscalDocumentSteps.vue'
 import FiscalStatusBadge from './FiscalStatusBadge.vue'
 import { formatFiscalDate, statusClass } from './fiscalPresentation'
@@ -74,7 +76,7 @@ async function showLogs() {
             <div class="rounded-xl border bg-muted/30 p-4">
               <p class="text-xs uppercase tracking-wide text-muted-foreground">Valor</p>
               <p class="mt-1 text-lg font-semibold">
-                {{ formatCurrencyBR(document.totais?.valorNota ?? document.valorTotal) }}
+                {{ privateCurrency(document.totais?.valorNota ?? document.valorTotal) }}
               </p>
             </div>
           </div>
@@ -133,12 +135,12 @@ async function showLogs() {
             class="flex items-start justify-between gap-4 rounded-xl border p-4"
           >
             <div class="min-w-0">
-              <p class="font-semibold">{{ item.quantidade }} × {{ item.descricao }}</p>
+              <p class="font-semibold">{{ item.quantidade }} × {{ maskMonetaryText(item.descricao) }}</p>
               <p v-if="item.produtoId" class="mt-1 text-xs text-muted-foreground">
                 Código: {{ item.produtoId }}
               </p>
             </div>
-            <strong class="shrink-0">{{ formatCurrencyBR(item.valorTotal) }}</strong>
+            <strong class="shrink-0">{{ privateCurrency(item.valorTotal) }}</strong>
           </div>
           <p
             v-if="document.discriminacao"

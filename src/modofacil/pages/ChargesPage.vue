@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -110,7 +112,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
         ><strong>{{ row.Uid || `Cobrança #${row.id}` }}</strong></template
       >
       <template #status="{ row }"><StatusBadge :value="row.status" /></template>
-      <template #value="{ row }">{{ money(row.valor) }}</template>
+      <template #value="{ row }">{{ maskMonetaryText(money(row.valor)) }}</template>
       <template #due="{ row }">{{ dateLabel(row.dataVencimento) }}</template>
       <template #origin="{ row }"
         ><RouterLink v-if="row.vendaId" :to="`/modofacil/vendas/${row.vendaId}`"
@@ -181,7 +183,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
       danger
       @close="selected = null"
     >
-      <p>{{ selected.Uid }} · {{ money(selected.valor) }}.</p>
+      <p>{{ selected.Uid }} · {{ maskMonetaryText(money(selected.valor)) }}.</p>
       <p
         class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"
       >

@@ -63,7 +63,7 @@ const modules = computed(() =>
       <RouterLink to="/modofacil/relatorios">Relatórios</RouterLink>
       <RouterLink to="/modofacil/servicos">Serviços</RouterLink
       ><RouterLink to="/modofacil/pessoas">Pessoas</RouterLink
-      ><RouterLink v-if="hasPermission(ui.usuarioLogged, 4)" to="/modofacil/configuracoes"
+      ><RouterLink v-if="hasPermission(ui.usuarioLogged, 4, 'configuracoes:visualizar')" to="/modofacil/configuracoes"
         >Experiência da conta</RouterLink
       >
     </div>

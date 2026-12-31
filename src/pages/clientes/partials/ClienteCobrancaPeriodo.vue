@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, h, nextTick, reactive, ref, watch } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
 import { Copy, ExternalLink, FileDown, Link, Loader2, UserRound } from 'lucide-vue-next'
@@ -394,7 +396,7 @@ function newSelection() {
       >
         <p class="font-semibold">Link de pagamento pronto para enviar</p>
         <p class="text-xs text-muted-foreground">
-          {{ money(generated.total) }} · válido até
+          {{ privateCurrency(generated.total) }} · válido até
           {{ formatFinancialDate(generated.vencimento, true) }}. O pagamento confirmado dá baixa nas
           parcelas selecionadas.
         </p>
@@ -459,7 +461,7 @@ function newSelection() {
                     : `${rows.length} parcelas selecionadas`
               }}
             </p>
-            <p class="text-xl font-semibold tracking-tight tabular-nums">{{ money(total) }}</p>
+            <p class="text-xl font-semibold tracking-tight tabular-nums">{{ privateCurrency(total) }}</p>
           </div>
           <Button
             v-if="rows.length && !locked"

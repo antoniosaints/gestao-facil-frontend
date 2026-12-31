@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { financialDateInput, financialDateKey } from '@/utils/financialDate'
 import { computed, ref, useId } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
@@ -28,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { formatCurrencyBR, formatToCapitalize } from '@/utils/formatters'
+import { formatToCapitalize } from '@/utils/formatters'
 
 type CalendarEvent = {
   id: string
@@ -294,7 +296,7 @@ function getStatusLabel(evento: CalendarEvent) {
                 <button
                   type="button"
                   class="calendar-agenda-event flex w-full min-w-0 items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40"
-                  :aria-label="`${evento.descricao}, ${evento.tipo === 'RECEITA' ? 'receita' : 'despesa'} de ${formatCurrencyBR(evento.valor)}, ${getStatusLabel(evento)}`"
+                  :aria-label="`${evento.descricao}, ${evento.tipo === 'RECEITA' ? 'receita' : 'despesa'} de ${privateCurrency(evento.valor)}, ${getStatusLabel(evento)}`"
                   @click="emit('event-click', evento)"
                 >
                   <span
@@ -321,7 +323,7 @@ function getStatusLabel(evento: CalendarEvent) {
                           : 'text-rose-600 dark:text-rose-400',
                         evento.ignorado && 'line-through opacity-70',
                       ]"
-                      >{{ evento.tipo === 'RECEITA' ? '+' : '−' }}{{ formatCurrencyBR(evento.valor) }}</span
+                      >{{ evento.tipo === 'RECEITA' ? '+' : '−' }}{{ privateCurrency(evento.valor) }}</span
                     >
                     <span
                       class="mt-1 block text-[10px] font-medium"
@@ -376,7 +378,7 @@ function getStatusLabel(evento: CalendarEvent) {
                   <span
                     class="truncate"
                     :class="evento.ignorado ? 'line-through opacity-70' : ''"
-                    >{{ formatCurrencyBR(evento.valor) }}</span
+                    >{{ privateCurrency(evento.valor) }}</span
                   >
                   <span :class="getStatusTone(evento)">{{ evento.status }}</span>
                 </div>
@@ -432,7 +434,7 @@ function getStatusLabel(evento: CalendarEvent) {
                   <span
                     class="truncate"
                     :class="evento.ignorado ? 'line-through opacity-70' : ''"
-                    >{{ formatCurrencyBR(evento.valor) }}</span
+                    >{{ privateCurrency(evento.valor) }}</span
                   >
                   <span :class="getStatusTone(evento)">{{ evento.status }}</span>
                 </div>
@@ -485,7 +487,7 @@ function getStatusLabel(evento: CalendarEvent) {
                     evento.ignorado && 'line-through opacity-70',
                   ]"
                 >
-                  {{ evento.tipo === 'RECEITA' ? '+' : '-' }}{{ formatCurrencyBR(evento.valor) }}
+                  {{ evento.tipo === 'RECEITA' ? '+' : '-' }}{{ privateCurrency(evento.valor) }}
                 </p>
                 <p class="text-xs" :class="getStatusTone(evento)">{{ evento.status }}</p>
               </div>

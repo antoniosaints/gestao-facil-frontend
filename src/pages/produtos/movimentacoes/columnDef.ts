@@ -1,8 +1,9 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import { render } from '@/lib/utils'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import type { ColumnDef } from '@tanstack/vue-table'
 import { h } from 'vue'
 import {

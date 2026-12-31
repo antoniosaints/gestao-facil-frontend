@@ -36,6 +36,7 @@ const props = defineProps<{ data: ParcelaListing }>()
 const store = useLancamentosStore()
 const cobrancas = useCobrancasFinanceirasStore()
 const ui = useUiStore()
+const can = (action: string) => ui.can?.(`financeiro:${action}`) ?? true
 const toast = useToast()
 const busy = ref(false)
 const comprovanteOpen = ref(false)
@@ -46,7 +47,7 @@ const linkCobranca = computed(
 )
 
 function efetivar() {
-  if (busy.value || paga.value) return
+  if (!can('efetivar_financeiro') || busy.value || paga.value) return
   store.idMutation = props.data.id
   store.cartaoParcelaEfetivar = props.data.cartaoVinculo?.fatura ?? null
   store.valorParcelaEfetivar = Number(props.data.valor)
@@ -56,7 +57,7 @@ function efetivar() {
 }
 
 function editar() {
-  if (busy.value || paga.value) return
+  if (!can('editar_financeiro') || busy.value || paga.value) return
   store.idMutation = props.data.id
   store.formParcela = {
     valor: props.data.valor,
@@ -71,6 +72,7 @@ function editar() {
 }
 
 async function executar(acao: 'estornar' | 'excluir' | 'ignorar') {
+  if (!can(acao === 'estornar' ? 'estornar_financeiro' : acao === 'excluir' ? 'excluir_financeiro' : 'ignorar_financeiro')) return
   if (busy.value || (acao === 'estornar' ? !paga.value : acao === 'excluir' && paga.value)) return
   busy.value = true
   const reativar = ignorada.value
@@ -144,19 +146,19 @@ function gerarCobranca() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem v-if="!paga" :disabled="busy" @select="efetivar"
+        <DropdownMenuItem v-if="!paga && can('efetivar_financeiro')" :disabled="busy" @select="efetivar"
           ><CheckCircle2 class="mr-1 h-4 w-4" />Efetivar parcela</DropdownMenuItem
         >
-        <DropdownMenuItem v-else :disabled="busy" @select="executar('estornar')"
+        <DropdownMenuItem v-if="paga && can('estornar_financeiro')" :disabled="busy" @select="executar('estornar')"
           ><Undo2 class="mr-1 h-4 w-4" />Estornar parcela</DropdownMenuItem
         >
-        <DropdownMenuItem v-if="paga" :disabled="busy" @select="comprovanteOpen = true"
+        <DropdownMenuItem v-if="paga && can('exportar')" :disabled="busy" @select="comprovanteOpen = true"
           ><FileDown class="mr-1 h-4 w-4" />Exportar comprovante de quitação</DropdownMenuItem
         >
-        <DropdownMenuItem v-if="!paga" :disabled="busy" @select="editar"
+        <DropdownMenuItem v-if="!paga && can('editar_financeiro')" :disabled="busy" @select="editar"
           ><Pencil class="mr-1 h-4 w-4" />Editar parcela</DropdownMenuItem
         >
-        <DropdownMenuItem :disabled="busy" @select="executar('ignorar')"
+        <DropdownMenuItem v-if="can('ignorar_financeiro')" :disabled="busy" @select="executar('ignorar')"
           ><EyeOff class="mr-1 h-4 w-4" />{{
             ignorada ? 'Reativar nos cálculos' : 'Ignorar nos cálculos'
           }}</DropdownMenuItem
@@ -177,7 +179,7 @@ function gerarCobranca() {
             ><Settings2 class="mr-1 h-4 w-4" />Gerenciar lançamento</RouterLink
           ></DropdownMenuItem
         >
-        <template v-if="!paga">
+        <template v-if="!paga && can('excluir_financeiro')">
           <DropdownMenuSeparator />
           <DropdownMenuItem
             class="text-destructive focus:text-destructive"

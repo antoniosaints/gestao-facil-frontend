@@ -92,15 +92,15 @@
           </div>
           <div>
             <span>Subtotal</span>
-            <strong>{{ formatCurrencyBR(subtotal) }}</strong>
+            <strong>{{ privateCurrency(subtotal) }}</strong>
           </div>
           <div>
             <span>Desconto</span>
-            <strong>{{ formatCurrencyBR(desconto) }}</strong>
+            <strong>{{ privateCurrency(desconto) }}</strong>
           </div>
           <div>
             <span>Total</span>
-            <strong>{{ formatCurrencyBR(total) }}</strong>
+            <strong>{{ privateCurrency(total) }}</strong>
           </div>
         </div>
         <div class="flex flex-col gap-2">
@@ -187,6 +187,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
@@ -217,7 +219,7 @@ import { ContaRepository } from '@/repositories/conta-repository'
 import { loadSaleFiscalConfig } from '../saleFiscalConfig'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { useAuthStore } from '@/stores/login/useAuthStore'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import router from '@/router'
 import PDVBasic from './PDVBasic.vue'
 import ModalView from '@/components/formulario/ModalView.vue'

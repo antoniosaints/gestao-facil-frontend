@@ -1,6 +1,7 @@
 import { ref, nextTick } from 'vue'
 import { shallowMount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useMonetaryVisibility } from '@/utils/monetaryVisibility'
 const control = vi.hoisted(() => ({ motion: null as any }))
 vi.mock('@vueuse/core', async (original) => ({
   ...(await original<typeof import('@vueuse/core')>()),
@@ -12,14 +13,36 @@ vi.mock('vue-chartjs', () => ({
   Pie: { name: 'ChartRenderer', props: ['data', 'options'], template: '<div />' },
 }))
 beforeEach(() => {
+  useMonetaryVisibility().setHidden(false)
   control.motion = ref('reduce')
 })
+afterEach(() => useMonetaryVisibility().setHidden(false))
 for (const [name, load] of [
   ['Linha', () => import('./LineChart.vue')],
   ['Barras', () => import('./BarChart.vue')],
   ['Pizza', () => import('./PieChart.vue')],
 ] as const)
   describe(`Movimento do gráfico ${name}`, () => {
+    it('recria o gráfico para ocultar e restaurar valores, mantendo dados e quantidades', async () => {
+      const original = { labels: ['dezembro'], datasets: [{ label: 'Receita', yAxisID: 'y1', data: [1234] }, { label: 'Vendas', yAxisID: 'y2', data: [12] }] }
+      const wrapper = shallowMount((await load()).default, { props: {
+        data: original, monetary: ['y1'],
+        options: { scales: { y1: { ticks: { callback: (n: number) => `R$ ${n}` } }, y2: { ticks: { callback: (n: number) => n } } } },
+      } })
+      const initial = wrapper.findComponent({ name: 'ChartRenderer' }).element
+      useMonetaryVisibility().setHidden(true)
+      await nextTick()
+      const hidden = wrapper.findComponent({ name: 'ChartRenderer' })
+      expect(hidden.element).not.toBe(initial)
+      expect(hidden.props('options').scales.y1.ticks.callback(1234)).toBe('R$ ••••')
+      expect(hidden.props('options').scales.y2.ticks.callback(12)).toBe(12)
+      expect(hidden.props('data').datasets.map((d: any) => d.data)).toEqual([[1234], [12]])
+      useMonetaryVisibility().setHidden(false)
+      await nextTick()
+      expect(wrapper.findComponent({ name: 'ChartRenderer' }).props('options').scales.y1.ticks.callback(1234)).toBe('R$ 1234')
+      expect(original.datasets[0].data).toEqual([1234])
+      wrapper.unmount()
+    })
     it('respeita movimento reduzido e mantém as opções fornecidas', async () => {
       const wrapper = shallowMount((await load()).default, {
         props: {

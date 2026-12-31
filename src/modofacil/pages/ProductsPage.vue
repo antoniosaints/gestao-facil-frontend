@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -135,7 +137,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
       <template #variants="{ row }">{{ row.totalVariantes ?? '—' }}</template>
       <template #price="{ row }"
         ><strong class="whitespace-nowrap">{{
-          row.totalVariantes === 0 ? '—' : money(row.preco)
+          maskMonetaryText(row.totalVariantes === 0 ? '—' : money(row.preco))
         }}</strong></template
       >
       <template #stock="{ row }"

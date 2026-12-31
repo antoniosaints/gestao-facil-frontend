@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
@@ -9,7 +11,7 @@ import { ArrowRight, Pencil } from 'lucide-vue-next'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { useContasFinanceirasStore } from '@/stores/lancamentos/useContasFinanceiras'
 import type { ContaFinanceiraSaldoAtualResponse, ContasFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
@@ -204,14 +206,14 @@ watch([open, () => props.conta?.id], loadContexto, { immediate: true })
           <div>
             <p class="text-xs text-muted-foreground">Saldo atual</p>
             <p class="mt-1 break-words text-base font-semibold sm:text-xl">
-              {{ formatCurrencyBR(saldoAtualSistema) }}
+              {{ privateCurrency(saldoAtualSistema) }}
             </p>
           </div>
           <ArrowRight class="size-5 text-muted-foreground" aria-hidden="true" />
           <div class="text-right">
             <p class="text-xs text-muted-foreground">Após o ajuste</p>
             <p class="mt-1 break-words text-base font-semibold sm:text-xl">
-              {{ saldoValido ? formatCurrencyBR(saldoInformado) : '—' }}
+              {{ saldoValido ? privateCurrency(saldoInformado) : '—' }}
             </p>
           </div>
         </div>
@@ -231,7 +233,7 @@ watch([open, () => props.conta?.id], loadContexto, { immediate: true })
             "
           >
             {{ diferencaCentavos > 0 ? '+' : '−' }}
-            {{ formatCurrencyBR(Math.abs(diferencaCentavos) / 100) }}
+            {{ privateCurrency(Math.abs(diferencaCentavos) / 100) }}
           </strong>
         </div>
       </section>
@@ -239,9 +241,9 @@ watch([open, () => props.conta?.id], loadContexto, { immediate: true })
         <summary class="cursor-pointer font-medium">Ver entradas e saídas realizadas</summary>
         <div class="mt-2 flex flex-wrap justify-between gap-2">
           <span
-            >Entradas {{ formatCurrencyBR(Number(contexto.resumo.entradasRealizadas || 0)) }}</span
+            >Entradas {{ privateCurrency(Number(contexto.resumo.entradasRealizadas || 0)) }}</span
           >
-          <span>Saídas {{ formatCurrencyBR(Number(contexto.resumo.saidasRealizadas || 0)) }}</span>
+          <span>Saídas {{ privateCurrency(Number(contexto.resumo.saidasRealizadas || 0)) }}</span>
         </div>
       </details>
       <fieldset :disabled="loading">

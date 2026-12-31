@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import ModalView from "@/components/formulario/ModalView.vue";
 import Select2Ajax from "@/components/formulario/Select2Ajax.vue";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import IaTextAssistant from "@/components/ia/IaTextAssistant.vue";
 import { useClientesStore } from "@/stores/clientes/useClientes";
 import { useUiStore } from "@/stores/ui/uiStore";
 import { hasPermission } from "@/hooks/authorize";
-import { formatCurrencyBR } from "@/utils/formatters";
+
 import { ComboRepository } from "@/repositories/combo-repository";
 import { loadSaleFiscalConfig } from "../saleFiscalConfig";
 
@@ -369,7 +371,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                 <div class="col-span-12 sm:col-span-6"
                     :class="{ 'md:col-span-6': paymentMethod === 'CREDIARIO', 'md:col-span-3': paymentMethod !== 'CREDIARIO' }">
                     <label class="block text-sm mb-1">Vendedor <span class="text-red-500">*</span></label>
-                    <Select2Ajax :disabled="(hasPermission(storeUi.usuarioLogged, 3) ? false : true)" required
+                    <Select2Ajax :disabled="(hasPermission(storeUi.usuarioLogged, 3, 'vendas:atribuir_vendedor') ? false : true)" required
                         v-model="store.form.vendedorId" class="w-full" url="/usuarios/select2" />
                 </div>
 
@@ -449,7 +451,7 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                                     <HandCoins class="inline w-4 h-4 mr-1" />
                                     {{ crediarioParcelas || 1 }}x de aproximadamente
                                 </span>
-                                <strong>{{ formatCurrencyBR(valorParcelaCrediario) }}</strong>
+                                <strong>{{ privateCurrency(valorParcelaCrediario) }}</strong>
                             </div>
                         </div>
                     </template>
@@ -561,9 +563,9 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                                 <div class="flex items-center">
                                     <div class="flex flex-col text-right text-sm">
                                         <span class="text-gray-800 text-md dark:text-gray-200">
-                                            {{ formatCurrencyBR(item.subtotal) }}</span>
+                                            {{ privateCurrency(item.subtotal) }}</span>
                                         <span class="font-medium text-xs text-gray-600 dark:text-gray-400">
-                                            {{ formatCurrencyBR(item.preco) }}</span>
+                                            {{ privateCurrency(item.preco) }}</span>
                                     </div>
                                     <button type="button" @click="removeFromCartVendas(item.id, item.tipo)"
                                         class="ml-3 text-red-900 bg-red-200 dark:text-red-100 dark:bg-red-800 p-2 rounded-sm">
@@ -580,19 +582,19 @@ watch(() => store.openModal, async (open, _, onCleanup) => {
                             <div class="flex justify-between text-sm text-gray-700 dark:text-gray-300">
                                 <span>Desconto:</span>
                                 <span id="desconto-total-carrinho">
-                                    {{ formatCurrencyBR(resumoCarrinho.desconto || 0) }}
+                                    {{ privateCurrency(resumoCarrinho.desconto || 0) }}
                                 </span>
                             </div>
                             <div class="flex justify-between text-sm text-gray-700 dark:text-gray-300">
                                 <span>Subtotal:</span>
                                 <span id="subtotal-carrinho-vendas">
-                                    {{ formatCurrencyBR(resumoCarrinho.subtotal || 0) }}
+                                    {{ privateCurrency(resumoCarrinho.subtotal || 0) }}
                                 </span>
                             </div>
                             <div class="flex justify-between font-semibold text-md text-gray-700 dark:text-gray-300">
                                 <span>Total:</span>
                                 <span id="total-carrinho-vendas">
-                                    {{ formatCurrencyBR(resumoCarrinho.total || 0) }}
+                                    {{ privateCurrency(resumoCarrinho.total || 0) }}
                                 </span>
                             </div>
                         </div>

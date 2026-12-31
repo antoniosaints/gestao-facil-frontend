@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import CompactMetricCard from '@/components/dashboard/CompactMetricCard.vue'
 import CompactMetricRow from '@/components/dashboard/CompactMetricRow.vue'
 import type { ListingOverviewCard } from '@/components/dashboard/listingOverview'
@@ -25,6 +27,7 @@ import {
   ReceiptText,
   Link2,
   RotateCw,
+  Trash2,
   Unlink,
   Check,
 } from 'lucide-vue-next'
@@ -57,6 +60,11 @@ import { useSocketEvent } from '@/composables/useSocketEvent'
 import { useConfirm } from '@/composables/useConfirm'
 import { vMaska } from '@/lib/maska'
 import { moneyMaskOptions } from '@/lib/imaska'
+import { useUiStore } from '@/stores/ui/uiStore'
+import { canPerform } from '@/hooks/authorize'
+import { AppTooltip } from '@/components/ui/tooltip'
+const ui = useUiStore()
+const deletingId = ref<number | null>(null)
 const toast = useToast(),
   rows = ref<CartaoCredito[]>([]),
   search = ref(''),
@@ -145,6 +153,40 @@ async function carregar() {
       rows.value = data
     },
   )
+}
+async function excluir(c: CartaoCredito) {
+  if (
+    deletingId.value != null ||
+    c.possuiParcelasVinculadas ||
+    !canPerform(ui.usuarioLogged, 'cartoes:excluir')
+  )
+    return
+  const confirmed = await useConfirm().confirm({
+    title: 'Excluir cartão',
+    message: `Deseja excluir o cartão “${c.nome}”? Ele será removido da listagem. O histórico financeiro será preservado.`,
+    confirmText: 'Excluir cartão',
+    cancelText: 'Cancelar',
+    colorButton: 'danger',
+  })
+  if (!confirmed || deletingId.value != null) return
+  deletingId.value = c.id
+  try {
+    await repo.excluirCartao(c.id)
+    if (selected.value?.id === c.id) {
+      detailOpen.value = false
+      selected.value = null
+      invoiceRequest++
+      detailRequest++
+      detailController?.abort()
+    }
+    toast.success('Cartão excluído.')
+    await carregar()
+  } catch (cause: any) {
+    toast.error(cause.response?.data?.message || 'Não foi possível excluir o cartão.')
+    await carregar()
+  } finally {
+    deletingId.value = null
+  }
 }
 onMounted(carregar)
 useSocketEvent('financeiro:updated', carregar)
@@ -542,15 +584,38 @@ const filterFeedback = provideFilterFeedback({
                 •••• •••• •••• {{ c.final || '••••' }}
               </p>
             </div>
-            <Button variant="ghost" size="icon" :aria-label="`Editar ${c.nome}`" @click="editar(c)"
-              ><Pencil class="size-4"
-            /></Button>
+            <div class="flex shrink-0 items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                :aria-label="`Editar ${c.nome}`"
+                @click="editar(c)"
+                ><Pencil class="size-4"
+              /></Button>
+              <AppTooltip
+                v-if="canPerform(ui.usuarioLogged, 'cartoes:excluir')"
+                :text="
+                  c.possuiParcelasVinculadas
+                    ? 'Este cartão possui parcelas vinculadas, inclusive de faturas pagas.'
+                    : 'Excluir cartão'
+                "
+                :disabled-trigger="c.possuiParcelasVinculadas === true || deletingId != null"
+                ><Button
+                  variant="ghost"
+                  size="icon"
+                  class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  :aria-label="`Excluir cartão ${c.nome}`"
+                  :disabled="c.possuiParcelasVinculadas === true || deletingId != null"
+                  @click="excluir(c)"
+                  ><Trash2 class="size-4" aria-hidden="true" /></Button
+              ></AppTooltip>
+            </div>
           </div>
           <div class="grid gap-2 text-sm">
             <div class="flex flex-wrap justify-between gap-1">
               <span class="text-muted-foreground">Fatura vigente</span
               ><span class="font-semibold tabular-nums">{{
-                formatCurrencyBR(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0)
+                privateCurrency(c.faturaVigente ? saldoDaFatura(c.faturaVigente) : 0)
               }}</span>
             </div>
             <p v-if="c.faturaVigente" class="-mt-1 text-xs text-muted-foreground">
@@ -567,8 +632,8 @@ const filterFeedback = provideFilterFeedback({
                 />
               </div>
               <div class="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
-                <span>Disponível {{ formatCurrencyBR(c.disponivel) }}</span
-                ><span>Limite {{ formatCurrencyBR(c.limite) }}</span>
+                <span>Disponível {{ privateCurrency(c.disponivel) }}</span
+                ><span>Limite {{ privateCurrency(c.limite) }}</span>
               </div></template
             >
             <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -780,7 +845,7 @@ const filterFeedback = provideFilterFeedback({
             </p>
             <p class="mt-1 text-xs text-muted-foreground">Saldo restante da fatura</p>
             <p class="mt-1 text-xl font-semibold tabular-nums">
-              {{ formatCurrencyBR(paymentInvoice ? saldoDaFatura(paymentInvoice) : 0) }}
+              {{ privateCurrency(paymentInvoice ? saldoDaFatura(paymentInvoice) : 0) }}
             </p>
           </div>
           <div>
@@ -884,7 +949,7 @@ const filterFeedback = provideFilterFeedback({
                 {{ l.descricao }}
               </p>
               <span class="ml-auto shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{{
-                formatCurrencyBR(l.valorPendente ?? l.valorTotal)
+                privateCurrency(l.valorPendente ?? l.valorTotal)
               }}</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">

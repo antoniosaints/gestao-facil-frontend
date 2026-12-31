@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import ModalView from '@/components/formulario/ModalView.vue'
@@ -20,7 +22,7 @@ import { useUiStore } from '@/stores/ui/uiStore'
 import { useVendasStore } from '@/stores/vendas/useVenda'
 import { MetodoPagamento } from '@/types/schemas'
 import { Input } from '@/components/ui/input'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 import { moneyMaskOptions } from '@/lib/imaska'
 import { vMaska } from '@/lib/maska'
 
@@ -270,7 +272,7 @@ async function submit() {
               >
               <span :class="saldoPagamento ? 'text-amber-600' : 'text-emerald-600'">
                 {{
-                  saldoPagamento ? `Falta ${formatCurrencyBR(saldoPagamento)}` : 'Total informado'
+                  saldoPagamento ? `Falta ${privateCurrency(saldoPagamento)}` : 'Total informado'
                 }}
               </span>
             </div>

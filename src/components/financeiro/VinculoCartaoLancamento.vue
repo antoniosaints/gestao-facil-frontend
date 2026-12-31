@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import ConfirmarLimiteCartaoDialog from '@/components/financeiro/ConfirmarLimiteCartaoDialog.vue'
 import { useConfirmacaoLimiteCartao } from '@/composables/useConfirmacaoLimiteCartao'
@@ -19,7 +21,7 @@ import {
   type VinculoCartaoLancamento,
 } from '@/repositories/planejamento-financeiro-repository'
 import type { LancamentoFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 import { useToast } from 'vue-toastification'
 
@@ -192,7 +194,7 @@ async function salvar(desvincular = false) {
               }}
               · {{ formatFinancialDate(info.dataLancamento) }}</span
             ><span class="whitespace-nowrap font-semibold text-foreground">{{
-              formatCurrencyBR(info.valorPendente ?? info.valorTotal)
+              privateCurrency(info.valorPendente ?? info.valorTotal)
             }}</span>
           </div>
         </div>

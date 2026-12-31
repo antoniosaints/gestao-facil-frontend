@@ -19,6 +19,7 @@ import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
 import BarChart from '@/components/graficos/BarChart.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
+import MetaValueVisibilityToggle from '@/components/metas/MetaValueVisibilityToggle.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -37,14 +38,16 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/composables/useConfirm'
+import { useMetaValueVisibility } from '@/composables/useMetaValueVisibility'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { MetasRepository, type MetaPayload, type MetaResumo } from '@/repositories/metas-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
 import type { CategoriaFinanceiro } from '@/types/schemas'
-import { formatCurrencyBR, formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
+import { formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
 
 const toast = useToast()
 const uiStore = useUiStore()
+const { formatMetaValue } = useMetaValueVisibility()
 
 const loading = ref(false)
 const openModal = ref(false)
@@ -67,7 +70,7 @@ const form = reactive({
   ativo: true,
 })
 
-const canManage = computed(() => uiStore.permissoes.admin)
+const canManage = computed(() => uiStore.can?.('metas:criar') ?? uiStore.permissoes.admin)
 
 const metasAtivas = computed(() => metas.value.filter((meta) => meta.ativo))
 const metasBatidas = computed(() => metas.value.filter((meta) => meta.atingida).length)
@@ -101,7 +104,7 @@ const chartOptions = {
   scales: {
     y: {
       beginAtZero: true,
-      max: 100,
+      suggestedMax: 100,
       ticks: {
         callback: (value: number) => `${value}%`,
       },
@@ -234,10 +237,6 @@ async function excluirMeta(meta: MetaResumo) {
   }
 }
 
-function formatMetaValue(meta: Pick<MetaResumo, 'metrica'>, value: number) {
-  return meta.metrica === 'QUANTIDADE' ? String(Math.round(value || 0)) : formatCurrencyBR(value || 0)
-}
-
 function getTipoLabel(meta: MetaResumo | typeof form) {
   if (meta.tipo === 'SERVICOS') return 'Serviços'
   if (meta.tipo === 'FINANCEIRO') return meta.financeiroTipo === 'DESPESA' ? 'Despesas' : 'Receitas'
@@ -266,11 +265,12 @@ onMounted(() => {
         </h2>
         <p class="text-sm text-muted-foreground">Acompanhe alvos de vendas, serviços e financeiro por período.</p>
       </div>
-      <div class="hidden items-center gap-2 md:flex">
-        <Button variant="outline" @click="loadMetas(true)">
+      <div class="flex items-center gap-2">
+        <MetaValueVisibilityToggle :meta-ids="metas.filter(meta => meta.metrica === 'VALOR').map(meta => meta.id)" />
+        <Button class="hidden md:inline-flex" variant="outline" @click="loadMetas(true)">
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
         </Button>
-        <Button v-if="canManage" @click="openCreate">
+        <Button v-if="canManage" class="hidden md:inline-flex" @click="openCreate">
           <Plus class="h-4 w-4" />
           Nova meta
         </Button>
@@ -342,8 +342,9 @@ onMounted(() => {
                 <p class="text-sm font-medium">{{ meta.nome }}</p>
                 <p class="text-xs text-muted-foreground">{{ meta.periodoAtual.label }} • {{ getTipoLabel(meta) }}</p>
               </div>
-              <Badge :class="meta.atingida ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-100 text-amber-700 hover:bg-amber-100'">
-                {{ meta.atingida ? 'Batida' : `${meta.percentual}%` }}
+              <Badge class="shrink-0 gap-2 whitespace-nowrap" :class="meta.atingida ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-100 text-amber-700 hover:bg-amber-100'">
+                <span v-if="meta.atingida">Meta batida</span>
+                <span>{{ meta.percentual }}%</span>
               </Badge>
             </div>
             <div class="mt-3 h-2 rounded-full bg-muted">
@@ -361,6 +362,7 @@ onMounted(() => {
       <Card
         v-for="meta in metas"
         :key="meta.id"
+        :data-meta-id="meta.id"
         class="border-border/70 shadow-sm"
       >
         <CardHeader class="pb-3">
@@ -374,7 +376,10 @@ onMounted(() => {
                 <CardDescription>{{ getTipoLabel(meta) }} • {{ meta.periodicidade }}</CardDescription>
               </div>
             </div>
-            <Badge variant="outline">{{ meta.ativo ? 'Ativa' : 'Inativa' }}</Badge>
+            <div class="flex shrink-0 items-center gap-1">
+              <MetaValueVisibilityToggle v-if="meta.metrica === 'VALOR'" :meta-id="meta.id" :meta-name="meta.nome" />
+              <Badge variant="outline">{{ meta.ativo ? 'Ativa' : 'Inativa' }}</Badge>
+            </div>
           </div>
         </CardHeader>
         <CardContent class="space-y-4">
@@ -386,9 +391,10 @@ onMounted(() => {
             <div class="h-2.5 rounded-full bg-muted">
               <div class="h-2.5 rounded-full" :class="meta.atingida ? 'bg-emerald-500' : 'bg-primary'" :style="{ width: `${Math.min(meta.percentual, 100)}%` }" />
             </div>
-            <p class="mt-2 text-xs text-muted-foreground">
-              {{ meta.percentual }}% concluído • falta {{ formatMetaValue(meta, meta.restante) }}
-            </p>
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Badge v-if="meta.atingida" class="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Meta batida</Badge>
+              <span>{{ meta.percentual }}% concluído • falta {{ formatMetaValue(meta, meta.restante) }}</span>
+            </div>
           </div>
           <div class="flex items-center justify-between text-xs text-muted-foreground">
             <span class="flex items-center gap-1">
@@ -400,12 +406,12 @@ onMounted(() => {
           <p v-if="meta.categoriasFinanceiras.length" class="text-xs text-muted-foreground">
             Categorias: {{ meta.categoriasFinanceiras.map((categoria) => categoria.nome).join(', ') }}
           </p>
-          <div v-if="canManage" class="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" size="sm" @click="openEdit(meta)">
+          <div v-if="canManage || uiStore.can?.('metas:editar') || uiStore.can?.('metas:excluir')" class="flex flex-wrap justify-end gap-2">
+            <Button v-if="uiStore.can?.('metas:editar') ?? canManage" variant="outline" size="sm" @click="openEdit(meta)">
               <Edit class="h-4 w-4" />
               Editar
             </Button>
-            <Button variant="outline" size="sm" class="text-rose-600 hover:text-rose-700" @click="excluirMeta(meta)">
+            <Button v-if="uiStore.can?.('metas:excluir') ?? canManage" variant="outline" size="sm" class="text-rose-600 hover:text-rose-700" @click="excluirMeta(meta)">
               <Trash2 class="h-4 w-4" />
               Excluir
             </Button>

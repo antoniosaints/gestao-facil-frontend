@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -319,8 +321,8 @@ const filterFeedback = provideFilterFeedback({
             </span>
           </div>
           <p class="mt-3 text-sm text-muted-foreground">{{ kpi.titulo }}</p>
-          <p class="text-2xl font-bold tracking-tight text-foreground">{{ kpi.valor }}</p>
-          <p class="mt-0.5 text-xs text-muted-foreground truncate">{{ kpi.detalhe }}</p>
+          <p class="text-2xl font-bold tracking-tight text-foreground">{{ maskMonetaryText(kpi.valor) }}</p>
+          <p class="mt-0.5 text-xs text-muted-foreground truncate">{{ maskMonetaryText(kpi.detalhe) }}</p>
         </CardContent>
       </Card>
     </section>

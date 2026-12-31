@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
 
@@ -50,6 +51,7 @@ const custoMilhaoCalculadora = ref<number | string>(0)
 const FEATURE_LABELS: Record<string, string> = {
   core_chat: 'Assistente Core IA',
   atendimento_agente: 'Agente de atendimento',
+  perfil_acesso: 'Geração de perfil de acesso',
   produto_descricao: 'Descrição de produto',
   texto_assistente: 'Assistente de texto',
   os_redigir: 'Redação de O.S.',
@@ -411,7 +413,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ contaId: filtro
         </CardHeader>
         <CardContent>
           <div v-if="uso.porConta.length" class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table v-table-text-tooltips class="w-full text-sm">
               <thead>
                 <tr class="border-b border-border/70 text-left text-xs uppercase text-muted-foreground">
                   <th class="py-2 pr-3 font-medium">#</th>

@@ -23,6 +23,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
@@ -48,6 +55,14 @@ const team = ref<any[]>([])
 const specialties = ref<any[]>([])
 const stagePresets = ref<Array<{ id: number; nome: string }>>([])
 const search = ref('')
+const productionStatus = ref('')
+const productionStatusFilter = computed({
+  get: () => productionStatus.value || 'TODOS',
+  set: (value: string) => {
+    productionStatus.value = value === 'TODOS' ? '' : value
+  },
+})
+const productionStatuses = computed(() => [...new Set(orders.value.map((order) => order.status))])
 const showNewStage = ref(false)
 const form = reactive<any>({
   nome: '',
@@ -65,11 +80,17 @@ const responsibleMembers = computed(() =>
 )
 const filteredOrders = computed(() => {
   const term = search.value.trim().toLowerCase()
+  const rows = orders.value.filter(
+    (order) => !productionStatus.value || order.status === productionStatus.value,
+  )
   return term
-    ? orders.value.filter((order) =>
-        includesSearchText(`${order.codigoRastreio} ${order.ordemServico?.Cliente?.nome || ''} ${order.ordemServico?.descricao || ''}`, term),
+    ? rows.filter((order) =>
+        includesSearchText(
+          `${order.codigoRastreio} ${order.ordemServico?.Cliente?.nome || ''} ${order.ordemServico?.descricao || ''}`,
+          term,
+        ),
       )
-    : orders.value
+    : rows
 })
 const productionCount = computed(
   () => orders.value.filter((order) => order.status === 'PRODUCAO').length,
@@ -182,10 +203,8 @@ function openNewStageModal() {
 async function load() {
   try {
     const [orderData, specialtyData, presetData] = await Promise.all([
-      OuriveRepository.ordens().then((data) =>
-        data.items.filter(
-          (item: any) => !['ENTREGUE', 'RECUSADA', 'CANCELADA'].includes(item.status),
-        ),
+      OuriveRepository.ordensTodas().then((data) =>
+        data.filter((item: any) => !['ENTREGUE', 'RECUSADA', 'CANCELADA'].includes(item.status)),
       ),
       OuriveRepository.especialidades(),
       OuriveRepository.predefinicoes(),
@@ -232,7 +251,9 @@ async function saveStagePreset() {
     stagePresets.value = data.etapas
     toast.success('Etapa predefinida salva.')
   } catch (error: any) {
-    toast.error(error?.response?.data?.error?.message || 'Não foi possível salvar a etapa predefinida.')
+    toast.error(
+      error?.response?.data?.error?.message || 'Não foi possível salvar a etapa predefinida.',
+    )
   }
 }
 function addSplit() {
@@ -278,7 +299,13 @@ async function action(stage: any, acao: string) {
 }
 onMounted(load)
 
-const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clear: () => {} })
+const filterFeedback = provideFilterFeedback({
+  filters: () => ({ status: productionStatus.value }),
+  search,
+  clear: () => {
+    productionStatus.value = ''
+  },
+})
 </script>
 
 <template>
@@ -404,14 +431,21 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
         ><CardHeader class="pb-3"
           ><CardTitle class="text-base">1. Escolha a ordem</CardTitle>
           <ActiveFilterStatus :count="filterFeedback.count.value" @clear="filterFeedback.clear" />
-<div class="relative mt-2">
+          <div class="relative mt-2">
             <Search
               class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            /><Input
-              v-model="search"
-              class="pl-9"
-              placeholder="Buscar OS ou cliente"
-            /></div></CardHeader
+            /><Input v-model="search" class="pl-9" placeholder="Buscar OS ou cliente" />
+          </div>
+          <Select v-model="productionStatusFilter"
+            ><SelectTrigger class="mt-2 w-full" aria-label="Filtrar status da produção"
+              ><SelectValue /></SelectTrigger
+            ><SelectContent
+              ><SelectItem value="TODOS">Todos os status</SelectItem
+              ><SelectItem v-for="status in productionStatuses" :key="status" :value="status">{{
+                orderStatusLabel(status)
+              }}</SelectItem></SelectContent
+            ></Select
+          ></CardHeader
         ><CardContent class="max-h-[28rem] space-y-2 overflow-y-auto pb-4"
           ><button
             v-for="order in filteredOrders"
@@ -633,9 +667,20 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
         <div class="space-y-5 py-2">
           <div class="grid gap-3 md:grid-cols-2">
             <div class="flex gap-2">
-              <Input v-model="form.nome" list="ourive-stage-presets" placeholder="Ex.: Ajuste de aro" />
+              <Input
+                v-model="form.nome"
+                list="ourive-stage-presets"
+                placeholder="Ex.: Ajuste de aro"
+              />
               <AppTooltip text="Salvar etapa como predefinição">
-                <Button aria-label="Salvar etapa como predefinição" type="button" size="icon" variant="outline"  @click="saveStagePreset"><Plus class="h-4 w-4" /></Button>
+                <Button
+                  aria-label="Salvar etapa como predefinição"
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  @click="saveStagePreset"
+                  ><Plus class="h-4 w-4"
+                /></Button>
               </AppTooltip>
             </div>
             <select
@@ -722,6 +767,8 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({}), search, clea
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <datalist id="ourive-stage-presets"><option v-for="preset in stagePresets" :key="preset.id" :value="preset.nome" /></datalist>
+    <datalist id="ourive-stage-presets">
+      <option v-for="preset in stagePresets" :key="preset.id" :value="preset.nome" />
+    </datalist>
   </section>
 </template>

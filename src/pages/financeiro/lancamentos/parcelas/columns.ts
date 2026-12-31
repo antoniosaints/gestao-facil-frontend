@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import { h } from 'vue'
 import type { Column, ColumnDef } from '@tanstack/vue-table'
 import { RouterLink } from 'vue-router'
@@ -13,7 +14,7 @@ import CartaoVinculadoIndicador from '../components/CartaoVinculadoIndicador.vue
 import type { ModalidadeLancamento } from '../tabela/modalidade'
 import { getParcelaStatusBadge } from '../tabela/statusBadge'
 import { Calendar, EyeOff } from 'lucide-vue-next'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 
 export interface ParcelaListing {

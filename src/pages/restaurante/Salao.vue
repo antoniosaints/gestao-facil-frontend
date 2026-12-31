@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -44,7 +46,7 @@ import {
   type RestauranteMesa,
   type RestauranteMesaStatus,
 } from '@/repositories/restaurante-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import {
   BrushCleaning,
   CircleCheck,
@@ -360,7 +362,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filtro.
           ><template v-if="mesa.sessoes[0]">
             <div class="flex items-center justify-between rounded-lg bg-background/70 px-2.5 py-2">
               <span class="text-xs text-muted-foreground">Conta atual</span
-              ><strong class="text-sm">{{ formatCurrencyBR(totalMesa(mesa)) }}</strong>
+              ><strong class="text-sm">{{ privateCurrency(totalMesa(mesa)) }}</strong>
             </div>
             <div class="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
               <span>{{ mesa.sessoes[0].pedidos.length }} pedido(s)</span
@@ -526,11 +528,11 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filtro.
                 }}</span>
                 <span class="block text-xs text-muted-foreground"
                   >{{ Number(item.quantidade || 0) }} ×
-                  {{ formatCurrencyBR(Number(item.valorUnitarioSnapshot || 0)) }}</span
+                  {{ privateCurrency(Number(item.valorUnitarioSnapshot || 0)) }}</span
                 >
               </span>
               <span class="text-sm font-semibold text-foreground">{{
-                formatCurrencyBR(totalItemComanda(item))
+                privateCurrency(totalItemComanda(item))
               }}</span>
             </label>
           </div>
@@ -540,7 +542,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: filtro.
           >
             <span class="text-muted-foreground">Total selecionado</span>
             <span class="font-semibold text-foreground">{{
-              formatCurrencyBR(totalComandaSelecionado)
+              privateCurrency(totalComandaSelecionado)
             }}</span>
           </div>
         </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -23,7 +25,7 @@ import PageControls from '../components/PageControls.vue'
 const ui = useUiStore(),
   route = useRoute(),
   status = ref(String(route.query.status || ''))
-const canFiscal = computed(() => hasPermission(ui.usuarioLogged, 4))
+const canFiscal = computed(() => hasPermission(ui.usuarioLogged, 4, 'notas_fiscais:emitir'))
 const { rows, page, pages, total, search, loading, error, load, reloadAfterDelete } = usePage(
   () => '/modofacil/servicos',
   () => ({ status: status.value || undefined }),
@@ -94,7 +96,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
         }}</small></template
       >
       <template #price="{ row }"
-        ><strong class="whitespace-nowrap">{{ money(row.preco) }}</strong></template
+        ><strong class="whitespace-nowrap">{{ maskMonetaryText(money(row.preco)) }}</strong></template
       >
       <template #status="{ row }"><StatusBadge :value="row.status" /></template>
       <template #actions="{ row }"

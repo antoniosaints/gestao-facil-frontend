@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref, watch } from 'vue'
 import { Calculator, CircleDollarSign, Plus, Trash2, TrendingUp } from 'lucide-vue-next'
 import { vMaska } from '@/lib/maska'
@@ -6,7 +8,7 @@ import ModalView from '@/components/formulario/ModalView.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { moneyMaskOptions } from '@/lib/imaska'
-import { formatCurrencyBR, formatToNumberValue } from '@/utils/formatters'
+import { formatToNumberValue } from '@/utils/formatters'
 import { calcularPrecificacao } from './precificacao'
 
 type CustoAdicionalForm = {
@@ -196,7 +198,7 @@ function aplicarPreco() {
           <CircleDollarSign class="mb-2 h-4 w-4 text-muted-foreground" />
           <p class="text-xs text-muted-foreground">Custo total</p>
           <p class="mt-1 break-words text-base font-semibold text-foreground">
-            {{ formatCurrencyBR(resultado.custoTotal) }}
+            {{ privateCurrency(resultado.custoTotal) }}
           </p>
         </div>
         <div class="rounded-xl border border-border/70 bg-card p-3">
@@ -205,14 +207,14 @@ function aplicarPreco() {
           <p
             class="mt-1 break-words text-base font-semibold text-emerald-600 dark:text-emerald-400"
           >
-            {{ formatCurrencyBR(resultado.lucroValor) }}
+            {{ privateCurrency(resultado.lucroValor) }}
           </p>
         </div>
         <div class="rounded-xl border border-primary/30 bg-primary/5 p-3">
           <Calculator class="mb-2 h-4 w-4 text-primary" />
           <p class="text-xs text-muted-foreground">Preço sugerido</p>
           <p class="mt-1 break-words text-base font-semibold text-primary">
-            {{ formatCurrencyBR(resultado.precoVenda) }}
+            {{ privateCurrency(resultado.precoVenda) }}
           </p>
         </div>
         <div class="rounded-xl border border-border/70 bg-card p-3">

@@ -1,5 +1,5 @@
 <template>
-  <div class="operations-workspace">
+  <div v-table-text-tooltips class="operations-workspace">
     <div class="flex flex-col gap-2 mt-2 overflow-auto max-h-[calc(100vh-13rem)] md:max-h-full">
       <!-- Lista de Vendas -->
       <div v-if="loading" class="flex items-center justify-center h-[calc(100vh-13rem)]">
@@ -27,7 +27,7 @@
             <div
               :class="['shrink-0 whitespace-nowrap text-sm', 'text-green-500 dark:text-green-400']"
             >
-              {{ formatCurrencyBR(row.valor as number) }}
+              {{ privateCurrency(row.valor as number) }}
             </div>
           </div>
           <div class="flex justify-between">
@@ -182,6 +182,9 @@
 </template>
 
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import OrigensCobranca from './OrigensCobranca.vue'
 import { useListingContext } from '@/composables/useListingContext'
@@ -207,7 +210,7 @@ import { Ban, Eye, Trash, Undo2 } from 'lucide-vue-next'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from 'vue-toastification'
 import { watch } from 'vue'
-import { formatCurrencyBR, formatToCapitalize } from '@/utils/formatters'
+import { formatToCapitalize } from '@/utils/formatters'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'
 import { useUiStore } from '@/stores/ui/uiStore'

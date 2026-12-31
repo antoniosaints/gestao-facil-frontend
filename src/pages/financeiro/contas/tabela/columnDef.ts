@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
@@ -6,7 +7,7 @@ import type { ColumnDef } from '@tanstack/vue-table'
 import { Wallet } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { resolveFileUrl } from '@/utils/fileUrl'
 import { formatFinancialMonth } from '@/utils/financialDate'
 import { useContasFinanceirasStore } from '@/stores/lancamentos/useContasFinanceiras'

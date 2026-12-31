@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import { render } from '@/lib/utils'
 import type { Servicos } from '@/types/schemas'
@@ -5,7 +6,7 @@ import type { ColumnDef } from '@tanstack/vue-table'
 import { Ban, CircleCheck, FileBox } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { Checkbox } from '@/components/ui/checkbox'
 import { useServicoStore } from '@/stores/servicos/useServicos'
 const store = useServicoStore()

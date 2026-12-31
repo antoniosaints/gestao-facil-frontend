@@ -1,5 +1,5 @@
 <template>
-  <div class="operations-workspace mt-2 flex operation-mobile  flex-col gap-2 md:pb-0">
+  <div v-table-text-tooltips class="operations-workspace mt-2 flex operation-mobile  flex-col gap-2 md:pb-0">
     <RefreshFeedback :reserve-space="false" :loading="loading" :error="loadError" :has-data="hasLoaded" @retry="renderMobile(requestedPage)" />
     <ListLoadingState v-if="loading && !hasLoaded" />
 
@@ -40,7 +40,7 @@
 
         <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">Cliente: <EntityLink kind="cliente" client-tab="ordens" :record-id="row.clienteId ?? row.Cliente?.id" :label="row.Cliente?.nome || '-'" /></div>
         <div class="text-sm font-medium text-gray-700 dark:text-gray-100">
-          {{ formatCurrencyBR(getTotal(row)) }}
+          {{ privateCurrency(getTotal(row)) }}
         </div>
 
         <div class="mt-3 flex justify-between gap-2">
@@ -149,6 +149,9 @@
 </template>
 
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useListingContext } from '@/composables/useListingContext'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
@@ -168,7 +171,7 @@ import type { ItensOrdensServico, OrdensServico } from '@/types/schemas'
 import { CircleDollarSign, Eye, PenLine, RotateCcw, Trash, Wallet } from 'lucide-vue-next'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from 'vue-toastification'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { useOrdemServicoStore } from '@/stores/servicos/useOrdensServicos'
 import { OrdensServicoRepository } from '@/repositories/os-repository'
 import { useCobrancasFinanceirasStore } from '@/stores/lancamentos/useCobrancas'

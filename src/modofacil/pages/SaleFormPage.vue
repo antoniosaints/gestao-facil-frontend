@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import FormSelect from '../components/FormSelect.vue'
@@ -272,12 +274,12 @@ const formDestination = useFormDestination()
           <template #title>Confira antes de confirmar</template>
           <ul>
             <li v-for="item in items" :key="`${item.tipo}-${item.id}`">
-              {{ item.nome }} · {{ item.quantidade }} × {{ money(item.preco) }}
+              {{ item.nome }} · {{ item.quantidade }} × {{ maskMonetaryText(money(item.preco)) }}
             </li>
           </ul>
           <p>Cliente: {{ client?.nome || 'Não informado' }} · {{ date }}</p>
           <p class="mf-value break-words text-2xl font-bold tracking-tight text-foreground">
-            Total: {{ money(total) }}
+            Total: {{ maskMonetaryText(money(total)) }}
           </p>
           <template v-if="kind === 'VENDA'"
             ><ul v-if="compound">

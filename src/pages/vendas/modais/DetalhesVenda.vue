@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -47,7 +49,7 @@ import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import { useUiStore } from '@/stores/ui/uiStore'
 import { useVendasStore } from '@/stores/vendas/useVenda'
 import { resolveFileUrl } from '@/utils/fileUrl'
-import { formatCurrencyBR, formatPaymentMethodLabel, formatParcelaLabel } from '@/utils/formatters'
+import { formatPaymentMethodLabel, formatParcelaLabel } from '@/utils/formatters'
 import FormularioEfertivar from '@/pages/financeiro/lancamentos/modais/FormularioEfertivar.vue'
 import VendaNotasFiscais from './VendaNotasFiscais.vue'
 import FiscalDocumentDetails from '@/pages/notas-fiscais/FiscalDocumentDetails.vue'
@@ -351,7 +353,7 @@ watch(() => storeCobranca.filters.update, recarregar)
       <dl class="grid grid-cols-2 items-center gap-3 rounded-xl bg-muted/50 p-4 sm:grid-cols-3">
         <div class="col-span-2 sm:col-span-1">
           <dt class="text-xs text-muted-foreground">Total da venda</dt>
-          <dd class="text-2xl font-semibold tracking-tight">{{ formatCurrencyBR(total) }}</dd>
+          <dd class="text-2xl font-semibold tracking-tight">{{ privateCurrency(total) }}</dd>
         </div>
         <div>
           <dt class="text-xs text-muted-foreground">Pagamento</dt>
@@ -474,7 +476,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                       />
                     </p>
                     <p class="text-xs tabular-nums text-muted-foreground">
-                      {{ item.quantidade }} x {{ formatCurrencyBR(Number(item.valor || 0)) }}
+                      {{ item.quantidade }} x {{ privateCurrency(Number(item.valor || 0)) }}
                     </p>
                     <div
                       v-if="getComboComponents(item).length"
@@ -487,7 +489,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                   </div>
                 </div>
                 <strong class="shrink-0 tabular-nums">
-                  {{ formatCurrencyBR(Number(item.quantidade || 0) * Number(item.valor || 0)) }}
+                  {{ privateCurrency(Number(item.quantidade || 0) * Number(item.valor || 0)) }}
                 </strong>
               </div>
             </div>
@@ -498,7 +500,7 @@ watch(() => storeCobranca.filters.update, recarregar)
           >
             <div class="flex gap-1.5">
               <dt>Subtotal</dt>
-              <dd>{{ formatCurrencyBR(subtotal) }}</dd>
+              <dd>{{ privateCurrency(subtotal) }}</dd>
             </div>
             <div class="flex gap-1.5">
               <dt>
@@ -506,7 +508,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                   ({{ percentualDesconto.toFixed(1).replace('.', ',') }}%)</span
                 >
               </dt>
-              <dd>{{ desconto > 0 ? '− ' : '' }}{{ formatCurrencyBR(desconto) }}</dd>
+              <dd>{{ desconto > 0 ? '− ' : '' }}{{ privateCurrency(desconto) }}</dd>
             </div>
           </dl>
         </section>
@@ -534,7 +536,7 @@ watch(() => storeCobranca.filters.update, recarregar)
             >
               <div class="min-w-0">
                 <p class="text-sm font-semibold tabular-nums">
-                  {{ formatCurrencyBR(Number(cobranca.valor || 0)) }}
+                  {{ privateCurrency(Number(cobranca.valor || 0)) }}
                 </p>
                 <p class="truncate text-[11px] text-muted-foreground">
                   {{ cobranca.gateway }} • {{ cobranca.status }}
@@ -603,7 +605,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                     />
                   </p>
                   <p class="text-xs font-semibold tabular-nums text-muted-foreground">
-                    {{ formatCurrencyBR(Number(lancamento.valorTotal || 0)) }}
+                    {{ privateCurrency(Number(lancamento.valorTotal || 0)) }}
                   </p>
                 </div>
                 <div class="flex shrink-0 items-center gap-1 self-end sm:self-auto">
@@ -638,7 +640,7 @@ watch(() => storeCobranca.filters.update, recarregar)
                   >
                   <div class="flex shrink-0 items-center justify-between gap-1.5 sm:justify-end">
                     <span class="tabular-nums">{{
-                      formatCurrencyBR(Number(parcela.valor || 0))
+                      privateCurrency(Number(parcela.valor || 0))
                     }}</span>
                     <Button
                       v-if="!parcela.pago"

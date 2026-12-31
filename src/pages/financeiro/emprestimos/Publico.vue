@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -572,7 +573,7 @@ async function copiar() {
                 </Button>
               </div>
 
-              <table class="public-table w-full text-left text-sm">
+              <table v-table-text-tooltips class="public-table w-full text-left text-sm">
                 <thead class="bg-slate-100/80 text-xs font-semibold text-slate-700 sm:text-sm">
                   <tr>
                     <th scope="col">Parcela</th>

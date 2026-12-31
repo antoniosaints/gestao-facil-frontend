@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import {
   financialDateInput,
   financialDateKey,
@@ -67,7 +69,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatCurrencyBR, formatToNumberValue, formatParcelaLabel } from '@/utils/formatters'
+import { formatToNumberValue, formatParcelaLabel } from '@/utils/formatters'
 import {
   LancamentosRepository,
   type ParcelaIgnoradaLote,
@@ -935,7 +937,7 @@ watch(() => store.filters.update, loadLancamento)
         <div class="min-w-0 border-b border-r border-border/50 p-4 xl:border-b-0">
           <p class="text-xs font-normal text-muted-foreground">Total lançado</p>
           <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
-            {{ formatCurrencyBR(valorTotal) }}
+            {{ privateCurrency(valorTotal) }}
           </p>
           <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{ parcelasOrdenadas.length }} parcela(s) vinculada(s)
@@ -948,7 +950,7 @@ watch(() => store.filters.update, loadLancamento)
           <p
             class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-3xl"
           >
-            {{ formatCurrencyBR(totalPago) }}
+            {{ privateCurrency(totalPago) }}
           </p>
           <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{ parcelasOrdenadas.filter((parcela) => parcela.pago).length }} parcela(s) efetivada(s)
@@ -961,7 +963,7 @@ watch(() => store.filters.update, loadLancamento)
           <p
             class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-amber-600 dark:text-amber-400 sm:text-3xl"
           >
-            {{ formatCurrencyBR(totalPendente) }}
+            {{ privateCurrency(totalPendente) }}
           </p>
           <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{ parcelasEmAberto }} parcela(s) em aberto
@@ -977,7 +979,7 @@ watch(() => store.filters.update, loadLancamento)
               parcelasVencidas.length ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'
             "
           >
-            {{ formatCurrencyBR(totalVencido) }}
+            {{ privateCurrency(totalVencido) }}
           </p>
           <p class="mt-1 text-xs font-normal text-muted-foreground">
             {{
@@ -1048,7 +1050,7 @@ watch(() => store.filters.update, loadLancamento)
               >Desconto aplicado:</span
             >
             <span class="font-medium tabular-nums">{{
-              formatCurrencyBR(lancamento?.desconto || 0)
+              privateCurrency(lancamento?.desconto || 0)
             }}</span>
           </p>
         </div>
@@ -1170,7 +1172,7 @@ watch(() => store.filters.update, loadLancamento)
           <div class="min-w-0 sm:border-r sm:border-border/50 sm:pr-4">
             <p class="text-sm text-muted-foreground">Valor por ocorrência</p>
             <p class="text-xl font-semibold tabular-nums text-foreground">
-              {{ formatCurrencyBR(Number(recorrencia.valorParcela || 0)) }}
+              {{ privateCurrency(Number(recorrencia.valorParcela || 0)) }}
             </p>
             <p class="mt-1 text-xs text-muted-foreground">{{ descricaoFrequenciaRecorrencia }}</p>
           </div>
@@ -1350,7 +1352,7 @@ watch(() => store.filters.update, loadLancamento)
                             : 'text-amber-600 dark:text-amber-400',
                       ]"
                     >
-                      {{ formatCurrencyBR(parcela.valor || 0) }}
+                      {{ privateCurrency(parcela.valor || 0) }}
                       <span class="flex flex-wrap items-center gap-1.5">
                         <span class="text-xs font-normal text-muted-foreground">{{
                           getNumeroParcelaLabel(parcela)

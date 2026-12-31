@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { useRoute } from 'vue-router'
 import { linkedRecordId } from '@/components/navigation/linkedRecord'
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -39,7 +41,7 @@ const { load: loadCategories, rows: categories } = useLookupOptions('finance-cat
   excludeId: editId.value || undefined,
 }))
 const { busy, error, message, uncertain, run } = useDomainMutation()
-const canManage = computed(() => tab.value === 'categorias' || hasPermission(ui.usuarioLogged, 4))
+const canManage = computed(() => hasPermission(ui.usuarioLogged, tab.value === 'categorias' ? 3 : 4, tab.value === 'categorias' ? 'financeiro:gerenciar_categorias' : 'financeiro:gerenciar_contas'))
 useFlow(computed(() => !!name.value))
 async function load() {
   loading.value = true
@@ -185,7 +187,7 @@ async function save() {
         <strong><EntityLink v-if="tab === 'contas'" kind="conta" :record-id="row.id" :label="row.nome" /><template v-else>{{ row.nome }}</template></strong>
         <small v-if="row.ignorarNosCalculos" class="block text-muted-foreground">Fora dos cálculos gerais</small>
       </template>
-      <template #balance="{ row }">{{ money(row.saldoAtual ?? row.saldoInicial) }}</template>
+      <template #balance="{ row }">{{ maskMonetaryText(money(row.saldoAtual ?? row.saldoInicial)) }}</template>
       <template #actions="{ row }"
         ><button v-if="canManage" :disabled="busy || uncertain" @click="edit(row)">
           Editar {{ row.nome }}

@@ -38,7 +38,7 @@ export const columnsUsuarios: ColumnDef<Usuarios>[] = [
   {
     accessorKey: 'permissao',
     header: ({ column }) =>
-      render(DataTableColumnHeader, { column, title: 'Permissão' }),
+      render(DataTableColumnHeader, { column, title: 'Perfil de acesso' }),
     cell: ({ row }) => {
       let color: any = 'gray'
       switch (row.original.permissao) {
@@ -58,7 +58,7 @@ export const columnsUsuarios: ColumnDef<Usuarios>[] = [
           break
       }
       return render(BadgeCell, {
-        label: row.getValue('permissao') as string,
+        label: row.original.PerfilAcesso?.nome || row.getValue('permissao') as string,
         color: color,
         icon: SquareArrowRight,
       })

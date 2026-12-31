@@ -1,3 +1,5 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { useUiStore } from '@/stores/ui/uiStore'
 import { afterEach, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, shallowMount } from '@vue/test-utils'
 const reverse = vi.hoisted(() => vi.fn())
@@ -9,6 +11,8 @@ vi.mock('@/pages/vendas/ActionsVendas', () => ({
 import BulkActionsVendas from './BulkActionsVendas.vue'
 enableAutoUnmount(afterEach)
 it('bloqueia clique duplicado enquanto confirma e só limpa a seleção quando o lote foi executado', async () => {
+  setActivePinia(createPinia())
+  useUiStore().usuarioLogged = { permissao: 'root' } as any
   let decidir!: (value: boolean) => void
   reverse.mockImplementationOnce(() => new Promise<boolean>((resolve) => { decidir = resolve }))
   const reset = vi.fn()

@@ -1,5 +1,13 @@
 # Dashboard
 
+## Ocultação de valores
+
+O botão de olho no cabeçalho e nos painéis alterna o estado compartilhado de `utils/monetaryVisibility.ts` durante a sessão. Os formatadores de apresentação substituem valores por `R$ ••••`, incluindo textos já formatados pela API, tabelas, títulos e tooltips. Quantidades e percentuais continuam visíveis. Os formatadores originais permanecem disponíveis para cálculos, edição e exportação.
+
+Os gráficos recebem `monetary` para séries exclusivamente monetárias ou uma lista de eixos (`['y1']`, por exemplo) em gráficos mistos. `useLowColorChart` recria a instância ao alternar a visibilidade e adapta os rótulos sem alterar as séries numéricas. Plugins que desenham valores diretamente no canvas também usam o formatador de apresentação.
+
+Em Metas, o olho no topo alterna todas as metas monetárias da listagem. Cada card ainda permite uma escolha individual, mantida durante a navegação. Alternar o controle geral dos painéis redefine essas escolhas para acompanhar o estado global.
+
 ## Saldo mensal
 
 `SaldoMensalCard.vue` mantém o widget `chart:saldo-mensal`, sua personalização e a base existente: receitas menos despesas de **parcelas pagas**, usando `valorPago ?? valor`, agrupadas pelo **mês de vencimento**, sem saldo inicial ou acumulação. Os meses completos abrangidos pelo filtro entram no cálculo, inclusive nos presets de dias. Pagamentos podem ter ocorrido fora do mês de vencimento. As exclusões existentes de ignorados, contas fora dos cálculos e origens internas `CARTAO`/`CAIXINHA` permanecem.

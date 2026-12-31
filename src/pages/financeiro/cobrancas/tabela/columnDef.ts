@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import { formatFinancialDate } from '@/utils/financialDate'
 import OrigensCobranca from './OrigensCobranca.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
@@ -14,7 +15,7 @@ import {
 } from 'lucide-vue-next'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import Actions from './Actions.vue'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 
 export const columnsCobrancas: ColumnDef<CobrancaFinanceira>[] = [
   {

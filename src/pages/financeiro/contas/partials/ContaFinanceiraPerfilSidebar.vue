@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,7 +15,7 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import type { ContaFinanceiraDetalhesResponse } from '@/types/schemas'
-import { formatCurrencyBR as currency } from '@/utils/formatters'
+
 defineProps<{
   conta: ContaFinanceiraDetalhesResponse['conta']
   resumo: ContaFinanceiraDetalhesResponse['resumo'] | null
@@ -65,7 +67,7 @@ defineEmits<{ editar: []; calculos: [] }>()
             <div class="min-w-0">
               <dt class="text-xs text-muted-foreground">Saldo inicial</dt>
               <dd class="mt-0.5 break-words text-sm font-medium tabular-nums">
-                {{ currency(Number(conta.saldoInicial)) }}
+                {{ privateCurrency(Number(conta.saldoInicial)) }}
               </dd>
             </div>
           </div>
@@ -119,10 +121,10 @@ defineEmits<{ editar: []; calculos: [] }>()
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap justify-between gap-x-2 gap-y-1 text-sm">
                 <dt class="font-medium">A receber</dt>
-                <dd class="font-semibold tabular-nums">{{ currency(resumo.pendenteReceber) }}</dd>
+                <dd class="font-semibold tabular-nums">{{ privateCurrency(resumo.pendenteReceber) }}</dd>
               </div>
               <p class="mt-1 text-xs text-muted-foreground">
-                Em atraso: {{ currency(resumo.atrasadoReceber) }}
+                Em atraso: {{ privateCurrency(resumo.atrasadoReceber) }}
               </p>
             </div>
           </div>
@@ -133,10 +135,10 @@ defineEmits<{ editar: []; calculos: [] }>()
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap justify-between gap-x-2 gap-y-1 text-sm">
                 <dt class="font-medium">A pagar</dt>
-                <dd class="font-semibold tabular-nums">{{ currency(resumo.pendentePagar) }}</dd>
+                <dd class="font-semibold tabular-nums">{{ privateCurrency(resumo.pendentePagar) }}</dd>
               </div>
               <p class="mt-1 text-xs text-muted-foreground">
-                Em atraso: {{ currency(resumo.atrasadoPagar) }}
+                Em atraso: {{ privateCurrency(resumo.atrasadoPagar) }}
               </p>
             </div>
           </div>

@@ -40,19 +40,19 @@ watch(() => store.filters.update, () => getReservasSistema())
         <div class="flex flex-col md:flex-row gap-2 justify-between mb-4">
             <div>
                 <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
-                    <Calendar class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
+                    <Calendar class="h-6 w-6 text-primary" :stroke-width="2.5" />
                     Calendário de reservas
                 </h2>
                 <p class="text-sm text-muted-foreground">Análise de reservas cadastradas</p>
             </div>
             <div class="justify-between gap-2 items-center hidden md:flex">
                 <button @click="store.openSave()"
-                    class="bg-teal-700 dark:bg-teal-900 text-white px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
+                    class="bg-primary text-primary-foreground hover:bg-primary/90 px-2 py-1.5 text-sm rounded-md flex items-center gap-1">
                     <BadgePlus class="h-5 w-5 inline-flex" /> <span class="hidden md:inline">Nova reserva</span>
                 </button>
             </div>
         </div>
-        <div class="overflow-x-auto rounded-lg">
+        <div class="min-w-0 rounded-lg">
             <Calendario description="Calendário de reservas" v-model:selected-date="dataSelecionada"
                 title="Reservas do sistema" :eventos="reservas.filter((reserva) => reserva.status !== 'CANCELADA')" />
         </div>

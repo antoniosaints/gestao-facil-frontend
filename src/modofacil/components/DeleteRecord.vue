@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { computed, inject, ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
@@ -57,7 +59,7 @@ const policies = {
   },
 }
 const policy = computed(() => policies[props.kind])
-const allowed = computed(() => hasPermission(ui.usuarioLogged, policy.value.level))
+const allowed = computed(() => hasPermission(ui.usuarioLogged, policy.value.level, ({ sale: 'vendas:excluir', finance: 'financeiro:excluir_financeiro', product: 'produtos:excluir', service: 'servicos:excluir', person: 'clientes:excluir' })[props.kind]))
 const identity = computed(
   () =>
     (props.kind === 'finance'
@@ -121,7 +123,7 @@ async function remove() {
       <div class="rounded-lg border border-border bg-muted/30 p-4">
         <strong class="block break-words">{{ identity }}</strong
         ><small>Registro #{{ record.id }}</small>
-        <p v-if="amount != null" class="mt-2 !mb-0 font-semibold">{{ money(amount) }}</p>
+        <p v-if="amount != null" class="mt-2 !mb-0 font-semibold">{{ maskMonetaryText(money(amount)) }}</p>
       </div>
       <p v-if="blocked" class="mt-4 !mb-0 text-sm">
         Esta venda está faturada. Abra os detalhes e estorne o faturamento antes de excluí-la.

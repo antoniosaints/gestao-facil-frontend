@@ -1,3 +1,4 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import BadgeInfo from '@/components/tabela/BadgeInfo.vue'
@@ -19,7 +20,7 @@ import {
 } from 'lucide-vue-next'
 import TabelaActions from './TabelaActions.vue'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import type { Component } from 'vue'
 import { useVendasStore } from '@/stores/vendas/useVenda'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -181,7 +182,7 @@ const allColumnsVendas: ColumnDef<Vendas>[] = [
         capitalize: false,
       })
       const ui = useUiStore()
-      if (!hasPermission(ui.usuarioLogged, 3)) return badge
+      if (!hasPermission(ui.usuarioLogged, 3, 'notas_fiscais:visualizar')) return badge
       return render(
         'button',
         {

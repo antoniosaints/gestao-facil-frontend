@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref, watch, type ComponentPublicInstance } from 'vue'
 import { Copy, FileDown, Loader2, QrCode } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
@@ -12,7 +14,7 @@ import { useMercadoPagoAccess } from '@/composables/useMercadoPagoAccess'
 import { ClienteRepository } from '@/repositories/cliente-repository'
 import { InadimplenciaRepository, type ContextoCobrancaRapida, type InadimplenciaItem, type PixInadimplencia } from '@/repositories/inadimplencia-repository'
 import { financialDateKey, formatFinancialDate } from '@/utils/financialDate'
-import { formatCurrencyBR as money } from '@/utils/formatters'
+
 import { mensagemCobranca } from '@/utils/inadimplenciaMensagem'
 import VariaveisMensagem from './VariaveisMensagem.vue'
 
@@ -164,12 +166,12 @@ function insertVariable(token: string) {
             <span class="min-w-0 flex-1 text-sm"><span class="block truncate font-medium">{{ p.lancamento.descricao }}</span>
               <span class="text-xs text-muted-foreground">Parcela {{ p.numero }} · {{ formatFinancialDate(p.vencimento) }}</span>
               <span v-if="financialDateKey(p.vencimento) < financialDateKey()" class="ml-2 text-xs text-red-600 dark:text-red-400">Atrasada</span>
-            </span><span class="shrink-0 text-sm tabular-nums">{{ money(p.valor) }}</span>
+            </span><span class="shrink-0 text-sm tabular-nums">{{ privateCurrency(p.valor) }}</span>
           </label>
           <p v-if="!parcelas.length" class="p-4 text-sm text-muted-foreground">Nenhuma parcela em aberto neste lançamento.</p>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 p-3 text-sm" aria-live="polite">
-          <span>{{ selected.length }} parcela(s) selecionada(s)</span><strong class="text-lg tabular-nums">{{ money(total) }}</strong>
+          <span>{{ selected.length }} parcela(s) selecionada(s)</span><strong class="text-lg tabular-nums">{{ privateCurrency(total) }}</strong>
         </div>
         <div v-if="!pix" class="space-y-3">
           <div class="flex flex-wrap gap-2">
@@ -185,7 +187,7 @@ function insertVariable(token: string) {
         <section v-else class="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row">
           <img :src="pix.qrCode" alt="QR Code PIX das parcelas selecionadas" class="size-36 self-center rounded bg-white p-1" />
           <div class="min-w-0 flex-1 space-y-2">
-            <p class="font-medium">PIX {{ pix.tipo === 'gateway' ? 'Mercado Pago' : 'manual' }} · {{ money(pix.total) }}</p>
+            <p class="font-medium">PIX {{ pix.tipo === 'gateway' ? 'Mercado Pago' : 'manual' }} · {{ privateCurrency(pix.total) }}</p>
             <p class="text-xs text-muted-foreground">{{ pix.tipo === 'gateway' ? 'Confirmação automática pelo gateway.' : 'Confira o comprovante antes de efetivar o pagamento no sistema.' }}<span v-if="pix.vencimento"> Válido até {{ formatFinancialDate(pix.vencimento, true) }}.</span></p>
             <Textarea aria-label="PIX copia e cola" :model-value="pix.payload" readonly rows="2" class="text-xs" />
             <div class="flex flex-wrap gap-2"><Button size="sm" @click="copiar(pix.payload)"><Copy class="size-4" />Copiar PIX</Button><Button size="sm" variant="outline" :disabled="Boolean(busy)" @click="novaSelecao">Nova seleção</Button></div>

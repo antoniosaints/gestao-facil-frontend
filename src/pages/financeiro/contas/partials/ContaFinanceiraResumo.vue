@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed } from 'vue'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -138,10 +141,10 @@ const pieOptions = computed(() => ({
           <div class="min-w-0">
             <p class="text-xs font-medium text-muted-foreground">{{ item.title }}</p>
             <p class="mt-0.5 break-words text-xl font-bold tracking-tight tabular-nums">
-              {{ currency(item.value) }}
+              {{ privateCurrency(item.value) }}
             </p>
             <p class="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-              {{ item.description }}
+              {{ maskMonetaryText(item.description) }}
             </p>
           </div>
         </CardContent>
@@ -173,7 +176,7 @@ const pieOptions = computed(() => ({
           </div>
           <details class="mt-3 text-xs text-muted-foreground">
             <summary class="cursor-pointer font-medium">Ver valores do gráfico</summary>
-            <table class="mt-3 w-full text-left tabular-nums">
+            <table v-table-text-tooltips class="mt-3 w-full text-left tabular-nums">
               <caption class="sr-only">
                 Valores do período filtrado
               </caption>
@@ -187,13 +190,13 @@ const pieOptions = computed(() => ({
               <tbody>
                 <tr>
                   <th scope="row" class="py-1 font-medium">Entradas</th>
-                  <td class="text-right">{{ currency(resumo.entradasPrevistas) }}</td>
-                  <td class="text-right">{{ currency(resumo.entradasRealizadas) }}</td>
+                  <td class="text-right">{{ privateCurrency(resumo.entradasPrevistas) }}</td>
+                  <td class="text-right">{{ privateCurrency(resumo.entradasRealizadas) }}</td>
                 </tr>
                 <tr>
                   <th scope="row" class="py-1 font-medium">Saídas</th>
-                  <td class="text-right">{{ currency(resumo.saidasPrevistas) }}</td>
-                  <td class="text-right">{{ currency(resumo.saidasRealizadas) }}</td>
+                  <td class="text-right">{{ privateCurrency(resumo.saidasPrevistas) }}</td>
+                  <td class="text-right">{{ privateCurrency(resumo.saidasRealizadas) }}</td>
                 </tr>
               </tbody>
             </table>

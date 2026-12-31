@@ -1,7 +1,8 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import { usePreferredDark } from '@vueuse/core'
 import { computed } from 'vue'
 import { colorTheme } from '@/utils/theme'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 
 /**
  * Estilo padrão dos gráficos (mesmo visual dos painéis de Vendas/Produtos):

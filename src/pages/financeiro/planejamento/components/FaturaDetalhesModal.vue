@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -37,7 +40,7 @@ import type {
   FaturaDetalhe,
   Pagina,
 } from '@/repositories/planejamento-financeiro-repository'
-import { formatCurrencyBR, formatParcelaLabel } from '@/utils/formatters'
+import { formatParcelaLabel } from '@/utils/formatters'
 import { formatFinancialDate, formatFinancialMonth } from '@/utils/financialDate'
 import { includesSearchText } from '@/utils/searchText'
 import { readableForeground } from '@/utils/themeCustomization'
@@ -203,12 +206,12 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
             <div>
               <p class="text-xs">Limite disponível</p>
               <p class="mt-1 text-xl font-semibold tabular-nums">
-                {{ card.limite ? formatCurrencyBR(card.disponivel ?? 0) : 'Não informado' }}
+                {{ card.limite ? privateCurrency(card.disponivel ?? 0) : 'Não informado' }}
               </p>
             </div>
             <div v-if="card.limite" class="text-right text-xs">
               <p>Limite total</p>
-              <p class="mt-1 font-medium tabular-nums">{{ formatCurrencyBR(card.limite) }}</p>
+              <p class="mt-1 font-medium tabular-nums">{{ privateCurrency(card.limite) }}</p>
             </div>
           </div>
           <template v-if="card.limite"
@@ -253,7 +256,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
               }}</span>
             </div>
             <p class="mt-2 text-2xl font-semibold tracking-tight tabular-nums">
-              {{ formatCurrencyBR(detail.valor) }}
+              {{ privateCurrency(detail.valor) }}
             </p>
             <p class="mt-1 text-xs text-muted-foreground">
               Total de compras e parcelas desta fatura
@@ -277,7 +280,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
             <div>
               <dt class="text-xs text-muted-foreground">Valor pago</dt>
               <dd class="mt-1 text-sm font-medium tabular-nums">
-                {{ formatCurrencyBR(detail.valorPago ?? 0) }}
+                {{ privateCurrency(detail.valorPago ?? 0) }}
               </dd>
             </div>
           </dl>
@@ -341,7 +344,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
           <span class="block text-xs capitalize text-muted-foreground">{{
             formatFinancialMonth(f.referencia)
           }}</span
-          ><strong class="block text-base tabular-nums">{{ formatCurrencyBR(f.valor) }}</strong
+          ><strong class="block text-base tabular-nums">{{ privateCurrency(f.valor) }}</strong
           ><span
             class="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium"
             :class="badge(f)"
@@ -393,7 +396,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
             >
           </div>
           <div class="overflow-x-auto rounded-lg border">
-            <table class="w-full text-sm">
+            <table v-table-text-tooltips class="w-full text-sm">
               <thead class="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
                   <th scope="col" class="whitespace-nowrap px-3 py-2 text-left font-medium">
@@ -430,7 +433,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
                     {{ formatParcelaLabel(p.numero, p.totalParcelas, 'curto') }}
                   </td>
                   <td class="whitespace-nowrap px-3 py-1.5 text-right font-medium tabular-nums">
-                    {{ formatCurrencyBR(p.valor) }}
+                    {{ privateCurrency(p.valor) }}
                   </td>
                   <td class="px-3 py-1.5 text-xs">
                     <span
@@ -477,7 +480,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
             ><span
               >Subtotal exibido
               <strong class="ml-1 text-foreground tabular-nums">{{
-                formatCurrencyBR(subtotal)
+                privateCurrency(subtotal)
               }}</strong></span
             >
           </div>
@@ -490,7 +493,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
                 class="font-medium text-primary hover:underline"
                 >{{ p.descricao }}</RouterLink
               ><span class="text-sm font-semibold tabular-nums"
-                >{{ formatCurrencyBR(p.valor / 100) }} nesta fatura</span
+                >{{ privateCurrency(p.valor / 100) }} nesta fatura</span
               >
             </div>
             <p class="text-xs text-muted-foreground">
@@ -532,7 +535,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
                 {{ formatFinancialDate(h.data) }}{{ h.conta ? ` · ${h.conta}` : '' }}
               </p>
             </div>
-            <strong class="text-sm tabular-nums">{{ formatCurrencyBR(h.valor) }}</strong>
+            <strong class="text-sm tabular-nums">{{ privateCurrency(h.valor) }}</strong>
           </article>
           <p
             v-if="!detail.historico?.length"
@@ -549,7 +552,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ situacao: situa
           <p class="text-xs text-muted-foreground">Saldo da fatura</p>
           <Skeleton v-if="loading" class="mt-1 h-7 w-32" />
           <p v-else class="text-2xl font-semibold tabular-nums">
-            {{ formatCurrencyBR(detail ? saldoDaFatura(detail) : 0) }}
+            {{ privateCurrency(detail ? saldoDaFatura(detail) : 0) }}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">

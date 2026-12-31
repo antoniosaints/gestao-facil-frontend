@@ -146,3 +146,17 @@ it.each([true, false])('preserva estado e estilo do switch durante o tooltip (in
   expect(checked.value).toBe(!initial)
   assertState()
 })
+
+it('atualiza a descrição acessível de um tooltip aberto quando o texto muda', async () => {
+  const wrapper = montar('Saldo disponível: R$ 1.234,56')
+  const trigger = wrapper.get('button')
+  trigger.element.focus()
+  await flushPromises()
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('1.234,56')
+  await wrapper.setProps({ text: 'Saldo disponível: R$ ••••' })
+  await flushPromises()
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('R$ ••••')
+  expect(document.querySelector('[role="tooltip"]')?.textContent).not.toContain('1.234,56')
+  expect(trigger.attributes('aria-describedby')).toBe(document.querySelector('[role="tooltip"]')?.id)
+  expect(document.activeElement).toBe(trigger.element)
+})

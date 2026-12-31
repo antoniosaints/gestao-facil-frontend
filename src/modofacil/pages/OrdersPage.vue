@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
 import { provideFilterFeedback } from '@/composables/useFilterFeedback'
@@ -27,8 +29,8 @@ import Feedback from '../components/Feedback.vue'
 import PageControls from '../components/PageControls.vue'
 const route = useRoute()
 const ui = useUiStore()
-const canEdit = computed(() => hasPermission(ui.usuarioLogged, 2))
-const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3))
+const canEdit = computed(() => hasPermission(ui.usuarioLogged, 2, 'servicos:editar'))
+const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3, 'servicos:faturar'))
 const status = ref(String(route.query.status || ''))
 const downloading = ref(false),
   downloadError = ref(''),
@@ -125,13 +127,13 @@ const filterFeedback = provideFilterFeedback({ filters: () => ({ status: status.
         ><template #client="{ row }"
           ><strong class="block max-w-48 truncate" ><EntityLink kind="cliente" :record-id="row.clienteId ?? row.Cliente?.id" :label="row.Cliente?.nome || 'Cliente não informado'" /></strong
           ><small v-if="row.descricao" class="max-w-48 truncate" :title="row.descricao">{{
-            row.descricao
+            maskMonetaryText(row.descricao)
           }}</small></template
         ><template #date="{ row }"
           ><span class="whitespace-nowrap">{{ dateLabel(row.data) }}</span></template
         ><template #status="{ row }"><StatusBadge :value="row.status" /></template
         ><template #value="{ row }"
-          ><strong class="whitespace-nowrap">{{ money(orderAmounts(row).total) }}</strong></template
+          ><strong class="whitespace-nowrap">{{ maskMonetaryText(money(orderAmounts(row).total)) }}</strong></template
         ><template #actions="{ row }"
           ><div class="flex flex-wrap items-center gap-1.5 md:flex-nowrap md:justify-end">
             <AppTooltip text="Ver detalhes">

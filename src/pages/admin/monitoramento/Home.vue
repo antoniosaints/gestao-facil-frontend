@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { AppTooltip } from '@/components/ui/tooltip'
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import {
@@ -120,20 +124,22 @@ onUnmounted(() => {
     </div>
 
     <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card v-for="item in cards" :key="item.titulo" class="rounded-xl shadow">
-        <CardHeader class="py-2">
-          <CardTitle class="flex items-center gap-2 text-sm">
-            <span class="rounded-md p-2" :class="item.colorClass">
-              <component :is="item.icon" class="h-4 w-4" />
-            </span>
-            {{ item.titulo }}
-          </CardTitle>
-        </CardHeader>
-        <CardContent class="pb-3">
-          <p class="text-lg font-semibold">{{ item.valor }}</p>
-          <p class="truncate text-xs text-muted-foreground" :title="item.detalhe">{{ item.detalhe }}</p>
-        </CardContent>
-      </Card>
+      <AppTooltip v-for="item in cards" :key="item.titulo" :text="loading ? undefined : [item.titulo, item.valor, item.detalhe].filter(Boolean).join('\n')">
+        <Card class="rounded-xl shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" tabindex="0" :aria-label="item.titulo">
+          <CardHeader class="py-2">
+            <CardTitle class="flex items-center gap-2 text-sm">
+              <span class="rounded-md p-2" :class="item.colorClass">
+                <component :is="item.icon" class="h-4 w-4" />
+              </span>
+              {{ item.titulo }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="pb-3">
+            <p class="text-lg font-semibold">{{ maskMonetaryText(item.valor) }}</p>
+            <p class="truncate text-xs text-muted-foreground">{{ maskMonetaryText(item.detalhe) }}</p>
+          </CardContent>
+        </Card>
+      </AppTooltip>
     </section>
 
     <section class="rounded-md border bg-card p-4">
@@ -198,7 +204,7 @@ onUnmounted(() => {
         Filas de processamento
       </h3>
       <div class="overflow-auto">
-        <table class="w-full min-w-[640px] text-sm">
+        <table v-table-text-tooltips class="w-full min-w-[640px] text-sm">
           <thead class="border-b text-left text-xs text-muted-foreground">
             <tr>
               <th class="py-2">Fila</th>

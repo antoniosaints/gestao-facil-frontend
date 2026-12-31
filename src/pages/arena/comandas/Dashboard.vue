@@ -3,7 +3,7 @@
         <div class="flex flex-col md:flex-row gap-2 justify-between mb-4">
             <div>
                 <h2 class="flex items-center gap-2 text-2xl font-bold text-foreground">
-                    <ChartBarStacked class="h-6 w-6 text-primary dark:text-white" :stroke-width="2.5" />
+                    <ChartBarStacked class="h-6 w-6 text-primary" :stroke-width="2.5" />
                     Dashboard
                 </h2>
                 <p class="text-sm text-muted-foreground">
@@ -12,34 +12,34 @@
             </div>
             <div class="justify-between gap-2 items-center hidden md:flex">
                 <button
-                    class="border border-blue-500 hover:border-blue-700 text-blue-900 dark:text-blue-200 bg-blue-500/20 px-3 py-1.5 text-sm rounded-lg">
+                    class="border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground px-3 py-1.5 text-sm rounded-lg">
                     <Funnel class="w-4 h-4 inline-flex" />
-                    Filtar
+                    Filtrar
                 </button>
             </div>
         </div>
         <div class="overflow-x-auto rounded-lg">
             <div class="grid grid-cols-12 gap-4">
                 <div class="col-span-12 md:col-span-8 bg-card rounded-lg p-4 flex flex-col gap-2 justify-evenly">
-                    <h1 class="text-2xl font-bold text-gray-700 dark:text-gray-300">
-                        <Rocket class="h-6 w-6 inline-flex text-orange-500" />
+                    <h1 class="text-2xl font-bold text-foreground">
+                        <Rocket class="h-6 w-6 inline-flex text-primary" />
                         Olá, {{ uiStore.usuarioLogged.nome.split(' ')[0] }}
                     </h1>
                     <div class="flex gap-2 text-sm text-muted-foreground">
                         <RouterLink to="/arena/comandas">
                             <span class="py-2 px-3 gap-2 flex items-center bg-body/60 rounded-md border cursor-pointer">
-                                <Tag class="w-4 h-4 inline-flex text-green-500" />
+                                <Tag class="w-4 h-4 inline-flex text-primary" />
                                 Nova venda
                             </span>
                         </RouterLink>
                         <RouterLink to="/arena/reservas">
                             <span class="py-2 px-3 gap-2 flex items-center bg-body/60 rounded-md border cursor-pointer">
-                                <ClockPlus class="w-4 h-4 inline-flex text-purple-500" />
+                                <ClockPlus class="w-4 h-4 inline-flex text-primary" />
                                 Novo agendamento
                             </span>
                         </RouterLink>
                         <span class="py-2 px-3 gap-2 flex items-center bg-body/60 rounded-md border cursor-pointer">
-                            <CalendarPlus class="w-4 h-4 inline-flex text-blue-500" />
+                            <CalendarPlus class="w-4 h-4 inline-flex text-primary" />
                             Nova assinatura
                         </span>
                     </div>
@@ -47,16 +47,16 @@
                         de tudo que precisa saber para tomar as decisões corretas.</p>
                 </div>
                 <div class="col-span-12 md:col-span-4 bg-card rounded-lg p-4 flex flex-col justify-between">
-                    <h1 class="text-xl font-bold text-gray-700 dark:text-gray-300">
-                        <Link class="h-6 w-6 inline-flex text-blue-500" />
+                    <h1 class="text-xl font-bold text-foreground">
+                        <Link class="h-6 w-6 inline-flex text-primary" />
                         Link de agendamento
                     </h1>
                     <p class="text-xs text-muted-foreground">Copie seu link e envie para os clientes. com ele você pode
                         receber agendamentos online e sem se preocupar com cobranças.</p>
                     <span @click="copyLink"
                         class="text-sm text-muted-foreground mt-2 cursor-pointer flex items-center gap-2 bg-body/60 px-3 py-2 rounded-md">
-                        <Copy class="h-6 w-6 inline-flex text-blue-500" />
-                        <span class="text-blue-500 truncate">{{ linkAgendamento }}</span>
+                        <Copy class="h-6 w-6 inline-flex text-primary" />
+                        <span class="text-primary truncate">{{ linkAgendamento }}</span>
                     </span>
                 </div>
 
@@ -68,14 +68,14 @@
                         </h2>
                         <RouterLink to="/arena/comandas">
                             <button type="button"
-                                class="border-2 border-gray-300 text-gray-900 dark:border-gray-400 dark:text-gray-200 text-nowrap px-3 py-1 rounded-md text-sm transition-colors">
+                                class="border border-border text-foreground hover:bg-accent hover:text-accent-foreground text-nowrap px-3 py-1 rounded-md text-sm transition-colors">
                                 <i class="fa-solid fa-square-arrow-up-right"></i>
                                 Ver mais
                             </button>
                         </RouterLink>
                     </div>
                     <div>
-                        <BarChart class="max-h-64" :data="dataVendas" :options="optionsChartBar" />
+                        <BarChart :monetary="['y1']" class="max-h-64" :data="dataVendas" :options="optionsChartBar" />
                     </div>
                 </div>
                 <div class="border-border col-span-12 bg-card shadow-md rounded-xl p-4 md:col-span-6 border">
@@ -86,14 +86,14 @@
                         </h2>
                         <RouterLink to="/arena/reservas">
                             <button type="button"
-                                class="border-2 border-gray-300 text-gray-900 dark:border-gray-400 dark:text-gray-200 text-nowrap px-3 py-1 rounded-md text-sm transition-colors">
+                                class="border border-border text-foreground hover:bg-accent hover:text-accent-foreground text-nowrap px-3 py-1 rounded-md text-sm transition-colors">
                                 <i class="fa-solid fa-square-arrow-up-right"></i>
                                 Ver mais
                             </button>
                         </RouterLink>
                     </div>
                     <div>
-                        <BarChart class="max-h-64" :data="resumoMensal" :options="optionsChartBarDefault" />
+                        <BarChart monetary class="max-h-64" :data="resumoMensal" :options="optionsChartBarDefault" />
                     </div>
                 </div>
             </div>

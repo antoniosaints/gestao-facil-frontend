@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
 import ActiveFilterStatus from '@/components/formulario/ActiveFilterStatus.vue'
@@ -36,7 +38,7 @@ import { Badge } from '@/components/ui/badge'
 import { AssinaturaPagarRepository, type AssinaturaPagarListItem } from '@/repositories/assinatura-pagar-repository'
 import { useAssinaturasPagarStore } from '@/stores/lancamentos/useAssinaturasPagar'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { resolveFileUrl } from '@/utils/fileUrl'
 import AssinaturasPagarTabela from './components/AssinaturasPagarTabela.vue'
 import ModalAssinaturaPagar from './ModalAssinaturaPagar.vue'
@@ -201,7 +203,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
                   <div class="text-xs text-muted-foreground">{{ item.Uid }}</div>
                 </div>
                 <div class="text-right">
-                  <div class="text-sm font-semibold text-rose-600">{{ formatCurrencyBR(item.valor) }}</div>
+                  <div class="text-sm font-semibold text-rose-600">{{ privateCurrency(item.valor) }}</div>
                   <div class="text-xs text-muted-foreground">{{ item.periodicidade }}</div>
                 </div>
               </div>

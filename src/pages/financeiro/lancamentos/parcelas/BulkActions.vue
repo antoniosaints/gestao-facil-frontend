@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import { watch } from 'vue'
 import type { Table } from '@tanstack/vue-table'
 import { X } from 'lucide-vue-next'
@@ -60,7 +62,7 @@ watch(
         </summary>
         <ul class="mt-2 max-h-60 space-y-2 overflow-y-auto text-xs text-muted-foreground">
           <li v-for="item in lote.resultado.value.ignoradas" :key="item.id">
-            <strong class="text-foreground">{{ item.descricao }}</strong> · #{{ item.id }} —
+            <strong class="text-foreground">{{ maskMonetaryText(item.descricao) }}</strong> · #{{ item.id }} —
             {{ item.motivo }}
           </li>
         </ul>

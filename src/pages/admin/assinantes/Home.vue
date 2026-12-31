@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -20,7 +22,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { type ContaAssinanteAdmin, ContaRepository } from '@/repositories/conta-repository'
 import { useUiStore } from '@/stores/ui/uiStore'
-import { formatCurrencyBR, formatDateToPtBR, formatPhone } from '@/utils/formatters'
+import { formatDateToPtBR, formatPhone } from '@/utils/formatters'
 import {
   ArrowLeft,
   ArrowRight,
@@ -291,7 +293,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (tableFilters), cl
           <div class="flex justify-between gap-3">
             <div class="text-sm font-semibold text-foreground">{{ item.Uid }}</div>
             <div class="text-sm text-green-500 dark:text-green-400">
-              {{ formatCurrencyBR(item.valor) }}
+              {{ privateCurrency(item.valor) }}
             </div>
           </div>
 

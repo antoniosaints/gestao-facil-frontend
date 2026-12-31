@@ -91,7 +91,7 @@ async function submit() {
             <div class="bg-background dark:bg-background-dark rounded-md w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="w-full gap-1 flex flex-col sm:col-span-2">
                     <Label for="nome" class="flex items-center gap-2 flex-wrap">Cliente <button type="button"
-                            class="text-blue-500 text-xs cursor-pointer" @click="storeCliente.openSave">+ Novo
+                            class="text-primary text-xs cursor-pointer" @click="storeCliente.openSave">+ Novo
                             cliente</button>
                     </Label>
                     <Select2Ajax placeholder="Selecione o cliente" :url="'/clientes/select2'"

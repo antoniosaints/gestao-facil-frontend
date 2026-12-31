@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 import CompactMetricCard, { type MetricMiniChart } from '@/components/dashboard/CompactMetricCard.vue'
@@ -66,7 +69,7 @@ const whatsapp = appAccessCatalog.whatsapp
 const whatsappAtivo = computed(() => uiStore.hasActiveModule('whatsapp'))
 const atalhoWhatsApp = computed(() => {
   if (!whatsappAtivo.value) return appActivationLocation('whatsapp', route.fullPath)
-  if (uiStore.usuarioLogged && hasPermission(uiStore.usuarioLogged, whatsapp.permission ?? 2)) {
+  if (uiStore.usuarioLogged && hasPermission(uiStore.usuarioLogged, whatsapp.permission ?? 2, 'whatsapp:visualizar')) {
     return whatsapp.open
   }
 })
@@ -483,7 +486,7 @@ const filterFeedback = provideFilterFeedback({
 
     <!-- Tabela desktop -->
     <div v-if="!uiStore.isMobile" class="overflow-hidden rounded-xl border">
-      <table class="w-full text-sm bg-card">
+      <table v-table-text-tooltips class="w-full text-sm bg-card">
         <thead class="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
           <tr>
             <th class="w-10 px-3 py-2">
@@ -511,11 +514,11 @@ const filterFeedback = provideFilterFeedback({
             </td>
             <td class="px-3 py-2">
               <div class="font-medium text-foreground"><EntityLink kind="cliente" :record-id="item.cliente?.id" :label="item.cliente?.nome || 'Sem cliente'" /></div>
-              <div class="text-xs text-muted-foreground">{{ item.descricao }} · {{ item.Uid }}</div>
+              <div class="text-xs text-muted-foreground">{{ maskMonetaryText(item.descricao) }} · {{ item.Uid }}</div>
             </td>
             <td class="px-3 py-2 text-right">
-              <div class="font-semibold text-foreground">{{ formatCurrencyBR(item.valorPendente) }}</div>
-              <div v-if="item.valorAtrasado > 0" class="text-xs text-red-600">{{ formatCurrencyBR(item.valorAtrasado) }} atrasado</div>
+              <div class="font-semibold text-foreground">{{ privateCurrency(item.valorPendente) }}</div>
+              <div v-if="item.valorAtrasado > 0" class="text-xs text-red-600">{{ privateCurrency(item.valorAtrasado) }} atrasado</div>
             </td>
             <td class="px-3 py-2 text-center">
               {{ item.parcelasPendentes }}
@@ -592,10 +595,10 @@ const filterFeedback = provideFilterFeedback({
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="truncate font-semibold text-foreground"><EntityLink kind="cliente" :record-id="item.cliente?.id" :label="item.cliente?.nome || 'Sem cliente'" /></div>
-            <div class="truncate text-xs text-muted-foreground">{{ item.descricao }}</div>
+            <div class="truncate text-xs text-muted-foreground">{{ maskMonetaryText(item.descricao) }}</div>
           </div>
           <div class="text-right">
-            <div class="font-semibold text-foreground">{{ formatCurrencyBR(item.valorPendente) }}</div>
+            <div class="font-semibold text-foreground">{{ privateCurrency(item.valorPendente) }}</div>
             <Badge v-if="item.diasAtraso > 0" class="bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300">{{ item.diasAtraso }}d atraso</Badge>
           </div>
         </div>

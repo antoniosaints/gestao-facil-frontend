@@ -262,7 +262,7 @@
                 :key="cobranca.id"
                 :value="String(cobranca.id)"
                 >{{ cobranca.Uid || cobranca.idCobranca }} -
-                {{ formatCurrency(cobranca.valor) }}</SelectItem
+                {{ privateCurrency(cobranca.valor) }}</SelectItem
               ></SelectContent
             ></Select
           >
@@ -281,7 +281,7 @@
                 :key="lancamento.id"
                 :value="String(lancamento.id)"
                 >{{ lancamento.descricao }} -
-                {{ formatCurrency(lancamento.valorTotal) }}</SelectItem
+                {{ privateCurrency(lancamento.valorTotal) }}</SelectItem
               ></SelectContent
             ></Select
           >
@@ -308,7 +308,7 @@
                 v-for="venda in reminderOptions.vendas"
                 :key="venda.id"
                 :value="String(venda.id)"
-                >{{ venda.Uid }} - {{ formatCurrency(totalVenda(venda)) }}</SelectItem
+                >{{ venda.Uid }} - {{ privateCurrency(totalVenda(venda)) }}</SelectItem
               ></SelectContent
             ></Select
           >
@@ -401,6 +401,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import { resolveClienteDetalhesTab, type ClientePerfilTab } from '@/utils/clienteDetalhesTab'
 import { computed, defineAsyncComponent, onMounted, ref, useId, watch } from 'vue'
@@ -442,7 +444,7 @@ import {
 import ModalView from '@/components/formulario/ModalView.vue'
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import WhatsAppInstanceSelect from './partials/WhatsAppInstanceSelect.vue'
-import { formatCurrencyBR as formatCurrency } from '@/utils/formatters'
+
 import {
   ChevronLeft,
   Headset,

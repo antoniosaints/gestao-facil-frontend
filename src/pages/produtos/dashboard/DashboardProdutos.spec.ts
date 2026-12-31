@@ -1,7 +1,10 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useMonetaryVisibility } from '@/utils/monetaryVisibility'
+
+afterEach(() => useMonetaryVisibility().setHidden(false))
 import { ProdutoRepository } from '@/repositories/produto-repository'
 
 const control = vi.hoisted(() => ({ motion: null as any }))
@@ -21,6 +24,21 @@ beforeEach(() => { setActivePinia(createPinia()); control.motion = ref('reduce')
 const mountDashboard = () => shallowMount(Dashboard, { global: { renderStubDefaultSlot: true, directives: { tooltip: {} } } })
 
 describe('Continuidade do painel de Produtos', () => {
+  it('compartilha a ocultação dos valores de receita, lucro e estoque e preserva as quantidades', async () => {
+    vi.mocked(ProdutoRepository.getPainel).mockResolvedValueOnce(painel)
+    const wrapper = mountDashboard()
+    await flushPromises()
+    expect(wrapper.text()).toMatch(/R\$\s*100,00/)
+    useMonetaryVisibility().setHidden(true)
+    await nextTick()
+    expect(wrapper.text()).not.toMatch(/R\$\s*\d/)
+    expect(wrapper.text()).toContain('R$ ••••')
+    expect(wrapper.text()).toContain('4 base')
+    useMonetaryVisibility().setHidden(false)
+    await nextTick()
+    expect(wrapper.text()).toMatch(/R\$\s*100,00/)
+    wrapper.unmount()
+  })
   it('distingue uma falha inicial de indicadores zerados e oferece nova tentativa', async () => {
     vi.mocked(ProdutoRepository.getPainel).mockRejectedValue(new Error('Offline'))
     const wrapper = mountDashboard()

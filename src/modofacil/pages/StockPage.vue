@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import FormResultLink from '../components/FormResultLink.vue'
 import ModalAction from '../components/ModalAction.vue'
 import { useFormDestination } from '../application/formReturn'
@@ -366,7 +368,7 @@ const formDestination = useFormDestination()
               <small>Quantidade × custo + frete − desconto</small>
             </div>
             <strong class="text-lg text-primary">{{
-              purchase ? money(purchase.total) : '—'
+              maskMonetaryText(purchase ? money(purchase.total) : '—')
             }}</strong>
           </div>
         </section>

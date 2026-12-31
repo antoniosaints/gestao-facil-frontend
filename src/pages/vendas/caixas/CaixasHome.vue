@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { AppTooltip } from '@/components/ui/tooltip'
 import FilterCount from '@/components/formulario/FilterCount.vue'
 
@@ -404,20 +407,22 @@ const filterFeedback = provideFilterFeedback({
     </div>
 
     <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Card v-for="item in indicadores" :key="item.titulo" class="rounded-xl shadow">
-        <CardHeader class="py-2">
-          <CardTitle class="flex items-center gap-2 text-sm">
-            <span class="rounded-md p-2" :class="item.colorClass">
-              <component :is="item.icon" class="h-4 w-4" />
-            </span>
-            {{ item.titulo }}
-          </CardTitle>
-        </CardHeader>
-        <CardContent class="pb-3">
-          <p class="text-lg font-semibold">{{ item.valor }}</p>
-          <p class="truncate text-xs text-muted-foreground" :title="item.detalhe">{{ item.detalhe }}</p>
-        </CardContent>
-      </Card>
+      <AppTooltip v-for="item in indicadores" :key="item.titulo" :text="loading ? undefined : [item.titulo, item.valor, item.detalhe].filter(Boolean).join('\n')">
+        <Card class="rounded-xl shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" tabindex="0" :aria-label="item.titulo">
+          <CardHeader class="py-2">
+            <CardTitle class="flex items-center gap-2 text-sm">
+              <span class="rounded-md p-2" :class="item.colorClass">
+                <component :is="item.icon" class="h-4 w-4" />
+              </span>
+              {{ item.titulo }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="pb-3">
+            <p class="text-lg font-semibold">{{ maskMonetaryText(item.valor) }}</p>
+            <p class="truncate text-xs text-muted-foreground">{{ maskMonetaryText(item.detalhe) }}</p>
+          </CardContent>
+        </Card>
+      </AppTooltip>
     </section>
 
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-6">
@@ -433,7 +438,7 @@ const filterFeedback = provideFilterFeedback({
                 :key="metodoPagamentoChart.labels[index]"
                 class="flex items-center justify-between gap-2 rounded-md border bg-background px-2 py-1.5 text-xs">
                 <span class="truncate">{{ metodoPagamentoChart.labels[index] }}</span>
-                <strong>{{ formatCurrencyBR(valor) }}</strong>
+                <strong>{{ privateCurrency(valor) }}</strong>
               </div>
             </div>
           </div>
@@ -471,7 +476,7 @@ const filterFeedback = provideFilterFeedback({
                 <p class="truncate text-xs font-medium" :title="produto.nome">{{ produto.nome }}</p>
                 <p class="text-[11px] text-muted-foreground">{{ produto.quantidade }} unidade(s)</p>
               </div>
-              <span class="shrink-0 text-xs font-semibold">{{ formatCurrencyBR(produto.total) }}</span>
+              <span class="shrink-0 text-xs font-semibold">{{ privateCurrency(produto.total) }}</span>
             </div>
           </div>
         </CardContent>
@@ -490,7 +495,7 @@ const filterFeedback = provideFilterFeedback({
           Nenhum caixa encontrado no periodo.
         </div>
         <div v-else class="overflow-auto">
-          <table class="w-full min-w-[760px] text-sm">
+          <table v-table-text-tooltips class="w-full min-w-[760px] text-sm">
             <thead class="border-b text-left text-xs text-muted-foreground">
               <tr>
                 <th class="py-2">Caixa</th>
@@ -511,9 +516,9 @@ const filterFeedback = provideFilterFeedback({
                 <td class="py-3">
                   <Badge variant="outline">{{ item.caixa.status }}</Badge>
                 </td>
-                <td class="py-3 text-right">{{ formatCurrencyBR(item.resumo.totalVendido || 0) }}</td>
-                <td class="py-3 text-right">{{ formatCurrencyBR(item.resumo.saldoEsperado || 0) }}</td>
-                <td class="py-3 text-right">{{ formatCurrencyBR(item.resumo.diferenca || 0) }}</td>
+                <td class="py-3 text-right">{{ privateCurrency(item.resumo.totalVendido || 0) }}</td>
+                <td class="py-3 text-right">{{ privateCurrency(item.resumo.saldoEsperado || 0) }}</td>
+                <td class="py-3 text-right">{{ privateCurrency(item.resumo.diferenca || 0) }}</td>
                 <td class="py-3 text-right">
                   <div class="inline-flex justify-end gap-2">
                     <Button variant="outline" size="sm" :disabled="exportingPdfId === item.caixa.id"

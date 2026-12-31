@@ -6,11 +6,15 @@ import Cartoes from './Cartoes.vue'
 import FaturaDetalhesModal from './components/FaturaDetalhesModal.vue'
 import { PlanejamentoFinanceiroRepository as repo } from '@/repositories/planejamento-financeiro-repository'
 vi.mock('@/composables/useSocketEvent', () => ({ useSocketEvent: () => {} }))
-vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: async () => true }) }))
+const access = vi.hoisted(() => ({ user: { permissao: 'root' } as any, confirm: vi.fn() }))
+vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: access.confirm }) }))
+vi.mock('@/stores/ui/uiStore', () => ({ useUiStore: () => ({ usuarioLogged: access.user }) }))
 vi.mock('vue-toastification', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/repositories/planejamento-financeiro-repository', () => ({
   PlanejamentoFinanceiroRepository: {
     caixinhas: vi.fn(),
+    excluirCaixinha: vi.fn(),
+    excluirCartao: vi.fn(),
     cartoes: vi.fn(),
     salvarCaixinha: vi.fn(),
     salvarCartao: vi.fn(),
@@ -104,6 +108,10 @@ const button = (wrapper: ReturnType<typeof mount>, text: string) =>
   wrapper.findAll('button').find((b) => b.text() === text)!
 beforeEach(() => {
   vi.clearAllMocks()
+  access.user = { permissao: 'root' }
+  access.confirm.mockResolvedValue(true)
+  vi.mocked(repo.excluirCartao).mockResolvedValue({} as any)
+  vi.mocked(repo.excluirCaixinha).mockResolvedValue({} as any)
   vi.mocked(repo.caixinhas).mockResolvedValue([box])
   vi.mocked(repo.cartoes).mockResolvedValue([card])
   vi.mocked(repo.salvarCaixinha).mockResolvedValue(box)
@@ -210,7 +218,11 @@ describe('Indicadores e switches de arquivados', () => {
     'distingue carregamento, erro e lista vazia no resumo de %s',
     async (component, fetch, label) => {
       let resolve!: (value: never[]) => void
-      vi.mocked(fetch).mockReturnValueOnce(new Promise<never[]>((done) => { resolve = done }))
+      vi.mocked(fetch).mockReturnValueOnce(
+        new Promise<never[]>((done) => {
+          resolve = done
+        }),
+      )
       const w = render(component)
       expect(w.get(`[aria-label="${label}"]`).attributes('aria-busy')).toBe('true')
       resolve([])
@@ -613,4 +625,71 @@ it('desconsidera faturas pagas ou sem saldo ao escolher a vigente', async () => 
   expect(w.get('.operation-card').text()).toContain('90,00')
   expect(w.get('.operation-card').text()).toContain('fevereiro de 2027')
   expect(w.get('.operation-card').text()).toContain('12/02/2027')
+})
+
+describe('Exclusão de cartões e caixinhas', () => {
+  it('confirma exclusão de cartão livre, remove da lista e atualiza os indicadores', async () => {
+    vi.mocked(repo.cartoes).mockResolvedValue([{ ...card, possuiParcelasVinculadas: false }])
+    const w = render(Cartoes)
+    await flushPromises()
+    vi.mocked(repo.cartoes).mockResolvedValue([])
+    await w.get('[aria-label="Excluir cartão Cartão da empresa"]').trigger('click')
+    await flushPromises()
+    expect(access.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Excluir cartão' }),
+    )
+    expect(repo.excluirCartao).toHaveBeenCalledWith(2)
+    expect(w.findAll('.operation-card')).toHaveLength(0)
+  })
+  it('bloqueia a lixeira quando há parcelas, mesmo sem fatura vigente', async () => {
+    vi.mocked(repo.cartoes).mockResolvedValue([
+      { ...card, faturas: [], possuiParcelasVinculadas: true },
+    ])
+    const w = render(Cartoes)
+    await flushPromises()
+    const remove = w.get('button[aria-label="Excluir cartão Cartão da empresa"]')
+    expect(remove.attributes('disabled')).toBeDefined()
+    await remove.trigger('click')
+    expect(repo.excluirCartao).not.toHaveBeenCalled()
+    expect(access.confirm).not.toHaveBeenCalled()
+  })
+  it('cancelar a confirmação não exclui o cartão', async () => {
+    access.confirm.mockResolvedValue(false)
+    vi.mocked(repo.cartoes).mockResolvedValue([{ ...card, possuiParcelasVinculadas: false }])
+    const w = render(Cartoes)
+    await flushPromises()
+    await w.get('[aria-label="Excluir cartão Cartão da empresa"]').trigger('click')
+    await flushPromises()
+    expect(repo.excluirCartao).not.toHaveBeenCalled()
+    expect(w.findAll('.operation-card')).toHaveLength(1)
+  })
+  it('exige saldo zerado para excluir uma caixinha', async () => {
+    const w = render(Caixinhas)
+    await flushPromises()
+    expect(
+      w.get('button[aria-label="Excluir caixinha Reserva"]').attributes('disabled'),
+    ).toBeDefined()
+    expect(repo.excluirCaixinha).not.toHaveBeenCalled()
+    w.unmount()
+    vi.mocked(repo.caixinhas).mockResolvedValue([{ ...box, saldo: 0 }])
+    const empty = render(Caixinhas)
+    await flushPromises()
+    vi.mocked(repo.caixinhas).mockResolvedValue([])
+    await empty.get('[aria-label="Excluir caixinha Reserva"]').trigger('click')
+    await flushPromises()
+    expect(repo.excluirCaixinha).toHaveBeenCalledWith(1)
+    expect(empty.findAll('.operation-card')).toHaveLength(0)
+  })
+  it('esconde as ações de exclusão para perfis sem a permissão', async () => {
+    access.user = {
+      permissao: 'root',
+      perfilPersonalizado: true,
+      permissoesEfetivas: ['cartoes:visualizar', 'caixinhas:visualizar'],
+    }
+    const cards = render(Cartoes),
+      boxes = render(Caixinhas)
+    await flushPromises()
+    expect(cards.find('button[aria-label^="Excluir cartão"]').exists()).toBe(false)
+    expect(boxes.find('button[aria-label^="Excluir caixinha"]').exists()).toBe(false)
+  })
 })

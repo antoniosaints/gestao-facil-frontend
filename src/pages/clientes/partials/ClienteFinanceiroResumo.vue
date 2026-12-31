@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref } from 'vue'
 import type { ClienteFinanceiro, ClienteScore as Score } from '@/types/clienteFinanceiro'
 import ClienteScoreGauge from './ClienteScoreGauge.vue'
@@ -186,10 +188,10 @@ const day = (key: string) => key.split('-').reverse().join('/')
               class="mt-0.5 break-words text-xl font-bold tracking-tight tabular-nums"
               :class="item.color"
             >
-              {{ currency(item.value) }}
+              {{ privateCurrency(item.value) }}
             </p>
             <p class="mt-1 text-[11px] leading-relaxed text-muted-foreground" :title="currentMonth">
-              {{ item.description }}
+              {{ maskMonetaryText(item.description) }}
             </p>
           </div>
         </CardContent>
@@ -231,8 +233,8 @@ const day = (key: string) => key.split('-').reverse().join('/')
             <summary class="cursor-pointer">Ver valores do gráfico</summary>
             <ul class="mt-2 space-y-1">
               <li v-for="m in series" :key="m.mes">
-                {{ monthLabel(m.mes) }}: a receber {{ currency(m.previstoReceber) }} · a pagar
-                {{ currency(m.previstoPagar) }}
+                {{ monthLabel(m.mes) }}: a receber {{ privateCurrency(m.previstoReceber) }} · a pagar
+                {{ privateCurrency(m.previstoPagar) }}
               </li>
             </ul>
           </details>
@@ -334,8 +336,8 @@ const day = (key: string) => key.split('-').reverse().join('/')
               <summary class="cursor-pointer">Ver valores do gráfico</summary>
               <ul class="mt-2 space-y-1">
                 <li v-for="m in series" :key="m.mes">
-                  {{ monthLabel(m.mes) }}: recebido {{ currency(m.recebido) }} · pago
-                  {{ currency(m.pago) }}
+                  {{ monthLabel(m.mes) }}: recebido {{ privateCurrency(m.recebido) }} · pago
+                  {{ privateCurrency(m.pago) }}
                 </li>
               </ul>
             </details>
@@ -362,7 +364,7 @@ const day = (key: string) => key.split('-').reverse().join('/')
                   <span class="text-muted-foreground"
                     >{{ day(parcela.vencimento) }} ·
                     {{ parcela.tipo === 'RECEITA' ? 'Receber' : 'Pagar' }}</span
-                  ><strong class="tabular-nums">{{ currency(parcela.valor) }}</strong>
+                  ><strong class="tabular-nums">{{ privateCurrency(parcela.valor) }}</strong>
                 </div>
                 <Badge
                   v-if="parcela.atrasada"

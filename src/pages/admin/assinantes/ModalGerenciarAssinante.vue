@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import {
@@ -41,7 +43,7 @@ import {
   type AssinanteAdminAppItem,
   type ContaAssinanteAdmin,
 } from '@/repositories/conta-repository'
-import { formatCurrencyBR, formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
+import { formatDateToPtBR, formatToNumberValue } from '@/utils/formatters'
 
 const props = defineProps<{
   conta: ContaAssinanteAdmin | null
@@ -429,16 +431,16 @@ async function submit() {
           <div class="rounded-lg border border-border/70 bg-background/70 p-3 text-sm">
             <div class="flex items-center justify-between">
               <span class="text-muted-foreground">Base</span>
-              <span class="font-medium">{{ formatCurrencyBR(Number(valorBasePlano || 0)) }}</span>
+              <span class="font-medium">{{ privateCurrency(Number(valorBasePlano || 0)) }}</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-muted-foreground">Apps ativos</span>
-              <span class="font-medium">{{ formatCurrencyBR(valorAppsAtivos) }}</span>
+              <span class="font-medium">{{ privateCurrency(valorAppsAtivos) }}</span>
             </div>
             <div class="mt-1 flex items-center justify-between border-t border-border/70 pt-1">
               <span class="font-medium text-foreground">Total estimado / mês</span>
               <span class="font-semibold text-primary">{{
-                formatCurrencyBR(valorTotalEstimado)
+                privateCurrency(valorTotalEstimado)
               }}</span>
             </div>
             <p
@@ -446,7 +448,7 @@ async function submit() {
               class="mt-2 text-xs text-emerald-600 dark:text-emerald-400"
             >
               Crédito de indicação:
-              {{ formatCurrencyBR(Number(conta?.creditoIndicacao || 0)) }} (abate da próxima
+              {{ privateCurrency(Number(conta?.creditoIndicacao || 0)) }} (abate da próxima
               mensalidade)
             </p>
           </div>
@@ -487,7 +489,7 @@ async function submit() {
                 ><span class="text-xs text-muted-foreground">{{ app.cobrancaAtual?.status }}</span>
               </div>
               <p class="mt-1 text-xs text-muted-foreground">
-                {{ app.cobrancaAtual?.gateway }} · {{ formatCurrencyBR(app.preco) }}/mês
+                {{ app.cobrancaAtual?.gateway }} · {{ privateCurrency(app.preco) }}/mês
               </p>
               <a
                 v-if="app.cobrancaAtual?.linkPagamento"
@@ -678,7 +680,7 @@ async function submit() {
                     {{ app.nome }}
                   </div>
                   <div class="text-xs text-muted-foreground">
-                    {{ app.categoria }} • {{ formatCurrencyBR(app.preco) }}/mês
+                    {{ app.categoria }} • {{ privateCurrency(app.preco) }}/mês
                   </div>
                 </div>
                 <span

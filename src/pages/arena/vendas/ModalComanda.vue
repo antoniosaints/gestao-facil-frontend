@@ -72,7 +72,7 @@ async function submit() {
         <div class="md:col-span-2">
           <label class="block text-sm font-medium mb-1">
             Cliente
-            <button type="button" class="text-blue-500 px-2" @click="storeClientes.openSave">+ Novo</button>
+            <button type="button" class="text-primary px-2" @click="storeClientes.openSave">+ Novo</button>
           </label>
           <Select2Ajax
             v-model="store.form.clienteId"

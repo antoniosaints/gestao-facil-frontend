@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import { useLookupOptions } from '../adapters/lookups'
@@ -46,7 +48,7 @@ useFlow(
 const automatic = computed(() =>
   props.kind === 'OS' ? ui.osLancamentoAutomatico : ui.vendaLancamentoAutomatico,
 )
-const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3))
+const canFinance = computed(() => hasPermission(ui.usuarioLogged, 3, 'financeiro:lancar_financeiro'))
 const { load: loadAccounts, rows: accounts } = useLookupOptions('finance-accounts')
 const { load: loadCategories, rows: categories } = useLookupOptions('finance-categories')
 function payload() {
@@ -166,7 +168,7 @@ function confirm() {
           >
         </section>
         <ReviewPanel v-else title="Confira o recebimento"
-          ><p class="!text-2xl font-bold text-foreground">{{ money(total) }}</p>
+          ><p class="!text-2xl font-bold text-foreground">{{ maskMonetaryText(money(total)) }}</p>
           <p>Recebimento em {{ date }} · {{ method }}</p>
           <dl v-if="account || category">
             <dt>Conta financeira</dt>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowLeft, ArrowRight, Search } from 'lucide-vue-next'
@@ -7,7 +9,7 @@ import { useMobileFilterFeedback } from '@/composables/useFilterFeedback'
 import { useViewRequest } from '@/composables/useViewRequest'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 import http from '@/utils/axios'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import { formatFinancialDate } from '@/utils/financialDate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -122,7 +124,7 @@ onMounted(() => load())
               <RouterLink
                 :to="lancamentoLink(row)"
                 class="break-words text-sm font-semibold hover:text-primary"
-                >{{ row.descricao }}</RouterLink
+                >{{ maskMonetaryText(row.descricao) }}</RouterLink
               >
               <CartaoVinculadoIndicador :parcelas="[row]" />
             </div>
@@ -149,7 +151,7 @@ onMounted(() => load())
                 : 'text-red-700 dark:text-red-400'
             "
           >
-            {{ formatCurrencyBR(Number(row.valor)) }}
+            {{ privateCurrency(Number(row.valor)) }}
           </p>
           <ParcelaBadge kind="status" :tipo="row.tipo" :status="getParcelaStatusBadge(row).status" />
         </div>

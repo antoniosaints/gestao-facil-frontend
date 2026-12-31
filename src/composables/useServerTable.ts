@@ -3,6 +3,7 @@ import type { ColumnDef, SortingState, VisibilityState } from '@tanstack/vue-tab
 import { getCoreRowModel, useVueTable } from '@tanstack/vue-table'
 import { valueUpdater } from '@/lib/utils'
 import http from '@/utils/axios'
+import { localTablePage } from './localTablePage'
 import {
   loadServerTableState,
   restoreServerTableFilters,
@@ -14,6 +15,7 @@ export function useServerTable<T>(
   externalFilters: Record<string, any> = {}, // 🔑 filtros vindos do componente pai
   stateKey?: string,
   initialSearch?: string,
+  local?: { rows: () => T[] | undefined; searchText?: (row: T) => string },
 ) {
   const data = ref<T[] | any>([])
   const pageIndex = ref(0)
@@ -79,6 +81,15 @@ export function useServerTable<T>(
     error.value = ''
     requestedSearch = search.value
     try {
+      const localRows = local?.rows()
+      if (localRows !== undefined) {
+        const result = localTablePage(localRows, columns, { search: search.value, sorting: sorting.value, pageIndex: pageIndex.value, pageSize: pageSize.value, searchText: local?.searchText })
+        data.value = result.data
+        total.value = result.total
+        totalPages.value = result.totalPages
+        if (pageIndex.value !== result.pageIndex) { correctingPage = true; pageIndex.value = result.pageIndex }
+        return
+      }
       const requestedPageIndex = pageIndex.value
       let res = await requestPage(requestedPageIndex, controller.signal)
       if (requestId !== latestRequestId) return
@@ -181,6 +192,10 @@ export function useServerTable<T>(
     },
     { deep: true, immediate: true },
   )
+
+  if (local) watch(local.rows, rows => {
+    if (rows !== undefined) { pageIndex.value = 0; scheduleFetch() }
+  }, { deep: true })
 
   watch(
     [pageIndex, pageSize, search, sorting, columnVisibility, () => externalFilters],

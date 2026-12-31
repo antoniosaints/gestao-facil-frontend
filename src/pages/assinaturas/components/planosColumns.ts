@@ -1,8 +1,9 @@
+import { formatPrivateCurrency as formatCurrencyBR } from '@/utils/monetaryVisibility'
 import DataTableColumnHeader from '@/components/tabela/DataTableColumnHeader.vue'
 import BadgeCell from '@/components/tabela/BadgeCell.vue'
 import { render } from '@/lib/utils'
 import type { PlanoAssinaturaListItem } from '@/repositories/assinatura-repository'
-import { formatCurrencyBR } from '@/utils/formatters'
+
 import type { ColumnDef } from '@tanstack/vue-table'
 import { Layers3, Package, Repeat, Wallet } from 'lucide-vue-next'
 import PlanosActions from './PlanosActions.vue'

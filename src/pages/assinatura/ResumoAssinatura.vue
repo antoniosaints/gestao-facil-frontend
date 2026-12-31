@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
+
 import { computed, onMounted, ref } from "vue"
 import { useToast } from "vue-toastification"
 import { Badge } from "@/components/ui/badge"
@@ -301,7 +303,7 @@ onMounted(getDataConta)
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p class="text-xs uppercase tracking-wide text-muted-foreground">{{ valorDestaqueLabel }}</p>
-            <p class="text-3xl font-bold text-foreground md:text-4xl">{{ valorDestaque }}</p>
+            <p class="text-3xl font-bold text-foreground md:text-4xl">{{ maskMonetaryText(valorDestaque) }}</p>
           </div>
           <div class="text-right">
             <p class="text-xs text-muted-foreground">Vencimento</p>
@@ -323,20 +325,20 @@ onMounted(getDataConta)
           <div class="flex items-center justify-between">
             <dt class="text-muted-foreground">Mensalidade</dt>
             <dd class="font-medium text-foreground">
-              {{ renovacao.base > 0 ? formatCurrencyBR(renovacao.base) : "Grátis" }}
+              {{ renovacao.base > 0 ? privateCurrency(renovacao.base) : "Grátis" }}
             </dd>
           </div>
           <div v-if="renovacao.apps > 0" class="flex items-center justify-between">
             <dt class="text-muted-foreground">Apps adicionais</dt>
-            <dd class="font-medium text-foreground">+ {{ formatCurrencyBR(renovacao.apps) }}</dd>
+            <dd class="font-medium text-foreground">+ {{ privateCurrency(renovacao.apps) }}</dd>
           </div>
           <div v-if="renovacao.desconto > 0" class="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
             <dt class="flex items-center gap-1"><Gift class="h-3.5 w-3.5" /> Saldo de indicação</dt>
-            <dd class="font-medium">− {{ formatCurrencyBR(renovacao.desconto) }}</dd>
+            <dd class="font-medium">− {{ privateCurrency(renovacao.desconto) }}</dd>
           </div>
           <div class="mt-2 flex items-center justify-between border-t pt-2">
             <dt class="font-semibold text-foreground">{{ semCusto ? "Total" : "Total a pagar" }}</dt>
-            <dd class="text-lg font-bold text-foreground">{{ semCusto ? "Grátis" : formatCurrencyBR(renovacao.total) }}</dd>
+            <dd class="text-lg font-bold text-foreground">{{ semCusto ? "Grátis" : privateCurrency(renovacao.total) }}</dd>
           </div>
         </dl>
         <p
@@ -344,7 +346,7 @@ onMounted(getDataConta)
           class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
         >
           Você tem saldo de indicação suficiente para cobrir toda a mensalidade. Renove sem pagar nada —
-          sobram {{ formatCurrencyBR(renovacao.saldoRestante) }} para os próximos ciclos.
+          sobram {{ privateCurrency(renovacao.saldoRestante) }} para os próximos ciclos.
         </p>
         <p
           v-else-if="planoGratuito"
@@ -354,8 +356,8 @@ onMounted(getDataConta)
           ativar depois entram na próxima mensalidade.
         </p>
         <p v-else-if="renovacao.desconto > 0" class="mt-3 text-xs text-muted-foreground">
-          Aplicamos {{ formatCurrencyBR(renovacao.desconto) }} do seu saldo de indicação nesta renovação.
-          Saldo restante: {{ formatCurrencyBR(renovacao.saldoRestante) }}.
+          Aplicamos {{ privateCurrency(renovacao.desconto) }} do seu saldo de indicação nesta renovação.
+          Saldo restante: {{ privateCurrency(renovacao.saldoRestante) }}.
         </p>
       </div>
 
@@ -398,7 +400,7 @@ onMounted(getDataConta)
             v-if="Number(assinatura?.valorPendente || 0) > 0"
             class="rounded-full bg-amber-100 px-2 py-1 font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
           >
-            Pendente {{ formatCurrencyBR(Number(assinatura?.valorPendente || 0)) }}
+            Pendente {{ privateCurrency(Number(assinatura?.valorPendente || 0)) }}
           </span>
         </div>
       </CardHeader>
@@ -442,7 +444,7 @@ onMounted(getDataConta)
 
             <div class="flex items-center justify-between gap-3 sm:justify-end">
               <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-foreground">{{ formatCurrencyBR(Number(fatura.valor)) }}</span>
+                <span class="text-sm font-semibold text-foreground">{{ privateCurrency(Number(fatura.valor)) }}</span>
                 <Badge class="border-0 px-2 py-0.5 text-[10px]" :class="getStatusFatura(fatura).className">
                   <component :is="getStatusFatura(fatura).icon" class="mr-1 h-3 w-3" />
                   {{ getStatusFatura(fatura).label }}

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import Calendarpicker from '@/components/formulario/calendarpicker.vue'
 
 import FormResultLink from '../components/FormResultLink.vue'
@@ -196,7 +198,7 @@ const formDestination = useFormDestination()
           </ul>
           <p>Frete {{ freight }} · Desconto {{ discount }}.</p>
           <p class="mf-value break-words text-2xl font-bold tracking-tight text-foreground">
-            Total da compra: {{ money(total) }}
+            Total da compra: {{ maskMonetaryText(money(total)) }}
           </p>
           <p
             class="mf-notice my-4 break-words rounded-[6px] border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-800 dark:text-blue-300"

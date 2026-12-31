@@ -25,7 +25,7 @@
               {{ order.tipo === 'ENCOMENDA' ? 'Encomenda' : 'Serviço' }}
             </Badge>
             <Badge v-if="Number(order.antecipacaoCliente)" variant="secondary">
-              Antecipação: {{ money(order.antecipacaoCliente) }}
+              Antecipação: {{ maskMonetaryText(money(order.antecipacaoCliente)) }}
             </Badge>
             <Badge v-if="order.formaPagamentoCliente" variant="outline">
               {{ formatPaymentMethodLabel(order.formaPagamentoCliente) }}
@@ -391,7 +391,7 @@
           <div>
             <p class="text-xs font-medium uppercase text-muted-foreground">Mão de obra</p>
             <p class="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-400">
-              {{ money(order.valorMaoObra) }}
+              {{ maskMonetaryText(money(order.valorMaoObra)) }}
             </p>
           </div>
           <div>
@@ -612,14 +612,14 @@
                     >Gerar link de aprovação</Button
                   >
                   <div class="ml-auto text-right text-sm">
-                    <p class="text-muted-foreground">Serviços: {{ money(subtotalBudget) }}</p>
+                    <p class="text-muted-foreground">Serviços: {{ maskMonetaryText(money(subtotalBudget)) }}</p>
                     <p v-if="materialCompanyValue" class="text-muted-foreground">
-                      Materiais da empresa: {{ money(materialCompanyValue) }}
+                      Materiais da empresa: {{ maskMonetaryText(money(materialCompanyValue)) }}
                     </p>
                     <p v-if="monetaryValue(budget.desconto)" class="font-medium text-destructive">
-                      Desconto: − {{ money(budget.desconto) }}
+                      Desconto: − {{ maskMonetaryText(money(budget.desconto)) }}
                     </p>
-                    <p class="font-semibold">Total: {{ money(totalBudget) }}</p>
+                    <p class="font-semibold">Total: {{ maskMonetaryText(money(totalBudget)) }}</p>
                   </div>
                 </div>
                 <div v-if="budgetLink" class="flex items-center gap-2 rounded-lg bg-muted p-3">
@@ -636,7 +636,7 @@
               </div>
               <div v-else-if="currentBudget" class="rounded-lg border p-4">
                 <p class="font-semibold">
-                  Versão {{ currentBudget.versao }} · {{ money(currentBudget.valorFinal) }}
+                  Versão {{ currentBudget.versao }} · {{ maskMonetaryText(money(currentBudget.valorFinal)) }}
                 </p>
                 <div
                   v-if="can('ORCAMENTO') && currentBudget.enviadoEm"
@@ -729,13 +729,13 @@
                 <div class="rounded-lg border p-3">
                   <p class="text-xs text-muted-foreground">Valor cobrado</p>
                   <p class="mt-1 font-semibold">
-                    {{ money(financial.detalhamento?.valorCobrado) }}
+                    {{ maskMonetaryText(money(financial.detalhamento?.valorCobrado)) }}
                   </p>
                 </div>
                 <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
                   <p class="text-xs text-muted-foreground">Lucro líquido da loja</p>
                   <p class="mt-1 font-semibold text-emerald-700 dark:text-emerald-300">
-                    {{ money(financialDetail.lucroLiquido) }}
+                    {{ maskMonetaryText(money(financialDetail.lucroLiquido)) }}
                   </p>
                 </div>
               </div>
@@ -748,7 +748,7 @@
                 >
                   <span>{{ repasse.usuario?.nome || `Ourives #${repasse.usuarioId}` }}</span>
                   <span class="font-semibold"
-                    >{{ money(repasse.valor) }} · {{ repasse.status }}</span
+                    >{{ maskMonetaryText(money(repasse.valor)) }} · {{ repasse.status }}</span
                   >
                 </div>
               </div>
@@ -820,11 +820,11 @@
                   }}
                   ·
                   {{
-                    material.fornecidoPeloCliente
+                    maskMonetaryText(material.fornecidoPeloCliente
                       ? 'Fornecido pelo cliente'
-                      : `Valor no orçamento: ${money(material.valorUnitario)}/${unitLabel(material.unidade)}`
+                      : `Valor no orçamento: ${money(material.valorUnitario)}/${unitLabel(material.unidade)}`)
                   }}
-                  · Custo interno: {{ money(material.custoSnapshot) }}/{{
+                  · Custo interno: {{ maskMonetaryText(money(material.custoSnapshot)) }}/{{
                     unitLabel(material.unidade)
                   }}
                 </p>
@@ -864,7 +864,7 @@
                   estiver em andamento.
                 </p>
                 <p class="mt-2 text-sm">
-                  Acumulado: <strong>{{ money(order.custoExtra) }}</strong>
+                  Acumulado: <strong>{{ maskMonetaryText(money(order.custoExtra)) }}</strong>
                 </p>
               </div></CardContent
             ></Card
@@ -1062,13 +1062,13 @@
           <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div class="rounded-xl border bg-card p-4">
               <p class="text-xs font-medium uppercase text-muted-foreground">Receita aprovada</p>
-              <p class="mt-1 text-xl font-bold">{{ money(financialDetail.valorCobrado) }}</p>
+              <p class="mt-1 text-xl font-bold">{{ maskMonetaryText(money(financialDetail.valorCobrado)) }}</p>
               <p class="mt-1 text-xs text-muted-foreground">Total que será cobrado do cliente.</p>
             </div>
             <div class="rounded-xl border bg-card p-4">
               <p class="text-xs font-medium uppercase text-muted-foreground">Custo operacional</p>
               <p class="mt-1 text-xl font-bold">
-                {{ money(financialDetail.custoTotalOperacional) }}
+                {{ maskMonetaryText(money(financialDetail.custoTotalOperacional)) }}
               </p>
               <p class="mt-1 text-xs text-muted-foreground">
                 Materiais consumidos e custos extras.
@@ -1076,7 +1076,7 @@
             </div>
             <div class="rounded-xl border bg-card p-4">
               <p class="text-xs font-medium uppercase text-muted-foreground">Repasse aos ourives</p>
-              <p class="mt-1 text-xl font-bold">{{ money(financialDetail.repasseOurives) }}</p>
+              <p class="mt-1 text-xl font-bold">{{ maskMonetaryText(money(financialDetail.repasseOurives)) }}</p>
               <p class="mt-1 text-xs text-muted-foreground">
                 {{ financial.memoria?.percentualOurives }}% da base após os custos.
               </p>
@@ -1086,7 +1086,7 @@
                 Lucro líquido da loja
               </p>
               <p class="mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-300">
-                {{ money(financialDetail.lucroLiquido) }}
+                {{ maskMonetaryText(money(financialDetail.lucroLiquido)) }}
               </p>
               <p class="mt-1 text-xs text-muted-foreground">
                 Margem de {{ percent(financialDetail.margemLiquidaPercentual) }} sobre a receita.
@@ -1108,7 +1108,7 @@
                       Após materiais e desconto do orçamento.
                     </p>
                   </div>
-                  <strong>{{ money(financialServiceRevenue) }}</strong>
+                  <strong>{{ maskMonetaryText(money(financialServiceRevenue)) }}</strong>
                 </div>
                 <div class="flex items-start justify-between gap-4 border-t pt-3">
                   <div>
@@ -1117,22 +1117,22 @@
                       Somente materiais fornecidos pela loja.
                     </p>
                   </div>
-                  <strong>{{ money(financialDetail.valorMateriaisLoja) }}</strong>
+                  <strong>{{ maskMonetaryText(money(financialDetail.valorMateriaisLoja)) }}</strong>
                 </div>
                 <div class="flex items-center justify-between border-t pt-3 text-base">
                   <strong>Receita total</strong
-                  ><strong>{{ money(financialDetail.valorCobrado) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financialDetail.valorCobrado)) }}</strong>
                 </div>
               </div>
               <div
                 class="flex items-center justify-between border-t pt-3 text-amber-700 dark:text-amber-300"
               >
                 <span>− Antecipação já deixada</span>
-                <strong>{{ money(financialDetail.antecipacaoCliente) }}</strong>
+                <strong>{{ maskMonetaryText(money(financialDetail.antecipacaoCliente)) }}</strong>
               </div>
               <div class="flex items-center justify-between border-t pt-3 text-base">
                 <strong>Saldo do cliente na conclusão</strong>
-                <strong>{{ money(financialDetail.saldoCliente) }}</strong>
+                <strong>{{ maskMonetaryText(money(financialDetail.saldoCliente)) }}</strong>
               </div>
             </section>
 
@@ -1144,29 +1144,29 @@
               <div class="mt-4 space-y-2 text-sm">
                 <div class="flex justify-between gap-4">
                   <span>Receita aprovada</span
-                  ><strong>{{ money(financialDetail.valorCobrado) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financialDetail.valorCobrado)) }}</strong>
                 </div>
                 <div class="flex justify-between gap-4 text-destructive">
                   <span>− Custo real dos materiais</span
-                  ><strong>{{ money(financialDetail.custoMaterialLoja) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financialDetail.custoMaterialLoja)) }}</strong>
                 </div>
                 <div class="flex justify-between gap-4 text-destructive">
                   <span>− Custos extras</span
-                  ><strong>{{ money(financialDetail.outrosCustos) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financialDetail.outrosCustos)) }}</strong>
                 </div>
                 <div class="flex justify-between gap-4 border-t pt-2">
                   <span>Base disponível para divisão</span
-                  ><strong>{{ money(financial.memoria?.baseDivisao) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financial.memoria?.baseDivisao)) }}</strong>
                 </div>
                 <div class="flex justify-between gap-4 text-destructive">
                   <span>− Repasse aos ourives ({{ financial.memoria?.percentualOurives }}%)</span
-                  ><strong>{{ money(financialDetail.repasseOurives) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financialDetail.repasseOurives)) }}</strong>
                 </div>
                 <div
                   class="flex justify-between gap-4 border-t pt-2 text-base text-emerald-700 dark:text-emerald-300"
                 >
                   <strong>= Lucro líquido da loja</strong
-                  ><strong>{{ money(financialDetail.lucroLiquido) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(financialDetail.lucroLiquido)) }}</strong>
                 </div>
               </div>
               <div class="mt-4 grid gap-2 sm:grid-cols-2">
@@ -1206,14 +1206,14 @@
                       material.origem === 'CLIENTE' ? 'Fornecido pelo cliente' : 'Estoque da loja'
                     }}
                     · {{ measure(material.medidaCusteada, material.unidade) }} ×
-                    {{ money(material.custoUnitario) }}/{{ unitLabel(material.unidade) }}
+                    {{ maskMonetaryText(money(material.custoUnitario)) }}/{{ unitLabel(material.unidade) }}
                   </p>
                 </div>
                 <strong :class="material.origem === 'CLIENTE' ? 'text-muted-foreground' : ''">
                   {{
-                    material.origem === 'CLIENTE'
+                    maskMonetaryText(material.origem === 'CLIENTE'
                       ? 'Sem custo para a loja'
-                      : money(material.custoTotal)
+                      : money(material.custoTotal))
                   }}
                 </strong>
               </div>
@@ -1237,7 +1237,7 @@
                     {{ formatDateTime(cost.createdAt) }}
                   </p>
                 </div>
-                <strong>{{ money(cost.valor) }}</strong>
+                <strong>{{ maskMonetaryText(money(cost.valor)) }}</strong>
               </div>
             </div>
           </section>
@@ -1264,7 +1264,7 @@
             <div class="mt-4">
               <p class="text-sm font-semibold">Ourives responsáveis pelo serviço</p>
               <p class="mt-1 text-xs text-muted-foreground">
-                O repasse de {{ money(financialDetail.repasseOurives) }} será dividido entre os
+                O repasse de {{ maskMonetaryText(money(financialDetail.repasseOurives)) }} será dividido entre os
                 profissionais selecionados.
               </p>
               <div v-if="financialOurives.length" class="mt-3 grid gap-2 sm:grid-cols-2">
@@ -1308,7 +1308,7 @@
                   class="flex justify-between gap-4 py-1 text-sm"
                 >
                   <span>{{ split.nome }}</span
-                  ><strong>{{ money(split.valor) }}</strong>
+                  ><strong>{{ maskMonetaryText(money(split.valor)) }}</strong>
                 </div>
               </div>
             </div>
@@ -1322,7 +1322,7 @@
               class="mt-2 flex justify-between gap-4 text-sm"
             >
               <span>{{ repasse.usuario?.nome || `Ourives #${repasse.usuarioId}` }}</span>
-              <strong>{{ money(repasse.valor) }} · {{ repasse.status }}</strong>
+              <strong>{{ maskMonetaryText(money(repasse.valor)) }} · {{ repasse.status }}</strong>
             </div>
           </section>
         </div>
@@ -1507,6 +1507,8 @@
 </template>
 
 <script setup lang="ts">
+import { maskMonetaryText } from '@/utils/monetaryVisibility'
+
 import EntityLink from '@/components/navigation/EntityLink.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -1625,7 +1627,7 @@ const paymentAmount = (value: string | number | null | undefined) =>
     useGrouping: false,
   })
 const can = (capability: OuriveCapability) => ui.hasOuriveCapability(capability)
-const isAdmin = computed(() => hasPermission(ui.usuarioLogged, 4))
+const isAdmin = computed(() => hasPermission(ui.usuarioLogged, 4, 'ourive:configurar'))
 const financialOurives = computed(() =>
   financialTeam.value.filter(
     (member) => member.status === 'ATIVO' && member.papeis?.includes('OURIVE'),

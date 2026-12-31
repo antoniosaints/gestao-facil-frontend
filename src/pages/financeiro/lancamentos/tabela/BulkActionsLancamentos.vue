@@ -18,6 +18,9 @@ import { useToast } from 'vue-toastification'
 import { LancamentosRepository } from '@/repositories/lancamento-repository'
 import { useLancamentosStore } from '@/stores/lancamentos/useLancamentos'
 
+import { useUiStore } from '@/stores/ui/uiStore'
+const ui = useUiStore()
+const can = (action: string) => ui.can?.(`financeiro:${action}`) ?? true
 const props = defineProps<{ table: Table<any> }>()
 const store = useLancamentosStore()
 const toast = useToast()
@@ -154,16 +157,16 @@ async function atualizarEmMassa(tipo: 'categoria' | 'cliente') {
     </span>
 
     <div class="ml-auto flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" :disabled="saving" @click="abrirCategoria">
+      <Button size="sm" variant="outline" :disabled="saving" v-if="can('editar_financeiro')" @click="abrirCategoria">
         <Tags class="h-4 w-4" /> Categoria
       </Button>
-      <Button size="sm" variant="outline" :disabled="saving" @click="abrirCliente">
+      <Button size="sm" variant="outline" :disabled="saving" v-if="can('editar_financeiro')" @click="abrirCliente">
         <UserRound class="h-4 w-4" /> Cliente
       </Button>
-      <Button size="sm" variant="outline" :disabled="saving" @click="abrirConta">
+      <Button size="sm" variant="outline" :disabled="saving" v-if="can('editar_financeiro')" @click="abrirConta">
         <Wallet class="h-4 w-4" /> Conta padrão
       </Button>
-      <Button size="sm" variant="destructive" :disabled="saving" @click="excluir">
+      <Button size="sm" variant="destructive" :disabled="saving" v-if="can('excluir_financeiro')" @click="excluir">
         <Trash2 class="h-4 w-4" /> Excluir
       </Button>
       <Button

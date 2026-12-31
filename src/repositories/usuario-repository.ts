@@ -33,7 +33,7 @@ export class UsuarioRepository {
     const data = await http.delete(`/usuarios/delete/${id}`)
     return data.data
   }
-  static async save(data: Omit<Usuarios, 'id'>) {
+  static async save(data: Partial<Usuarios>) {
     await http.post(`/usuarios/salvar`, data)
   }
   static async update(data: Usuarios) {

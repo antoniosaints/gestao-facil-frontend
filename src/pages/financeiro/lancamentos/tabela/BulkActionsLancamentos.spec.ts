@@ -1,3 +1,4 @@
+import { useUiStore } from '@/stores/ui/uiStore'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -35,6 +36,7 @@ vi.mock('@/components/ui/dialog', () => ({
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   setActivePinia(createPinia())
+  useUiStore().usuarioLogged = { permissao: 'root' } as any
   vi.clearAllMocks()
   mocks.confirm.mockResolvedValue(true)
   vi.mocked(LancamentosRepository.atualizarEmMassa).mockResolvedValue({

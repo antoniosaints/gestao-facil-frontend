@@ -19,9 +19,10 @@ ChartJS.register(ArcElement, Tooltip, Legend, Title, CategoryScale)
 
 const props = defineProps<{
   data: any,
-  options?: any
+  options?: any,
+  monetary?: boolean | string[]
 }>()
-const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'pie')
+const { chartKey, displayData, displayOptions } = useLowColorChart(() => props.data, () => props.options, 'pie', () => props.monetary ?? false)
 const motionOptions = computed(() => ({
   ...displayOptions.value,
   animation: reducedMotion.value === 'reduce' ? false : (props.options?.animation ?? { duration: 180 }),
