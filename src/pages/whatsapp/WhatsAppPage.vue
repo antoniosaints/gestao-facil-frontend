@@ -735,14 +735,15 @@
       </DialogContent>
     </Dialog>
 
-    <Dialog v-model:open="deleteModalOpen">
-      <DialogContent class="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Remover instancia</DialogTitle>
-          <DialogDescription>
-            A instancia sera removida do ERP e o identificador externo sera liberado para novo cadastro.
-          </DialogDescription>
-        </DialogHeader>
+    <ConfirmAlertDialog
+      :open="deleteModalOpen"
+      :busy="removingInstance"
+      title="Remover instância"
+      description="A instância será removida do ERP e o identificador externo será liberado para novo cadastro."
+      confirm-text="Remover instância"
+      @cancel="deleteModalOpen = false"
+      @confirm="removeInstance"
+    >
         <div class="space-y-3">
           <div class="rounded-lg border p-3">
             <p class="text-sm font-medium">{{ deleteInstanceTarget?.nome }}</p>
@@ -750,15 +751,7 @@
           </div>
           <p class="text-xs text-muted-foreground">Use esta acao somente quando a instancia nao deve mais aparecer no ERP.</p>
         </div>
-        <DialogFooter>
-          <Button variant="outline" :disabled="removingInstance" @click="deleteModalOpen = false">Cancelar</Button>
-          <Button variant="destructive" :disabled="removingInstance" @click="removeInstance">
-            <LoaderIcon v-if="removingInstance" class="mr-2 h-4 w-4 animate-spin" />
-            Remover
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </ConfirmAlertDialog>
 
     <Dialog v-model:open="rawResultModalOpen">
       <DialogContent class="max-w-3xl">
@@ -857,6 +850,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import ConfirmAlertDialog from '@/components/hooks/ConfirmAlertDialog.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
@@ -1261,7 +1255,7 @@ function openDeleteModal(instance: WhatsAppInstance) {
 }
 
 async function removeInstance() {
-  if (!deleteInstanceTarget.value) return
+  if (!deleteInstanceTarget.value || removingInstance.value) return
   try {
     removingInstance.value = true
     await WhatsAppRepository.removeInstance(deleteInstanceTarget.value.id)
@@ -1277,9 +1271,16 @@ async function removeInstance() {
 }
 
 async function deletePendingPayment(instance: WhatsAppInstance, payment: WhatsAppInstancePayment) {
-  if (payment.status !== 'PENDENTE') return
+  if (payment.status !== 'PENDENTE' || deletingPaymentId.value !== null) return
   try {
     deletingPaymentId.value = payment.id
+    const confirmed = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Remover pagamento pendente',
+      message: `Remover o pagamento pendente da instância “${instance.nome}”?`,
+      confirmText: 'Remover pagamento',
+    })
+    if (!confirmed) return
     await WhatsAppRepository.removePayment(instance.id, payment.id)
     if (paymentResult.value?.id === payment.id) {
       paymentResult.value = null

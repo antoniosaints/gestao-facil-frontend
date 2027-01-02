@@ -42,6 +42,7 @@ async function mudarStatus(status: RelatoBugStatus) {
 
 async function remover() {
   const ok = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Remover relato',
     message: 'Remover este relato de bug permanentemente?',
     confirmText: 'Remover',

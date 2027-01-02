@@ -21,20 +21,28 @@ import { ServicoRepository } from '@/repositories/servico-repository';
 const store = useServicoStore();
 const uiStore = useUiStore()
 const toast = useToast()
+const excluindo = loadingRef(false)
 async function excluirEmLote() {
+    if (excluindo.value) return
+    const ids = [...store.selectedIds]
     try {
-        if (!store.selectedIds.length) return toast.error('Nenhum serviço selecionado')
+        if (!ids.length) return toast.error('Nenhum serviço selecionado')
+        excluindo.value = true
         const confirm = await useConfirm().confirm({
+            variant: 'alert-dialog',
             title: 'Excluir em lote',
-            message: 'Tem certeza que deseja excluir esses serviços?'
+            message: `Excluir ${ids.length} serviço(s) selecionado(s)?`,
+            confirmText: 'Excluir serviços',
         });
         if (!confirm) return
-        await Promise.all(store.selectedIds.map(id => ServicoRepository.remove(id)))
+        await Promise.all(ids.map(id => ServicoRepository.remove(id)))
         store.updateTable()
         toast.success('Serviços excluidos com sucesso')
     } catch (error) {
         console.log(error)
         toast.error('Erro ao excluir os serviços')
+    } finally {
+        excluindo.value = false
     }
 }
 
@@ -62,7 +70,7 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                         <DropdownMenuGroup>
-                            <DropdownMenuItem @click="excluirEmLote" class="cursor-pointer">
+                            <DropdownMenuItem :disabled="excluindo" @click="excluirEmLote" class="cursor-pointer">
                                 <Trash />
                                 <span>
                                     Excluir em lote

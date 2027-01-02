@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   confirm: vi.fn(),
   estornar: vi.fn(),
+  remove: vi.fn(),
   update: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -9,17 +10,33 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: mocks.confirm }) }))
 vi.mock('@/repositories/venda-repository', () => ({
-  VendaRepository: { estornar: mocks.estornar },
+  VendaRepository: { estornar: mocks.estornar, remove: mocks.remove },
 }))
 vi.mock('@/stores/vendas/useVenda', () => ({
   useVendasStore: () => ({ updateTable: mocks.update }),
 }))
 vi.mock('vue-toastification', () => ({ useToast: () => mocks }))
-import { estornarVenda, estornarVendasEmMassa } from './ActionsVendas'
+import { estornarVenda, estornarVendasEmMassa, excluirVendasEmMassa } from './ActionsVendas'
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.confirm.mockResolvedValue(false)
   mocks.estornar.mockResolvedValue({})
+})
+
+it('exclusão em massa cancela sem remover e mantém os IDs das vendas elegíveis após confirmar', async () => {
+  const rows = [{ id: 21, status: 'PENDENTE' }, { id: 22, status: 'FATURADO' }]
+  expect(await excluirVendasEmMassa(rows as any)).toBe(false)
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({
+    variant: 'alert-dialog', message: expect.stringContaining('1 venda(s) faturada(s) serão ignoradas'),
+  }))
+  expect(mocks.remove).not.toHaveBeenCalled()
+  let decidir!: (value: boolean) => void
+  mocks.confirm.mockImplementationOnce(() => new Promise<boolean>((resolve) => { decidir = resolve }))
+  const pending = excluirVendasEmMassa(rows as any)
+  rows[0].id = 99
+  decidir(true)
+  expect(await pending).toBe(true)
+  expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(21)
 })
 
 it('o estorno individual só envia depois de confirmar o AlertDialog e bloqueia duplicação', async () => {

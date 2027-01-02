@@ -88,6 +88,7 @@ it('envia o lote completo para o backend e mostra motivo e descrição das parce
   })
   const before = useLancamentosStore().filters.update
   await lote.executar('excluir')
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog' }))
   expect(repo.deletarMultiplasParcelas).toHaveBeenCalledExactlyOnceWith([81, 82, 83])
   expect(lote.resultado.value).toMatchObject({
     atualizadas: 1,
@@ -99,6 +100,17 @@ it('envia o lote completo para o backend e mostra motivo e descrição das parce
   expect(lote.total.value).toBe(0)
   expect(useLancamentosStore().filters.update).not.toBe(before)
   expect(mocks.warning).toHaveBeenCalled()
+})
+
+it('cancelar a exclusão em lote preserva todas as parcelas selecionadas', async () => {
+  const lote = setup()
+  lote.marcarPagina([row(81), row(82)], true)
+  mocks.confirm.mockResolvedValueOnce(false)
+  await lote.executar('excluir')
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog' }))
+  expect(repo.deletarMultiplasParcelas).not.toHaveBeenCalled()
+  expect(lote.selecionadas.value.map((row) => row.id)).toEqual([81, 82])
+  expect(lote.processando.value).toBe(false)
 })
 
 it('erro global mantém a seleção; cancelar não envia o lote', async () => {

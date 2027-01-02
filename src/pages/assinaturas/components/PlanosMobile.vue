@@ -65,6 +65,7 @@ function nextPage() {
 
 async function excluir(row: PlanoAssinaturaListItem) {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir plano',
     message: 'Tem certeza que deseja excluir este plano de contrato?',
     confirmText: 'Sim, excluir',

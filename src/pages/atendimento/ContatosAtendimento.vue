@@ -140,6 +140,7 @@ async function deleteContact(contact: WhatsAppContactListItem) {
   if (!isAdmin.value) return
   const total = contact._count?.conversas || 0
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Apagar contato',
     message: total
       ? `Isso apaga o contato "${contactLabel(contact)}" e ${total} conversa(s) com todas as mensagens, permanentemente. Deseja continuar?`

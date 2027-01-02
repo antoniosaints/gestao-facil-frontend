@@ -204,6 +204,7 @@ function openCentralRelatoriosProduto(produtoId?: number | null) {
 async function deletar(id: number) {
   if (!id) return toast.error('ID não informado')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir produto',
     message: 'Tem certeza que deseja excluir este produto base e suas variantes?',
     confirmText: 'Sim, excluir!',
@@ -222,6 +223,7 @@ async function deletar(id: number) {
 async function deletarVariante(id: number) {
   if (!id) return toast.error('ID não informado')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir variante',
     message: 'Tem certeza que deseja excluir esta variante?',
     confirmText: 'Sim, excluir!',

@@ -44,9 +44,11 @@ async function open(
   const wrapper = mount(
     { render: () => h(RouterView) },
     {
+      attachTo: document.body,
       global: {
         plugins: [router],
         stubs: {
+          AlertDialogPortal: { template: '<slot />' },
           ModalView: {
             props: ['title'],
             template:
@@ -81,13 +83,13 @@ describe('exclusões do Modo Fácil', () => {
     async (kind, path, identity) => {
       const { wrapper } = await open({ kind, record: record() })
       await button(wrapper, 'Excluir').trigger('click')
-      expect(wrapper.get('[role=dialog]').text()).toContain(identity)
-      expect(wrapper.get('[role=dialog]').text()).toContain('permanente')
+      expect(wrapper.get('[role=alertdialog]').text()).toContain(identity)
+      expect(wrapper.get('[role=alertdialog]').text()).toContain('permanente')
       expect(mocks.remove).not.toHaveBeenCalled()
       await button(wrapper, 'Confirmar exclusão').trigger('click')
       await flushPromises()
       expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(path)
-      expect(wrapper.find('[role=dialog]').exists()).toBe(false)
+      expect(wrapper.find('[role=alertdialog]').exists()).toBe(false)
       expect(wrapper.getComponent(DeleteRecord).emitted('deleted')).toHaveLength(1)
     },
   )
@@ -95,7 +97,7 @@ describe('exclusões do Modo Fácil', () => {
     const { wrapper } = await open({ kind: 'product', record: record() })
     await button(wrapper, 'Excluir').trigger('click')
     await button(wrapper, 'Voltar').trigger('click')
-    expect(wrapper.find('[role=dialog]').exists()).toBe(false)
+    expect(wrapper.find('[role=alertdialog]').exists()).toBe(false)
     expect(mocks.remove).not.toHaveBeenCalled()
   })
   it.each([
@@ -104,7 +106,7 @@ describe('exclusões do Modo Fácil', () => {
   ])('orienta estorno antes de excluir a venda faturada: %s', async (state) => {
     const { wrapper } = await open({ kind: 'sale', record: { ...record(), ...state } })
     await button(wrapper, 'Excluir').trigger('click')
-    expect(wrapper.get('[role=dialog]').text()).toContain('estorne o faturamento')
+    expect(wrapper.get('[role=alertdialog]').text()).toContain('estorne o faturamento')
     expect(button(wrapper, 'Confirmar exclusão')).toBeUndefined()
     expect(mocks.remove).not.toHaveBeenCalled()
   })
@@ -152,7 +154,7 @@ describe('exclusões do Modo Fácil', () => {
     reject({ response: { status: 500, data: { message: 'Resposta não confirmada' } } })
     await flushPromises()
     expect(button(wrapper, 'Confirmar exclusão').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[role=dialog]').text()).toContain('resultado da operação')
+    expect(wrapper.get('[role=alertdialog]').text()).toContain('resultado da operação')
     await button(wrapper, 'Confirmar exclusão').trigger('click')
     expect(mocks.remove).toHaveBeenCalledTimes(1)
   })
@@ -218,10 +220,10 @@ describe('exclusões do Modo Fácil', () => {
   it('explica o alcance da exclusão de produto e lançamento e interpreta erros legados', async () => {
     const product = await open({ kind: 'product', record: record() })
     await button(product.wrapper, 'Excluir').trigger('click')
-    expect(product.wrapper.get('[role=dialog]').text()).toContain('todas as suas variantes')
+    expect(product.wrapper.get('[role=alertdialog]').text()).toContain('todas as suas variantes')
     const finance = await open({ kind: 'finance', record: record() })
     await button(finance.wrapper, 'Excluir').trigger('click')
-    expect(finance.wrapper.get('[role=dialog]').text()).toContain('suas parcelas')
+    expect(finance.wrapper.get('[role=alertdialog]').text()).toContain('suas parcelas')
     expect(
       errorMessage({ response: { status: 400, data: { erro: 'Exclusão não permitida.' } } }),
     ).toBe('Exclusão não permitida.')

@@ -60,6 +60,7 @@ async function saveResource() {
 }
 async function deleteResource(resource: ReservationResource) {
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Excluir recurso',
     message: `Deseja excluir “${resource.nome}”? Horários, folgas e vínculos com serviços também serão removidos.`,
     confirmText: 'Sim, excluir',

@@ -556,6 +556,7 @@ async function cancelarModulo(modulo: StoreModule) {
   const isFreeApp = isStoreModuleFree(modulo)
 
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: isFreeApp
       ? 'Remover app gratuito'
       : isPending

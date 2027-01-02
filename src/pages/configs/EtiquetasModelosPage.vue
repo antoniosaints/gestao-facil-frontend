@@ -270,6 +270,7 @@ function duplicarModelo(m: EtiquetaModelo) {
 
 async function excluirModelo(m: EtiquetaModelo) {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir modelo',
     message: `Deseja excluir o modelo "${m.nome}"?`,
     confirmText: 'Sim, excluir',

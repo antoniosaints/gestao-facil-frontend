@@ -307,6 +307,7 @@ async function deletar(row: CobrancaFinanceira) {
   const id = row.id
   if (!id) return toast.error('ID não informado!')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir cobrança',
     message: chargeDeleteConfirmation(row),
     confirmText: 'Sim, excluir!',

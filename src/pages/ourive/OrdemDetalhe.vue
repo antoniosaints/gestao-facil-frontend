@@ -2341,6 +2341,7 @@ async function uploadPhoto(piece: any, event: Event) {
 }
 async function removePhoto(photo: any) {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir foto',
     message: 'A foto será removida da galeria desta peça. Esta ação não pode ser desfeita.',
     confirmText: 'Excluir foto',
@@ -2530,6 +2531,7 @@ async function cancel() {
 }
 async function deleteOrder() {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Apagar ordem de serviço',
     message:
       'A OS, suas peças, orçamento, etapas e histórico serão apagados definitivamente. O estoque vinculado será revertido; lançamentos ou repasses já pagos impedem a exclusão.',

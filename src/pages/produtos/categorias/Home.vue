@@ -67,6 +67,7 @@ async function loadCategorias() {
 async function removeCategoria(item: ProdutoCategoria) {
   if (!item.id) return
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir categoria',
     message: `Tem certeza que deseja excluir a categoria "${item.nome}"?`,
     confirmText: 'Sim, excluir!',

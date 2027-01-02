@@ -120,6 +120,7 @@ async function apagarAssinante() {
   }
 
   const first = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Apagar assinante',
     message: `Deseja apagar a conta "${props.data.nome}"? TODOS os dados dela (usuários, vendas, financeiro, produtos, etc.) serão removidos.`,
     confirmText: 'Continuar',
@@ -128,6 +129,7 @@ async function apagarAssinante() {
   if (!first) return
 
   const second = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Confirmação final',
     message: `Essa ação é IRREVERSÍVEL. Confirma a exclusão definitiva da conta "${props.data.nome}" (#${props.data.id})?`,
     confirmText: 'Sim, apagar definitivamente',

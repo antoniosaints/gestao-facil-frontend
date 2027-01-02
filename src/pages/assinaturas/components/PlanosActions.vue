@@ -24,6 +24,7 @@ const { data } = defineProps<{
 
 async function excluir() {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir plano',
     message: 'Tem certeza que deseja excluir este plano de contrato?',
     confirmText: 'Sim, excluir',

@@ -69,7 +69,7 @@ function close(open: boolean) {
     v-if="confirmation"
     :open="true"
     :title="title"
-    :description="description || 'Confira os efeitos antes de confirmar o estorno.'"
+    :description="description || 'Confira os efeitos antes de confirmar a operação.'"
     :busy="busy"
     :content-class="`${surfaceClasses} modo-facil-dialog`"
     @cancel="close(false)"

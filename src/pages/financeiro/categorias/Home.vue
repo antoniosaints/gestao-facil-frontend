@@ -79,6 +79,7 @@ async function moverCategoria(payload: { id: number; parentId: number | null }) 
 
 async function removeCategoria(item: CategoriaArvoreNode) {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir categoria',
     message: item.totalDescendentes
       ? `A categoria "${item.nome}" possui ${item.totalDescendentes} subcategoria(s), que subirão um nível. Deseja excluir?`

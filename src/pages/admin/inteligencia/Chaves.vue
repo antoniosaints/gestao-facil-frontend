@@ -101,6 +101,7 @@ async function toggleAtivo(chave: IaChaveApi, ativo: boolean) {
 
 async function remove(chave: IaChaveApi) {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Remover chave',
     message: `Remover a chave "${chave.nome}"? Agentes que a usam ficarão sem IA até você definir outra padrão.`,
     confirmText: 'Sim, remover',

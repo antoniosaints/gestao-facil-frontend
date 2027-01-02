@@ -160,6 +160,7 @@ async function estornar() {
 
 async function deletar() {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Apagar cobrança',
     message: 'Tem certeza que deseja apagar a cobrança vinculada a este ciclo? Esta ação remove o vínculo atual e permite gerar uma nova cobrança depois.',
     confirmText: 'Sim, apagar',

@@ -104,6 +104,7 @@ async function changeToken(token: ApiToken, action: 'revoke' | 'remove') {
   try {
     const remove = action === 'remove'
     if (!(await confirm({
+      variant: remove ? 'alert-dialog' : 'dialog',
       title: remove ? 'Excluir token?' : 'Revogar token?',
       message: remove
         ? `O token “${token.nome}” será excluído da lista e perderá o acesso à API. Essa ação é definitiva. Os registros criados pela integração serão mantidos.`

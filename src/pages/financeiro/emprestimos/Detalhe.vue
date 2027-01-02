@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import ConfirmAlertDialog from '@/components/hooks/ConfirmAlertDialog.vue'
 import { maskMonetaryText } from '@/utils/monetaryVisibility'
 
 import EntityLink from '@/components/navigation/EntityLink.vue'
@@ -1166,11 +1167,12 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
       :emprestimo-id="item.id"
       @salvo="atualizarLembrete"
     />
-    <ModalView
-      v-model:open="confirmarExclusao"
+    <ConfirmAlertDialog
+      :open="confirmarExclusao"
+      :busy="busy"
       :title="`Excluir empréstimo #${item?.id ?? ''}?`"
-      :icon="Trash2"
-      size="sm"
+      description="Confira os efeitos antes de excluir este empréstimo."
+      @cancel="confirmarExclusao = false"
     >
       <div class="space-y-2 px-4 text-sm">
         <p>
@@ -1183,7 +1185,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
         <p v-if="erroExclusao" role="alert" class="text-destructive">{{ erroExclusao }}</p>
       </div>
       <template #footer>
-        <div class="flex flex-wrap justify-end gap-2">
+        <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" :disabled="busy" @click="confirmarExclusao = false"
             >Cancelar</Button
           >
@@ -1192,7 +1194,7 @@ const revisaoGateway = new Set(['refunded', 'charged_back', 'partial_refund'])
           </Button>
         </div>
       </template>
-    </ModalView>
+    </ConfirmAlertDialog>
     <template #footer>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <div v-if="item && podeExcluir" class="mr-auto">

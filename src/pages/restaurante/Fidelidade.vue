@@ -97,6 +97,7 @@ async function setActive(program: RestauranteFidelidadePrograma, ativo: boolean)
 async function remove(program: RestauranteFidelidadePrograma) {
   if (!program.id) return
   const accepted = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Excluir promoção',
     message: 'Esta promoção será removida. O progresso já registrado deixa de ficar disponível para uso.',
     confirmText: 'Excluir promoção',

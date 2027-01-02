@@ -161,6 +161,7 @@ async function submit() {
 
 async function remove(combo: Combo) {
   const accepted = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Excluir combo',
     message: `Deseja excluir “${combo.nome}”? Combos com histórico não podem ser apagados.`,
     confirmText: 'Excluir',

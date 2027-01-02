@@ -250,6 +250,7 @@ function abrirCobranca(row: OrdensServico & { ItensOrdensServico: ItensOrdensSer
 async function deletar(id: number) {
   if (!id) return toast.error('ID não informado!')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir OS',
     message: 'Tem certeza que deseja excluir esta OS?',
     confirmText: 'Sim, excluir!',

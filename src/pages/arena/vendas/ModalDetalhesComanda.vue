@@ -248,6 +248,7 @@ async function removeItem(itemId: number, itemName: string) {
   if (!comanda.value?.id) return
 
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Remover item',
     message: `Deseja remover "${itemName}" desta comanda?`,
     confirmText: 'Remover',

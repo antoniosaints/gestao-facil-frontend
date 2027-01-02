@@ -230,6 +230,7 @@ async function excluirLancamentoFinanceiro(id?: number) {
   if (!id) return
 
   const confirmado = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir lançamento financeiro',
     message: 'Deseja excluir o lançamento financeiro vinculado a esta venda?',
     confirmText: 'Sim, excluir',

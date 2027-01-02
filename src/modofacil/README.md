@@ -4,6 +4,8 @@ Status: **partial**. Há fluxos próprios ligados à API; esta entrega não repr
 
 ## Fronteira e integração
 
+`components/DeleteRecord.vue` usa `ModalDialog confirmation` nas exclusões de pessoa, venda, lançamento, produto e serviço. O `AlertDialog` preserva a identificação, valores, efeitos, permissão, bloqueio de venda faturada, erros de vínculo e estado incerto, sem adicionar uma segunda confirmação. Voltar/Escape cancelam; durante o envio, fechamento e repetição permanecem bloqueados. Regressões: `tests/deletion.spec.ts` e `components/ModalDialog.spec.ts`.
+
 As revisões de estorno de parcela, venda, OS e cobrança no gateway usam `ModalDialog confirmation`, apoiado no `ConfirmAlertDialog` compartilhado e nos primitives `AlertDialog`. Mantêm os textos de efeitos, erros, estado incerto e os botões próprios; não há uma segunda confirmação após a revisão. Voltar/Escape cancelam antes da mutação e `busy` bloqueia fechamento durante o envio. O modo padrão de `ModalDialog` continua em `ModalView` para formulários e demais operações. Regressões: `src/modofacil/components/ModalDialog.spec.ts`, `tests/financeDetail.spec.ts` e `tests/orderDetail.spec.ts`.
 
 Toda a implementação nova fica em `src/modofacil/`. Não há importação de páginas antigas. Os controles de formulário compartilhados são reutilizados: Input, Textarea, ModalView e Select2Ajax. Estilização com utilitários Tailwind sob `.modo-facil`; layout próprio aninhado no `Default.vue`, sem edição de App/Main/Default, aparência ou `estiloUi`.

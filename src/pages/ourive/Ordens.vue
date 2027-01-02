@@ -313,6 +313,7 @@ async function savePreset(tipo: 'PECA' | 'METAL', nome: string) {
 
 async function removeOrder(order: any) {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Apagar ordem de serviço',
     message: `A ordem ${order.codigoRastreio} será apagada definitivamente. O estoque vinculado será revertido; lançamentos ou repasses já pagos impedem a exclusão.`,
     confirmText: 'Apagar ordem',

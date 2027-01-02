@@ -115,7 +115,7 @@ async function save() {
 }
 async function remove(profile: PerfilAcesso) {
   if (!data.value.podeGerenciar || profile.codigoPadrao || saving.value) return
-  if (!await useConfirm().confirm({ title: 'Excluir perfil', message: `Excluir o perfil “${profile.nome}”? Usuários vinculados precisam receber outro perfil antes da exclusão.`, confirmText: 'Excluir perfil' })) return
+  if (!await useConfirm().confirm({ variant: 'alert-dialog', title: 'Excluir perfil', message: `Excluir o perfil “${profile.nome}”? Usuários vinculados precisam receber outro perfil antes da exclusão.`, confirmText: 'Excluir perfil' })) return
   saving.value = true
   try { await PerfisRepository.excluir(profile.id); toast.success('Perfil excluído.'); emit('changed'); await load() }
   catch (cause: any) { toast.error(cause.response?.data?.message || 'Não foi possível excluir o perfil.') }

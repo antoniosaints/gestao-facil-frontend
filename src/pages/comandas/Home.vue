@@ -27,6 +27,8 @@ import { useToast } from 'vue-toastification'
 
 import MobileBottomBar from '@/components/mobile/MobileBottomBar.vue'
 import ModalView from '@/components/formulario/ModalView.vue'
+import ConfirmAlertDialog from '@/components/hooks/ConfirmAlertDialog.vue'
+import { useConfirm } from '@/composables/useConfirm'
 import Select2Ajax from '@/components/formulario/Select2Ajax.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -56,6 +58,7 @@ const toast = useToast()
 
 const loading = ref(false)
 const savingItem = ref(false)
+const removing = ref(false)
 const comandas = ref<ComandaOperacao[]>([])
 const total = ref(0)
 const totalPages = ref(1)
@@ -326,7 +329,8 @@ async function openComprovante(comanda: ComandaOperacao) {
   await ComandaOperacaoRepository.abrirComprovante(comanda)
 }
 
-function askRemoveItem(comandaId: number, item: ComandaOperacaoItem) {
+async function askRemoveItem(comandaId: number, item: ComandaOperacaoItem) {
+  if (removing.value) return
   if (!selectedCanChange.value && !canAdminDeleteComandas.value) {
     toast.warning('Somente usuarios admin podem remover itens de comandas fechadas ou faturadas.')
     return
@@ -343,29 +347,64 @@ function askRemoveItem(comandaId: number, item: ComandaOperacaoItem) {
     }
     return
   }
-  store.removeItem(comandaId, item.id).then(loadComandas)
+  removing.value = true
+  const itemId = item.id
+  try {
+    if (
+      !(await useConfirm().confirm({
+        variant: 'alert-dialog',
+        title: 'Remover item da comanda',
+        message: `Remover “${item.nomeSnapshot}” desta comanda?`,
+        confirmText: 'Remover item',
+      }))
+    )
+      return
+    await store.removeItem(comandaId, itemId)
+    await loadComandas()
+  } finally {
+    removing.value = false
+  }
 }
 
-function askDeleteComanda(comanda: ComandaOperacao) {
+async function askDeleteComanda(comanda: ComandaOperacao) {
+  if (removing.value) return
   if (!canAdminDeleteComandas.value) {
     toast.warning('Somente usuarios admin podem excluir comandas.')
     return
   }
 
-  const hasStockProducts = (comanda.itens || []).some((item) => item.origemTipo === 'PRODUTO' && item.estoqueDebitado)
+  const hasStockProducts = (comanda.itens || []).some(
+    (item) => item.origemTipo === 'PRODUTO' && item.estoqueDebitado,
+  )
   if (hasStockProducts) {
     stockDecision.value = {
       open: true,
       action: 'delete-comanda',
       comandaId: comanda.id,
       title: 'Excluir comanda',
-      description: 'Esta comanda possui produtos com estoque debitado. Deseja devolver as quantidades ao estoque antes de excluir?',
+      description:
+        'Esta comanda possui produtos com estoque debitado. Deseja devolver as quantidades ao estoque antes de excluir?',
     }
     return
   }
 
-  if (!window.confirm(`Excluir a comanda ${comanda.Uid}?`)) return
-  store.removeComanda(comanda.id, false).then(loadComandas)
+  removing.value = true
+  const comandaId = comanda.id
+  try {
+    if (
+      !(await useConfirm().confirm({
+        variant: 'alert-dialog',
+        title: 'Excluir comanda',
+        message: `Excluir a comanda ${comanda.Uid}?`,
+        confirmText: 'Excluir comanda',
+      }))
+    )
+      return
+    await store.removeComanda(comandaId, false)
+    await loadComandas()
+  } finally {
+    removing.value = false
+  }
 }
 
 function askCancelComanda(comanda: ComandaOperacao) {
@@ -389,22 +428,27 @@ function askCancelComanda(comanda: ComandaOperacao) {
 }
 
 async function confirmStockDecision(devolverEstoque: boolean) {
-  const decision = stockDecision.value
-  stockDecision.value.open = false
+  if (removing.value || !stockDecision.value.open) return
+  const decision = { ...stockDecision.value }
+  removing.value = true
+  try {
+    if (decision.action === 'remove-item' && decision.item) {
+      await store.removeItem(decision.comandaId, decision.item.id, devolverEstoque)
+    }
 
-  if (decision.action === 'remove-item' && decision.item) {
-    await store.removeItem(decision.comandaId, decision.item.id, devolverEstoque)
+    if (decision.action === 'cancel-comanda') {
+      await store.cancelar(decision.comandaId, devolverEstoque, cancelObservation.value || null)
+    }
+
+    if (decision.action === 'delete-comanda') {
+      await store.removeComanda(decision.comandaId, devolverEstoque)
+    }
+
+    await loadComandas()
+    stockDecision.value.open = false
+  } finally {
+    removing.value = false
   }
-
-  if (decision.action === 'cancel-comanda') {
-    await store.cancelar(decision.comandaId, devolverEstoque, cancelObservation.value || null)
-  }
-
-  if (decision.action === 'delete-comanda') {
-    await store.removeComanda(decision.comandaId, devolverEstoque)
-  }
-
-  await loadComandas()
 }
 
 watch(
@@ -902,22 +946,45 @@ const filterFeedback = provideFilterFeedback({ filters: () => (store.filters), c
       </form>
     </ModalView>
 
-    <ModalView v-model:open="stockDecision.open" :title="stockDecision.title" :description="stockDecision.description" size="md">
+    <ConfirmAlertDialog
+      :open="stockDecision.open"
+      :busy="removing"
+      :title="stockDecision.title"
+      :description="stockDecision.description"
+      @cancel="stockDecision.open = false"
+    >
       <div class="space-y-4 px-4 pb-2">
         <div v-if="stockDecision.action === 'cancel-comanda'" class="space-y-2">
           <label class="block text-sm font-medium">Observacao do cancelamento</label>
           <Input v-model="cancelObservation" placeholder="Motivo ou observacao" />
         </div>
-        <div class="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" @click="confirmStockDecision(false)">
-            Nao devolver
+      </div>
+      <template #footer>
+        <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          <Button variant="outline" :disabled="removing" @click="stockDecision.open = false"
+            >Cancelar</Button
+          >
+          <Button variant="destructive" :disabled="removing" @click="confirmStockDecision(false)">
+            {{
+              stockDecision.action === 'delete-comanda'
+                ? 'Excluir sem devolver'
+                : stockDecision.action === 'remove-item'
+                  ? 'Remover sem devolver'
+                  : 'Cancelar sem devolver'
+            }}
           </Button>
-          <Button @click="confirmStockDecision(true)">
-            Devolver ao estoque
+          <Button variant="destructive" :disabled="removing" @click="confirmStockDecision(true)">
+            {{
+              stockDecision.action === 'delete-comanda'
+                ? 'Excluir e devolver'
+                : stockDecision.action === 'remove-item'
+                  ? 'Remover e devolver'
+                  : 'Cancelar e devolver'
+            }}
           </Button>
         </div>
-      </div>
-    </ModalView>
+      </template>
+    </ConfirmAlertDialog>
 
     <ModalView v-model:open="searchModalOpen" title="Buscar comandas" size="lg">
       <div class="space-y-3 px-4 pb-2">

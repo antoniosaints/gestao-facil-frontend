@@ -322,6 +322,7 @@ async function refund() {
 async function deleteBooking() {
   if (!selected.value || selected.value.status !== 'CANCELADA') return
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Excluir reserva cancelada',
     message: 'Deseja excluir permanentemente esta reserva? Esta ação não pode ser desfeita.',
     confirmText: 'Sim, excluir',

@@ -317,6 +317,7 @@ async function submitAddItem() {
 async function removeItem(itemId: number, descricao: string) {
   if (!detalhe.value) return
   const ok = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Remover item',
     message: `Deseja remover o item "${descricao}" deste contrato?`,
     confirmText: 'Remover',

@@ -329,6 +329,7 @@ async function createPayment(method: 'PIX' | 'CARTAO') {
 async function deletePayment(payment: WhatsAppInstancePayment) {
   if (!current.value || payment.status !== 'PENDENTE') return
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Remover pagamento pendente',
     message: 'Deseja remover este pagamento pendente da instância?',
     confirmText: 'Remover',
@@ -352,6 +353,7 @@ async function deletePayment(payment: WhatsAppInstancePayment) {
 async function removeInstance() {
   if (!current.value) return
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Remover instância',
     message: `Remover "${current.value.nome}" do assinante "${current.value.Conta.nome}"? A instância será desativada no ERP.`,
     confirmText: 'Remover instância',

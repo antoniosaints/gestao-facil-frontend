@@ -144,6 +144,7 @@ async function edit(id: number) {
 async function deletar(row: ClientesFornecedores) {
   if (!row.id || deleting.value) return
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir cadastro',
     message: `Deseja excluir o cadastro de ${row.nome}? Esta ação não pode ser desfeita.`,
     confirmText: 'Excluir cadastro',

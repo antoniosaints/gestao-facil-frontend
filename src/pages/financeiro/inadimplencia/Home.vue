@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { vTableTextTooltips } from '@/directives/tableTextTooltips'
+import { useConfirm } from '@/composables/useConfirm'
 import { maskMonetaryText, formatPrivateCurrency as privateCurrency } from '@/utils/monetaryVisibility'
 
 import { AppTooltip } from '@/components/ui/tooltip'
@@ -346,10 +347,17 @@ async function salvarModal(payload: LembreteConfigPayload) {
 }
 
 async function removerOverride() {
-  if (modalMode.value !== 'lancamento' || !modalTargetId.value) return
+  if (modalMode.value !== 'lancamento' || !modalTargetId.value || modalSaving.value) return
+  const id = modalTargetId.value
   try {
     modalSaving.value = true
-    await InadimplenciaRepository.removerLembreteLancamento(modalTargetId.value)
+    if (!await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Remover lembrete personalizado',
+      message: 'Remover a configuração específica deste lançamento? A configuração geral de lembretes voltará a ser usada.',
+      confirmText: 'Remover configuração',
+    })) return
+    await InadimplenciaRepository.removerLembreteLancamento(id)
     toast.success('Override removido.')
     modalOpen.value = false
     await load()

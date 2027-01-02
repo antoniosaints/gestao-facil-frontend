@@ -162,6 +162,7 @@ async function excluir(c: CartaoCredito) {
   )
     return
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir cartão',
     message: `Deseja excluir o cartão “${c.nome}”? Ele será removido da listagem. O histórico financeiro será preservado.`,
     confirmText: 'Excluir cartão',

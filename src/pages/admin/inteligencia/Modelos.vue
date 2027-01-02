@@ -114,6 +114,7 @@ async function toggleAtivo(modelo: IaModelo, ativo: boolean) {
 
 async function remove(modelo: IaModelo) {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Remover modelo',
     message: `Remover o modelo "${modelo.nome}" (${modelo.modelId})?`,
     confirmText: 'Sim, remover',

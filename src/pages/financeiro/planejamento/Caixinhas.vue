@@ -160,6 +160,7 @@ async function excluir(c: Caixinha) {
   )
     return
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir caixinha',
     message: `Deseja excluir a caixinha “${c.nome}”? Ela será removida da listagem. O histórico de movimentações será preservado.`,
     confirmText: 'Excluir caixinha',

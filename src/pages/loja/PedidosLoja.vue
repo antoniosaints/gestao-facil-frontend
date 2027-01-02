@@ -50,6 +50,7 @@ async function act(action: 'confirmar' | 'preparar' | 'despachar' | 'cancelar' |
 async function excluirPedido(order: any) {
   if (!order) return
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir pedido',
     message: `Excluir o pedido ${order.Uid}? Essa ação não pode ser desfeita.`,
     confirmText: 'Sim, excluir!',

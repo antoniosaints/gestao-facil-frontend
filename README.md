@@ -1,8 +1,10 @@
 �### Gestão Fácil ERP
 
-## Confirmação de estornos
+## Confirmação de estornos e exclusões
 
 Estornos de parcelas, vendas, OS, cobranças e reservas usam `AlertDialog` antes da operação. Os lotes de parcelas/vendas/OS confirmam o escopo uma única vez e só enviam os IDs capturados após a confirmação, preservando a seleção ao cancelar. O Modo Fácil mantém sua revisão de efeitos no mesmo padrão. Não há mudança de endpoint, configuração ou migration. Contrato do componente em [src/components/README.md](src/components/README.md); fluxos em [Lançamentos](src/pages/financeiro/lancamentos/README.md), [Vendas](src/pages/vendas/README.md) e [Modo Fácil](src/modofacil/README.md).
+
+Exclusões individuais e em lote também usam esse padrão nas listagens e detalhes, incluindo cadastros, financeiro, produtos, serviços/OS, vendas, assinaturas, reservas/Arena, loja/restaurante, Ourive, Atendimento/WhatsApp e administração. As confirmações próprias de empréstimos, notas fiscais, comandas e Modo Fácil reutilizam o mesmo frame, preservando avisos, permissões e bloqueios de cada domínio. Cancelar/Escape não executa a exclusão. Nos lotes, a confirmação informa o escopo; a lista de IDs é capturada antes da decisão. A prévia financeira `npm run qa:clientes`, URL `/?exclusoesQa=1#/financeiro`, permite testar exclusões sobre dados fictícios em memória.
 
 ## Tooltips de ícones e controles
 

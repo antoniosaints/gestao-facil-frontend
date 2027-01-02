@@ -113,7 +113,9 @@ async function remove() {
     </AppTooltip>
     <ModalDialog
       v-if="opened"
+      confirmation
       :title="`Excluir ${policy.label}`"
+      description="Confira o registro e os efeitos antes de confirmar a exclusão."
       :busy="busy"
       :error="error"
       :uncertain="uncertain"

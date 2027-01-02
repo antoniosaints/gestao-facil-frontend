@@ -60,6 +60,37 @@ function setup(ids = [12, 13]) {
   return { wrapper, store, reset, update, button, open, select }
 }
 
+it('cancelar a exclusão em lote mantém seleção e não envia remoções', async () => {
+  mocks.confirm.mockResolvedValueOnce(false)
+  const { store, button, reset, update } = setup()
+  await button('Excluir').trigger('click')
+  await flushPromises()
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({
+    variant: 'alert-dialog', message: expect.stringContaining('2 lançamento(s)'),
+  }))
+  expect(LancamentosRepository.remove).not.toHaveBeenCalled()
+  expect(store.selectedIds).toEqual([12, 13])
+  expect(reset).not.toHaveBeenCalled()
+  expect(update).not.toHaveBeenCalled()
+  expect(button('Excluir').attributes('disabled')).toBeUndefined()
+})
+
+it('a exclusão em lote aguarda confirmação, bloqueia duplicação e envia os IDs revisados', async () => {
+  let decidir!: (value: boolean) => void
+  mocks.confirm.mockImplementationOnce(() => new Promise<boolean>((resolve) => { decidir = resolve }))
+  const { store, button, reset } = setup()
+  await button('Excluir').trigger('click')
+  expect(LancamentosRepository.remove).not.toHaveBeenCalled()
+  expect(button('Excluir').attributes('disabled')).toBeDefined()
+  await button('Excluir').trigger('click')
+  expect(mocks.confirm).toHaveBeenCalledTimes(1)
+  store.selectedIds = [99]
+  decidir(true)
+  await flushPromises()
+  expect(vi.mocked(LancamentosRepository.remove).mock.calls.map(([id]) => id)).toEqual([12, 13])
+  expect(reset).toHaveBeenCalledOnce()
+})
+
 it('oferece conta padrão para seleção e exige uma conta antes de aplicar', async () => {
   const { wrapper, button, open } = setup()
   await open()

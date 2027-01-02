@@ -25,6 +25,7 @@ const uiStore = useUiStore()
 
 async function excluir() {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir assinatura a pagar',
     message: `Tem certeza que deseja excluir "${props.data.nomeServico}"?`,
   })

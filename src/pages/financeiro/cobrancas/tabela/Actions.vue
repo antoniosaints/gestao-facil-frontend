@@ -73,6 +73,7 @@ async function deletar(id: number) {
   if (deleting.value || !canDeleteCharge(data, isRootUser())) return
   if (!id) return toast.error('ID não informado!')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir cobrança',
     message: chargeDeleteConfirmation(data),
     confirmText: 'Sim, excluir!',

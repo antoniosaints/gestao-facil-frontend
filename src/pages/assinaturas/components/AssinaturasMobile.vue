@@ -89,6 +89,7 @@ async function gerarCiclo(row: AssinaturaClienteListItem) {
 
 async function excluir(row: AssinaturaClienteListItem) {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir contrato',
     message: 'Tem certeza que deseja excluir este contrato?',
     confirmText: 'Sim, excluir',

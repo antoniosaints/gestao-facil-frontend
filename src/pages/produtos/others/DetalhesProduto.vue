@@ -504,6 +504,7 @@ function openEtiquetas() {
 async function deletarProdutoBase() {
   if (!produto.value?.id) return
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir produto',
     message: 'Tem certeza que deseja excluir este produto base e todas as variantes?',
     confirmText: 'Sim, excluir!',
@@ -524,6 +525,7 @@ async function deletarProdutoBase() {
 async function deletarVariante(varianteId?: number) {
   if (!varianteId) return
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir variante',
     message: 'Tem certeza que deseja excluir esta variante?',
     confirmText: 'Sim, excluir!',

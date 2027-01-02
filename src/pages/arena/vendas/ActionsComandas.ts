@@ -13,6 +13,7 @@ export async function deletarComanda(id: number) {
   }
 
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir comanda',
     message:
       'Deseja excluir esta comanda? Ao confirmar, todos os itens vinculados que puderem ser removidos serao excluidos automaticamente.',

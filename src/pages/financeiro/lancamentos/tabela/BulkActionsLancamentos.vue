@@ -74,32 +74,38 @@ function limparSelecao() {
 }
 
 async function excluir() {
-  if (!store.selectedIds.length) return
-  const confirm = await useConfirm().confirm({
-    title: 'Excluir lançamentos',
-    message: `Excluir ${store.selectedIds.length} lançamento(s) selecionado(s)?`,
-    confirmText: 'Sim, excluir!',
-  })
-  if (!confirm) return
-
+  if (!store.selectedIds.length || saving.value) return
   const ids = [...store.selectedIds]
-  let sucesso = 0
-  let falhas = 0
-  for (const id of ids) {
-    try {
-      await LancamentosRepository.remove(id)
-      sucesso++
-    } catch (error) {
-      console.log(error)
-      falhas++
-    }
-  }
-  if (sucesso > 0) toast.success(`${sucesso} lançamento(s) excluído(s) com sucesso.`)
-  if (falhas > 0) toast.error(`${falhas} lançamento(s) não puderam ser excluído(s).`)
+  saving.value = true
+  try {
+    const confirm = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Excluir lançamentos',
+      message: `Excluir ${ids.length} lançamento(s) selecionado(s)?`,
+      confirmText: 'Sim, excluir!',
+    })
+    if (!confirm) return
 
-  store.resetSelectedIds()
-  props.table.resetRowSelection()
-  store.updateTable()
+    let sucesso = 0
+    let falhas = 0
+    for (const id of ids) {
+      try {
+        await LancamentosRepository.remove(id)
+        sucesso++
+      } catch (error) {
+        console.log(error)
+        falhas++
+      }
+    }
+    if (sucesso > 0) toast.success(`${sucesso} lançamento(s) excluído(s) com sucesso.`)
+    if (falhas > 0) toast.error(`${falhas} lançamento(s) não puderam ser excluído(s).`)
+
+    store.resetSelectedIds()
+    props.table.resetRowSelection()
+    store.updateTable()
+  } finally {
+    saving.value = false
+  }
 }
 
 function abrirCategoria() {
@@ -157,16 +163,40 @@ async function atualizarEmMassa(tipo: 'categoria' | 'cliente') {
     </span>
 
     <div class="ml-auto flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" :disabled="saving" v-if="can('editar_financeiro')" @click="abrirCategoria">
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="saving"
+        v-if="can('editar_financeiro')"
+        @click="abrirCategoria"
+      >
         <Tags class="h-4 w-4" /> Categoria
       </Button>
-      <Button size="sm" variant="outline" :disabled="saving" v-if="can('editar_financeiro')" @click="abrirCliente">
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="saving"
+        v-if="can('editar_financeiro')"
+        @click="abrirCliente"
+      >
         <UserRound class="h-4 w-4" /> Cliente
       </Button>
-      <Button size="sm" variant="outline" :disabled="saving" v-if="can('editar_financeiro')" @click="abrirConta">
+      <Button
+        size="sm"
+        variant="outline"
+        :disabled="saving"
+        v-if="can('editar_financeiro')"
+        @click="abrirConta"
+      >
         <Wallet class="h-4 w-4" /> Conta padrão
       </Button>
-      <Button size="sm" variant="destructive" :disabled="saving" v-if="can('excluir_financeiro')" @click="excluir">
+      <Button
+        size="sm"
+        variant="destructive"
+        :disabled="saving"
+        v-if="can('excluir_financeiro')"
+        @click="excluir"
+      >
         <Trash2 class="h-4 w-4" /> Excluir
       </Button>
       <Button

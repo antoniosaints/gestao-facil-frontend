@@ -230,6 +230,7 @@ async function save() {
 
 async function removeAgent(agent: WhatsAppAgent) {
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Remover agente',
     message: `Remover o agente "${agent.nome}"? As instâncias dele deixarão de ter autoatendimento.`,
     confirmText: 'Sim, remover',

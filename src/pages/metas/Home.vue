@@ -222,6 +222,7 @@ async function salvarMeta() {
 
 async function excluirMeta(meta: MetaResumo) {
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir meta',
     message: `Deseja excluir a meta "${meta.nome}"?`,
     confirmText: 'Sim, excluir',

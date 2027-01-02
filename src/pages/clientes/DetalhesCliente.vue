@@ -621,6 +621,7 @@ async function alternarStatusCliente() {
 
 async function excluirCliente() {
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Excluir cliente',
     message: 'Tem certeza que deseja excluir este cliente?',
     confirmText: 'Sim, excluir',

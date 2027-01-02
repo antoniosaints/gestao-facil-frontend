@@ -220,19 +220,21 @@ function bulkActionLabel(action: RestauranteCatalogoBulkAction) {
 
 async function applyBulkAction(action: RestauranteCatalogoBulkAction, options: RestauranteCatalogoBulkOptions = {}) {
   if (!selectedItemIds.value.length || bulkSaving.value) return false
-  if (action === 'EXCLUIR') {
-    const confirmed = await confirm.confirm({
-      title: 'Excluir itens do cardápio',
-      message: `Deseja excluir ${selectedItemsCount.value} item(ns) selecionado(s)? Os produtos-base e pedidos já realizados não serão removidos.`,
-      confirmText: 'Excluir itens',
-      cancelText: 'Cancelar',
-      colorButton: 'danger',
-    })
-    if (!confirmed) return false
-  }
+  const ids = [...selectedItemIds.value]
+  bulkSaving.value = true
   try {
-    bulkSaving.value = true
-    const result = await RestauranteRepository.aplicarAcoesEmMassaCardapio(selectedItemIds.value, action, options)
+    if (action === 'EXCLUIR') {
+      const confirmed = await confirm.confirm({
+        variant: 'alert-dialog',
+        title: 'Excluir itens do cardápio',
+        message: `Deseja excluir ${ids.length} item(ns) selecionado(s)? Os produtos-base e pedidos já realizados não serão removidos.`,
+        confirmText: 'Excluir itens',
+        cancelText: 'Cancelar',
+        colorButton: 'danger',
+      })
+      if (!confirmed) return false
+    }
+    const result = await RestauranteRepository.aplicarAcoesEmMassaCardapio(ids, action, options)
     selectedItemIds.value = []
     await load()
     toast.success(`${result.affected} item(ns) ${bulkActionLabel(action)} com sucesso.`)
@@ -283,6 +285,7 @@ async function applyBulkGroups() {
 async function deleteCatalogItem(item: RestauranteCatalogoItem) {
   if (bulkSaving.value) return
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Excluir item do cardápio',
     message: `Deseja excluir “${item.nomePublico || item.Produto?.nome || 'este item'}”? Os produtos-base e pedidos já realizados não serão removidos.`,
     confirmText: 'Excluir item',

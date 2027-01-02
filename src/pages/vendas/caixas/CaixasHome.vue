@@ -269,6 +269,7 @@ async function deletarCaixa(item: CaixaRelatorioResponse['caixas'][number]) {
   if (!canDeleteCaixaItem(item)) return
 
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Apagar caixa',
     message: `Deseja apagar o caixa ${item.caixa.codigo}? Essa ação remove abertura, movimentos e operadores vinculados.`,
     confirmText: 'Sim, apagar',

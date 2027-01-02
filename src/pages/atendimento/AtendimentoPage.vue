@@ -1291,6 +1291,7 @@ function dropConversation(conversaId: number) {
 async function deleteChat() {
   if (!selectedConversation.value || !isAdmin.value) return
   const confirmed = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Apagar conversa',
     message: 'Isso remove a conversa e todas as mensagens dela permanentemente. O contato é mantido. Deseja continuar?',
     confirmText: 'Sim, apagar',

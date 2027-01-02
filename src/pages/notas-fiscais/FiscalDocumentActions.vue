@@ -12,6 +12,7 @@ import {
 import { useToast } from 'vue-toastification'
 import { Button } from '@/components/ui/button'
 import ModalView from '@/components/formulario/ModalView.vue'
+import ConfirmAlertDialog from '@/components/hooks/ConfirmAlertDialog.vue'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -308,11 +309,12 @@ async function cancel() {
       </div>
     </form>
   </ModalView>
-  <ModalView
-    v-model:open="deleteOpen"
-    size="lg"
+  <ConfirmAlertDialog
+    :open="deleteOpen"
+    :busy="busy"
     title="Excluir registro da nota"
     description="Confirme a exclusão deste registro fiscal."
+    @cancel="deleteOpen = false"
   >
     <div class="space-y-4 px-4 pb-4">
       <p class="text-sm">
@@ -322,12 +324,14 @@ async function cancel() {
         A nota será desvinculada da venda {{ document.vendaUid || `#${document.vendaId}` }},
         permitindo uma nova emissão se não houver outra nota ativa.
       </p>
-      <div class="flex flex-wrap justify-end gap-2">
+    </div>
+    <template #footer>
+      <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" :disabled="busy" @click="deleteOpen = false">Voltar</Button
         ><Button variant="destructive" :disabled="busy || !canDelete" @click="removeDocument">{{
           busy ? 'Excluindo...' : 'Confirmar exclusão'
         }}</Button>
       </div>
-    </div>
-  </ModalView>
+    </template>
+  </ConfirmAlertDialog>
 </template>

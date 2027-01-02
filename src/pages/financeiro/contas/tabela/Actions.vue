@@ -31,6 +31,7 @@ const props = defineProps<{
 
 async function deletar(id: number) {
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir conta',
     message: 'Tem certeza que deseja excluir esta conta?',
     confirmText: 'Sim, excluir!',

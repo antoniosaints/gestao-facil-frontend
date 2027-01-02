@@ -116,6 +116,7 @@ function chargeLink(row: any): string | undefined {
 async function deleteReserva(id: number) {
   try {
     const y = await useConfirm().confirm({
+      variant: 'alert-dialog',
       title: 'Excluir reserva',
       message: 'Tem certeza que deseja excluir esta reserva?',
       confirmText: 'Sim, excluir!',

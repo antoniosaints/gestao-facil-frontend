@@ -34,6 +34,7 @@ function editarCategoria() {
 async function deletarCategoria(id?: number) {
   if (!id) return
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir categoria',
     message: 'Tem certeza que deseja excluir esta categoria?',
     confirmText: 'Sim, excluir!',

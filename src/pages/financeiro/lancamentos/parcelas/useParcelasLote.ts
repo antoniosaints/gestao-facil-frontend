@@ -141,7 +141,7 @@ function criarLote() {
     }
     try {
       const confirm = await useConfirm().confirm({
-        variant: acao === 'estornar' ? 'alert-dialog' : 'dialog',
+        variant: acao === 'estornar' || acao === 'excluir' ? 'alert-dialog' : 'dialog',
         title: titles[acao],
         message:
           acao === 'estornar'

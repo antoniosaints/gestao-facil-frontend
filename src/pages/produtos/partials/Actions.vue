@@ -63,6 +63,7 @@ function abrirEtiquetas(varianteId?: number | null) {
 async function deletar(id: number) {
   if (!id) return toast.error('ID não informado')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir produto',
     message: 'Tem certeza que deseja excluir este produto base e suas variantes?',
     confirmText: 'Sim, excluir!',

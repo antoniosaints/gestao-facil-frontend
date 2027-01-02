@@ -489,6 +489,7 @@ async function excluirParcela(parcela: ParcelaDetalhe) {
   if (!parcela.id) return
 
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir parcela',
     message:
       'Deseja excluir esta parcela pendente? O total do lançamento será recalculado pelas parcelas restantes.',
@@ -570,6 +571,7 @@ function openLinkCobranca(link?: string | null) {
 
 async function deletar(id: number) {
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir lançamento',
     message: 'Tem certeza que deseja excluir este lançamento?',
     confirmText: 'Sim, excluir',
@@ -768,19 +770,21 @@ async function estornarSelecionadas() {
 }
 
 async function excluirSelecionadas() {
+  if (loteProcessando.value || estornoParcelaProcessando.value) return
   const ids = selecao.pendentesSelecionadas.value.map((parcela) => parcela.id as number)
   if (!ids.length) return
 
-  const confirmado = await useConfirm().confirm({
-    title: 'Excluir parcelas',
-    message: `Deseja excluir ${ids.length} parcela(s) pendente(s)? O total do lançamento será recalculado e o lançamento manterá ao menos uma parcela.`,
-    confirmText: 'Sim, excluir',
-  })
-
-  if (!confirmado) return
-
+  loteProcessando.value = true
   try {
-    loteProcessando.value = true
+    const confirmado = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Excluir parcelas',
+      message: `Deseja excluir ${ids.length} parcela(s) pendente(s)? O total do lançamento será recalculado e o lançamento manterá ao menos uma parcela.`,
+      confirmText: 'Sim, excluir',
+    })
+
+    if (!confirmado) return
+
     const response = await LancamentosRepository.deletarMultiplasParcelas(ids)
     toast.success(`${response.data?.excluidas ?? 0} parcela(s) excluída(s) com sucesso.`)
     reportarIgnoradas(response.data?.ignoradas ?? [])

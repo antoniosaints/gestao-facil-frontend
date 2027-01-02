@@ -185,6 +185,7 @@ watch(() => store.filters.update, () => {
 async function deletar(id: number) {
     if (!id) return toast.error('ID não informado!')
     const confirm = await useConfirm().confirm({
+        variant: 'alert-dialog',
         title: 'Excluir serviço',
         message: 'Tem certeza que deseja excluir este serviço?',
         confirmText: 'Sim, excluir!',

@@ -49,6 +49,7 @@ async function gerarCiclo() {
 
 async function excluir() {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir contrato',
     message: 'Tem certeza que deseja excluir este contrato? Essa ação remove o contrato e seus vínculos permitidos.',
     confirmText: 'Sim, excluir',

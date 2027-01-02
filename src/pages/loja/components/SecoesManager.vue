@@ -77,6 +77,7 @@ async function alternarAtivo(secao: LojaSecaoAdmin, ativo: boolean) {
 
 async function excluirSecao(secao: LojaSecaoAdmin) {
   const ok = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir seção',
     message: `Excluir a seção "${secao.nome}"? Os produtos continuam no catálogo.`,
     confirmText: 'Sim, excluir!',
@@ -108,6 +109,12 @@ async function adicionarProduto(secao: LojaSecaoAdmin, produtoBaseId: number | s
 }
 
 async function removerProduto(secao: LojaSecaoAdmin, produtoBaseId: number) {
+  if (!await useConfirm().confirm({
+    variant: 'alert-dialog',
+    title: 'Remover produto da seção',
+    message: `Remover este produto da seção “${secao.nome}”? O produto continuará cadastrado no catálogo.`,
+    confirmText: 'Remover da seção',
+  })) return
   try {
     replaceSecao(await LojaRepository.removeProdutoSecao(secao.id, produtoBaseId))
   } catch {

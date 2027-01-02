@@ -11,7 +11,9 @@ const store = useProdutoStore()
 const toast = useToast()
 
 const total = computed(() => store.selectedIds.length)
-const scope = computed<'base' | 'variante'>(() => (store.filters.listingMode === 'variante' ? 'variante' : 'base'))
+const scope = computed<'base' | 'variante'>(() =>
+  store.filters.listingMode === 'variante' ? 'variante' : 'base',
+)
 const noun = computed(() => (scope.value === 'variante' ? 'variante(s)' : 'produto(s)'))
 const loading = ref(false)
 
@@ -45,15 +47,17 @@ async function alterarVisibilidade(mostrar: boolean) {
 // Exclusão em massa só faz sentido nos produtos base (a variante padrão não pode ser excluída).
 async function excluirEmLote() {
   if (!store.selectedIds.length || loading.value) return
-  const confirm = await useConfirm().confirm({
-    title: 'Excluir em lote',
-    message: 'Tem certeza que deseja excluir esses produtos e suas variantes?',
-    confirmText: 'Sim, excluir!',
-  })
-  if (!confirm) return
+  const ids = [...store.selectedIds]
+  loading.value = true
   try {
-    loading.value = true
-    await Promise.all(store.selectedIds.map((id) => ProdutoRepository.remove(id)))
+    const confirm = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Excluir em lote',
+      message: `Excluir ${ids.length} produto(s) e suas variantes?`,
+      confirmText: 'Sim, excluir!',
+    })
+    if (!confirm) return
+    await Promise.all(ids.map((id) => ProdutoRepository.remove(id)))
     toast.success('Produtos excluídos com sucesso')
     store.updateTable()
   } catch (error) {
@@ -70,9 +74,7 @@ async function excluirEmLote() {
     v-if="total > 0"
     class="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2"
   >
-    <span class="text-sm font-medium text-foreground">
-      {{ total }} {{ noun }} selecionado(s)
-    </span>
+    <span class="text-sm font-medium text-foreground"> {{ total }} {{ noun }} selecionado(s) </span>
 
     <div class="ml-auto flex flex-wrap items-center gap-2">
       <Button
@@ -84,12 +86,7 @@ async function excluirEmLote() {
         <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
         <Eye v-else class="h-4 w-4" /> Mostrar no catálogo
       </Button>
-      <Button
-        size="sm"
-        variant="secondary"
-        :disabled="loading"
-        @click="alterarVisibilidade(false)"
-      >
+      <Button size="sm" variant="secondary" :disabled="loading" @click="alterarVisibilidade(false)">
         <EyeOff class="h-4 w-4" /> Ocultar do catálogo
       </Button>
       <Button

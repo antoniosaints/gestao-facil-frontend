@@ -152,6 +152,7 @@ async function saveService() {
 }
 async function deleteService(service: ReservationService) {
   const confirmed = await confirm.confirm({
+    variant: 'alert-dialog',
     title: 'Remover serviço das reservas',
     message: `Deseja remover “${service.Servico.nome}” das reservas? O serviço continuará cadastrado no sistema.`,
     confirmText: 'Sim, remover',

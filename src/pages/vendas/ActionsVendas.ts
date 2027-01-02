@@ -83,6 +83,7 @@ export async function emitirNotaFiscalVenda(id: number, tipo: 'NFE' | 'NFCE'): P
 export async function deletarVenda(id: number) {
   if (!id) return toast.error('ID nao informado!')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir venda',
     message: 'Tem certeza que deseja excluir esta venda?',
     confirmText: 'Sim, excluir!',
@@ -184,7 +185,7 @@ export async function estornarVendasEmMassa(vendas: Vendas[]): Promise<boolean> 
 
 /** Exclui em massa: ignora vendas FATURADAS (não podem ser excluídas). */
 export async function excluirVendasEmMassa(vendas: Vendas[]): Promise<boolean> {
-  const elegiveis = vendas.filter((v) => !isFaturada(v))
+  const elegiveis = vendas.filter((v) => !isFaturada(v)).map((v) => ({ ...v }))
   const ignoradas = vendas.length - elegiveis.length
 
   if (!elegiveis.length) {
@@ -193,6 +194,7 @@ export async function excluirVendasEmMassa(vendas: Vendas[]): Promise<boolean> {
   }
 
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir vendas',
     message: `Deseja excluir ${elegiveis.length} venda(s)?${
       ignoradas ? ` ${ignoradas} venda(s) faturada(s) serão ignoradas.` : ''

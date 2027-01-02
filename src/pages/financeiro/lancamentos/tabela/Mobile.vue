@@ -338,6 +338,7 @@ watch(
 async function deletar(id: number) {
   if (!id) return toast.error('ID não informado!')
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir lançamento',
     message: 'Tem certeza que deseja excluir este lançamento?',
     confirmText: 'Sim, excluir!',

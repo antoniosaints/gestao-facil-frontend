@@ -711,6 +711,12 @@ async function saveCustomerAddress() {
 
 async function removeCustomerAddress(id: number) {
   const token = customerToken(); if (!token) return
+  if (!await confirm.confirm({
+    variant: 'alert-dialog',
+    title: 'Excluir endereço',
+    message: 'Excluir este endereço salvo da sua conta?',
+    confirmText: 'Excluir endereço',
+  })) return
   try { await RestauranteRepository.removerEnderecoContaCliente(String(route.params.slug), token, id); await loadCustomerAccount(true) } catch { toast.error('Não foi possível remover o endereço.') }
 }
 

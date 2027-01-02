@@ -282,6 +282,7 @@ const cobrancasListaQa = [
   },
 ]
 const cobrancasListaQaAtiva = new URLSearchParams(window.location.search).get('cobrancasQa') === '1'
+const exclusoesQa = new URLSearchParams(window.location.search).get('exclusoesQa') === '1'
 const dividasQa = Array.from({ length: 14 }, (_, index) => ({
   id: index + 1,
   Uid: `PAR_QA${index + 1}`,
@@ -330,6 +331,18 @@ http.defaults.adapter = async (config) => {
       if (index !== -1) cobrancasListaQa.splice(index, 1)
       return {
         data: { message: 'Link fictício excluído.' },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+    if (exclusoesQa && config.method === 'delete' && /^\/lancamentos\/\d+$/.test(url)) {
+      const id = Number(url.split('/').at(-1))
+      const index = financeiroRows.findIndex((row) => row.id === id)
+      if (index !== -1) financeiroRows.splice(index, 1)
+      return {
+        data: { message: 'Lançamento fictício excluído.' },
         status: 200,
         statusText: 'OK',
         headers: {},

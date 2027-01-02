@@ -22,6 +22,7 @@ const props = defineProps<{
 
 async function excluirFatura() {
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir fatura',
     message: `Excluir a fatura de ${props.data.conta?.nome || 'conta'} (${props.data.Uid})? Ela é removida do banco e do cache da assinatura.`,
     confirmText: 'Sim, excluir!',

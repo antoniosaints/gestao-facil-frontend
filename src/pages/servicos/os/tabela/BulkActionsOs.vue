@@ -12,7 +12,7 @@ import { useOrdemServicoStore } from '@/stores/servicos/useOrdensServicos'
 const props = defineProps<{ table: Table<OrdensServico> }>()
 const store = useOrdemServicoStore()
 const toast = useToast()
-const estornando = ref(false)
+const processando = ref(false)
 
 // Visibilidade/contagem da barra: reativa a store.selectedIds (resetado por updateTable).
 const total = computed(() => store.selectedIds.length)
@@ -74,14 +74,14 @@ function faturar() {
 
 // Estornar: apenas as FATURADAS.
 async function estornar() {
-  if (estornando.value) return
+  if (processando.value) return
   const selecionadas = ordensSelecionadas()
   const elegiveis = selecionadas.filter(isFaturada).map((ordem) => ({ ...ordem }))
   const ignoradas = selecionadas.length - elegiveis.length
   if (!elegiveis.length) {
     return toast.info('Nenhuma OS faturada para estornar.')
   }
-  estornando.value = true
+  processando.value = true
   try {
     const confirm = await useConfirm().confirm({
       variant: 'alert-dialog',
@@ -96,7 +96,7 @@ async function estornar() {
     notificar('estornada(s)', sucesso, falhas, ignoradas)
     store.updateTable()
   } finally {
-    estornando.value = false
+    processando.value = false
   }
 }
 
@@ -112,31 +112,38 @@ async function gerarPdf() {
 
 // Excluir: ignora as FATURADAS (não podem ser excluídas em massa).
 async function excluir() {
+  if (processando.value) return
   const selecionadas = ordensSelecionadas()
-  const elegiveis = selecionadas.filter((os) => !isFaturada(os))
+  const elegiveis = selecionadas.filter((os) => !isFaturada(os)).map((os) => ({ ...os }))
   const ignoradas = selecionadas.length - elegiveis.length
   if (!elegiveis.length) {
     return toast.info('Nenhuma OS elegível para exclusão (OS faturadas não podem ser excluídas).')
   }
-  const confirm = await useConfirm().confirm({
-    title: 'Excluir OS',
-    message: `Excluir ${elegiveis.length} OS?${ignoradas ? ` ${ignoradas} faturada(s) serão ignoradas.` : ''}`,
-    confirmText: 'Sim, excluir!',
-  })
-  if (!confirm) return
-  const { sucesso, falhas } = await executarSequencial(elegiveis, (os) =>
-    OrdensServicoRepository.remove(os.id!),
-  )
-  notificar('excluída(s)', sucesso, falhas, ignoradas)
-  store.updateTable()
+  processando.value = true
+  try {
+    const confirm = await useConfirm().confirm({
+      variant: 'alert-dialog',
+      title: 'Excluir OS',
+      message: `Excluir ${elegiveis.length} OS?${ignoradas ? ` ${ignoradas} faturada(s) serão ignoradas.` : ''}`,
+      confirmText: 'Sim, excluir!',
+    })
+    if (!confirm) return
+    const { sucesso, falhas } = await executarSequencial(elegiveis, (os) =>
+      OrdensServicoRepository.remove(os.id!),
+    )
+    notificar('excluída(s)', sucesso, falhas, ignoradas)
+    store.updateTable()
+  } finally {
+    processando.value = false
+  }
 }
 </script>
 
 <template>
   <div
     v-if="total > 0"
-    :inert="estornando"
-    :aria-busy="estornando"
+    :inert="processando"
+    :aria-busy="processando"
     class="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2"
   >
     <span class="text-sm font-medium text-foreground">{{ total }} OS selecionada(s)</span>
@@ -145,7 +152,7 @@ async function excluir() {
       <Button size="sm" class="bg-green-600 text-white hover:bg-green-700" @click="faturar">
         <DollarSign class="h-4 w-4" /> Faturar
       </Button>
-      <Button size="sm" variant="secondary" :disabled="estornando" @click="estornar">
+      <Button size="sm" variant="secondary" :disabled="processando" @click="estornar">
         <SquareMinus class="h-4 w-4" /> Estornar
       </Button>
       <Button size="sm" variant="outline" class="bg-card" @click="gerarPdf">

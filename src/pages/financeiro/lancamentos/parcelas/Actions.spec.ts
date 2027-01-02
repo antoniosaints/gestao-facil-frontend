@@ -141,10 +141,20 @@ it('oferece estorno nas pagas e atualiza a listagem pela parcela', async () => {
 it('exclui e reativa somente a parcela selecionada', async () => {
   const wrapper = render({ contaFinanceira: 7, contasFinanceiroId: 9 })
   await (wrapper.vm as any).executar('excluir')
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog' }))
   expect(repo.deletarParcela).toHaveBeenCalledExactlyOnceWith(81)
   await wrapper.setProps({ data: { ...row, ignorado: true, ignoradoParcela: true } })
   await (wrapper.vm as any).executar('ignorar')
   expect(repo.atualizarIgnoradoParcela).toHaveBeenCalledExactlyOnceWith(81, false)
+})
+
+it('cancelar a exclusão individual mantém a parcela e libera a ação', async () => {
+  const wrapper = render()
+  mocks.confirm.mockResolvedValueOnce(false)
+  await (wrapper.vm as any).executar('excluir')
+  expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'alert-dialog' }))
+  expect(repo.deletarParcela).not.toHaveBeenCalled()
+  expect((wrapper.vm as any).busy).toBe(false)
 })
 
 it('cancelamento e rejeição do servidor não atualizam a listagem', async () => {

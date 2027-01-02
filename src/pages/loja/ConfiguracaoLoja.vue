@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
+import { useConfirm } from '@/composables/useConfirm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { moneyMaskOptions, phoneMaskOptions, cnpjMaskOptions } from '@/lib/imaska'
@@ -190,6 +191,12 @@ async function onMobileBannerSelected(event: Event) {
 }
 
 async function removerBannerMobile() {
+  if (!await useConfirm().confirm({
+    variant: 'alert-dialog',
+    title: 'Remover banner mobile',
+    message: 'Remover o banner mobile da loja?',
+    confirmText: 'Remover banner',
+  })) return
   try { await LojaRepository.removeBanner('mobile'); config.bannerMobileUrl = null; toast.success('Banner mobile removido.') }
   catch (error: any) { toast.error(error?.response?.data?.message || 'Não foi possível remover o banner mobile.') }
 }

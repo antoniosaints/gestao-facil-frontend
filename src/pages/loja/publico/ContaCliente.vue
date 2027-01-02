@@ -4,6 +4,8 @@ import { vMaska } from '@/lib/maska'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useStoreToast } from '@/composables/useStoreToast'
+import { useConfirm } from '@/composables/useConfirm'
+import ConfirmModal from '@/components/hooks/ConfirmModal.vue'
 import { useStorefrontLightTheme } from '@/composables/useStorefrontLightTheme'
 import { LojaRepository, type PublicStore } from '@/repositories/loja-repository'
 import { resolveFileUrl } from '@/utils/fileUrl'
@@ -59,7 +61,14 @@ async function saveAddress() {
 
 async function removeAddress(id: number) {
   const token = localStorage.getItem(tokenKey); if (!token) return
-  await LojaRepository.removeCustomerAddress(slug, token, id); account.value = await LojaRepository.customerMe(slug, token)
+  if (!await useConfirm().confirm({
+    variant: 'alert-dialog',
+    title: 'Excluir endereço',
+    message: 'Excluir este endereço salvo da sua conta?',
+    confirmText: 'Excluir endereço',
+  })) return
+  try { await LojaRepository.removeCustomerAddress(slug, token, id); account.value = await LojaRepository.customerMe(slug, token) }
+  catch { toast.error('Não foi possível excluir o endereço.') }
 }
 
 function logout() {
@@ -223,5 +232,6 @@ watch(mode, async (currentMode) => {
     </div>
 
     <StoreToaster :accent="store?.colors.primary" />
+    <ConfirmModal />
   </div>
 </template>

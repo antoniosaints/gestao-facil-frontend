@@ -112,6 +112,7 @@ function handleSaved() {
 
 async function excluirFatura(item: FaturaContaAdmin) {
   const confirm = await useConfirm().confirm({
+    variant: 'alert-dialog',
     title: 'Excluir fatura',
     message: `Excluir a fatura de ${item.conta?.nome || 'conta'} (${item.Uid})? Ela é removida do banco e do cache da assinatura.`,
     confirmText: 'Sim, excluir!',
